@@ -1,12 +1,12 @@
 "AddonInfo"
 {
-    "maps"               "dota"
+    "maps"               "world_tree_delusion"
     "PenaltiesEnabled"   "0"
     "IsPlayable"         "1"
     "MinPlayers"         "1"
     "MaxPlayers"         "4"
 
-    "dota"
+    "world_tree_delusion"
     {
         "MaxPlayers"     "4"
     }

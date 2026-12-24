@@ -2,7 +2,7 @@
 
 一张为 **1–4 人合作 PvE** 设计的 Dota 2 游廊 RPG 地图，从 War3 风格 RPG 中汲取玩法灵感。项目使用 TypeScript 编写服务端逻辑，编译为 Lua。
 
-**当前进度**　已建立插件入口、同队席位配置和 8 个 AI 开发技能。首个原创关卡与战斗循环尚未制作。当前使用 Dota 自带的 `dota` 地图验证脚本入口。
+**当前进度**　已完成[八章战役地形](docs/design/README.md)和[首批四名英雄设计](docs/design/heroes.md)。地图已通过 Hammer 检查与完整编译，当前版本供查看地形。英雄技能、章节任务和战斗流程尚未接入。
 
 ## 本地开发
 
@@ -42,10 +42,12 @@ npm run build
 
 第一条命令只读检查。第二条在游戏的 `game/dota_addons` 和 `content/dota_addons` 下创建名为 `world_tree_delusion` 的目录链接，分别指向仓库的 `game` 与 `content`，遇到冲突会停止。链接建好后，编辑器和仓库直接共用源文件。
 
-在 Workshop Tools 选择 `world_tree_delusion`，打开 VConsole 执行以下命令。
+在 Workshop Tools 选择 `world_tree_delusion`。首次检出项目或修改地形后，用 Hammer 打开 `maps/world_tree_delusion.vmap`，按 F9 进行完整编译。生成的 `game/maps/world_tree_delusion.vpk` 仅保留在本地。
+
+在 VConsole 执行以下命令。
 
 ```text
-dota_launch_custom_game world_tree_delusion dota
+dota_launch_custom_game world_tree_delusion world_tree_delusion
 ```
 
 预期出现 `[world_tree_delusion] Activate`。入口设置天辉 4 个玩家席位，夜魇 0 个。单人开局和四人同队的实测步骤见 [实机验证](.claude/skills/dota-live-test/SKILL.md)。

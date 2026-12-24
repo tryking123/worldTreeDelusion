@@ -1,0 +1,127 @@
+﻿分区,Hammer 名称,用途,X,Y,Z,实体类型
+1,wtd_shop_c01,整备点预留,-6400,-7014,144,info_target
+1,wtd_c01_entry,入口,-6144,-6656,144,info_target
+1,wtd_c01_exit,出口,-5120,-6656,144,info_target
+1,wtd_c01_guide,赵云交付位,-5760,-6656,144,info_target
+1,wtd_c01_west,西岸渡口,-6963,-5632,144,info_target
+1,wtd_c01_tower,隔岸望台,-5990,-4301,144,info_target
+1,wtd_c01_well,取水岸,-5632,-6272,144,info_target
+1,wtd_c01_camp_01,张梁营,-6733,-4096,144,info_target
+1,wtd_c01_camp_02,张宝营,-5120,-3840,144,info_target
+1,wtd_c01_camp_03,张角营,-3840,-4736,144,info_target
+1,wtd_c01_patrol_01,巡营支路 1,-6758,-6221,144,info_target
+1,wtd_c01_patrol_02,巡营支路 2,-7040,-5018,144,info_target
+1,wtd_c01_patrol_03,巡营支路 3,-6067,-4045,144,info_target
+1,wtd_c01_patrol_04,巡营支路 4,-4480,-4301,144,info_target
+1,wtd_c01_patrol_05,巡营支路 5,-4096,-5555,144,info_target
+1,wtd_camp_spawn_01,天辉出生位 1,-6272,-6758,160,info_target
+1,wtd_camp_spawn_02,天辉出生位 2,-6016,-6758,160,info_target
+1,wtd_camp_spawn_03,天辉出生位 3,-6272,-6554,160,info_target
+1,wtd_camp_spawn_04,天辉出生位 4,-6016,-6554,160,info_target
+2,wtd_shop_c02,整备点预留,-2099,-5760,144,info_target
+2,wtd_c02_entry,入口,-2048,-6144,144,info_target
+2,wtd_c02_exit,出口,2560,-6656,144,info_target
+2,wtd_c02_commission_01,豺狼林,-1997,-5376,144,info_target
+2,wtd_c02_commission_02,白骨坡,-1920,-4608,144,info_target
+2,wtd_c02_commission_03,蜥蜴谷,-512,-3840,144,info_target
+2,wtd_c02_axe,华雄关口,1280,-4352,144,info_target
+2,wtd_c02_mirror,董卓内堂,768,-5376,144,info_target
+2,wtd_c02_steed,赤兔马场,-512,-5760,144,info_target
+2,wtd_c02_arena,吕布擂台,1536,-6656,144,info_target
+2,wtd_c02_horse_stop_01,牵马路标 1,-461,-5990,144,info_target
+2,wtd_c02_horse_stop_02,牵马路标 2,0,-6835,144,info_target
+2,wtd_c02_horse_stop_03,牵马路标 3,819,-6784,144,info_target
+3,wtd_shop_c03,整备点预留,2944,-6374,144,info_target
+3,wtd_c03_entry,入口,2560,-6656,144,info_target
+3,wtd_c03_exit,出口,4096,-2867,144,info_target
+3,wtd_c03_gate_01,孔秀,3558,-6554,144,info_target
+3,wtd_c03_gate_02,韩福与孟坦,5069,-6579,144,info_target
+3,wtd_c03_gate_03,卞喜,6733,-6144,144,info_target
+3,wtd_c03_gate_04,王植,6758,-4301,144,info_target
+3,wtd_c03_gate_05,秦琪,4966,-4019,144,info_target
+3,wtd_c03_lure_01,西旗,4608,-6835,144,info_target
+3,wtd_c03_lure_02,东旗,5530,-6323,144,info_target
+3,wtd_c03_drum,诱敌鼓,4966,-6989,144,info_target
+4,wtd_shop_c04,整备点预留,3686,-2304,144,info_target
+4,wtd_c04_entry,入口,4096,-2867,144,info_target
+4,wtd_c04_exit,出口,5376,3456,144,info_target
+4,wtd_c04_switch,军营开关,3738,-1510,144,info_target
+4,wtd_c04_side,侧梯望楼,3482,-640,144,info_target
+4,wtd_c04_tower_01,塔阵 1,4864,-1792,144,info_target
+4,wtd_c04_tower_02,塔阵 2,5760,-1792,144,info_target
+4,wtd_c04_tower_03,塔阵 3,6656,-1792,144,info_target
+4,wtd_c04_tower_04,塔阵 4,4864,-1203,144,info_target
+4,wtd_c04_tower_05,塔阵 5,5760,-1203,144,info_target
+4,wtd_c04_tower_06,塔阵 6,6656,-1203,144,info_target
+4,wtd_c04_tower_07,塔阵 7,4864,-614,144,info_target
+4,wtd_c04_tower_08,塔阵 8,5760,-614,144,info_target
+4,wtd_c04_tower_09,塔阵 9,6656,-614,144,info_target
+4,wtd_c04_ballista_01,岸炮 1,4838,-333,144,info_target
+4,wtd_c04_ballista_02,岸炮 2,5632,-307,144,info_target
+4,wtd_c04_ballista_03,岸炮 3,6477,-358,144,info_target
+4,wtd_c04_admiral,曹操水寨,4173,1613,144,info_target
+4,wtd_c04_pier,码头,4608,640,144,info_target
+4,wtd_c04_xiahou,夏侯恩,5376,-717,144,info_target
+4,wtd_c04_fleet_01,舰队水域 1,5606,640,64,info_target
+4,wtd_c04_fleet_02,舰队水域 2,6221,973,64,info_target
+4,wtd_c04_fleet_03,舰队水域 3,6682,1331,64,info_target
+4,wtd_c04_fleet_04,舰队水域 4,7322,896,64,info_target
+5,wtd_shop_c05,整备点预留,5914,3507,144,info_target
+5,wtd_c05_entry,入口,5376,3456,144,info_target
+5,wtd_c05_exit,出口,2560,4736,144,info_target
+5,wtd_c05_city,荆州主城,5376,3456,144,info_target
+5,wtd_c05_join,三路汇合口,5376,4787,144,info_target
+5,wtd_c05_lane_l,西巷起点,3584,7117,144,info_target
+5,wtd_c05_turn_l,西巷路标,3789,5939,144,info_target
+5,wtd_c05_lane_m,中巷起点,5376,7168,144,info_target
+5,wtd_c05_turn_m,中巷路标,5376,5888,144,info_target
+5,wtd_c05_lane_r,东巷起点,7168,7091,144,info_target
+5,wtd_c05_turn_r,东巷路标,7066,5734,144,info_target
+5,wtd_c05_tree,树王坡,7014,3968,144,info_target
+5,wtd_c05_temple,神殿侧台,3405,6144,144,info_target
+5,wtd_c05_drum,城楼战鼓,5094,3712,144,info_target
+6,wtd_shop_c06,整备点预留,1792,4864,144,info_target
+6,wtd_c06_entry,入口,2560,4736,144,info_target
+6,wtd_c06_exit,出口,-2765,5376,144,info_target
+6,wtd_c06_nest_01,龙巢 1,0,7245,144,info_target
+6,wtd_c06_nest_02,龙巢 2,1321,6697,144,info_target
+6,wtd_c06_nest_03,龙巢 3,1869,5376,144,info_target
+6,wtd_c06_nest_04,龙巢 4,1321,4055,144,info_target
+6,wtd_c06_nest_05,龙巢 5,0,3507,144,info_target
+6,wtd_c06_nest_06,龙巢 6,-1321,4055,144,info_target
+6,wtd_c06_nest_07,龙巢 7,-1869,5376,144,info_target
+6,wtd_c06_nest_08,龙巢 8,-1321,6697,144,info_target
+6,wtd_c06_ward,龙印结界,0,5376,144,info_target
+6,wtd_c06_wolf,飞狼侧谷,-2202,7296,144,info_target
+6,wtd_c06_gong,破招铜锣,-2048,7066,144,info_target
+6,wtd_c06_snare,诱捕坡,1664,3584,144,info_target
+7,wtd_shop_c07,整备点预留,-3149,5606,144,info_target
+7,wtd_c07_entry,入口,-2765,5376,144,info_target
+7,wtd_c07_exit,出口,-5376,2611,144,info_target
+7,wtd_c07_gate_01,黄忠,-3610,5709,144,info_target
+7,wtd_c07_gate_02,张飞,-4096,6938,144,info_target
+7,wtd_c07_gate_03,马超,-5734,6963,144,info_target
+7,wtd_c07_gate_04,关羽,-7040,6016,144,info_target
+7,wtd_c07_gate_05,赵云,-6861,4378,144,info_target
+7,wtd_c07_yard,帝都主城,-5248,4147,144,info_target
+7,wtd_c07_side,饕餮侧院,-3814,3840,144,info_target
+8,wtd_shop_c08,整备点预留,-5018,2227,144,info_target
+8,wtd_c08_entry,入口,-5376,2611,144,info_target
+8,wtd_c08_exit,终点,-5376,0,144,info_target
+8,wtd_c08_array_01,机关,-5376,1882,144,info_target
+8,wtd_c08_array_02,金,-4045,1331,144,info_target
+8,wtd_c08_array_03,木,-3494,0,144,info_target
+8,wtd_c08_array_04,水,-4045,-1331,144,info_target
+8,wtd_c08_array_05,火,-5376,-1882,144,info_target
+8,wtd_c08_array_06,土,-6707,-1331,144,info_target
+8,wtd_c08_array_07,黑暗,-7258,0,144,info_target
+8,wtd_c08_array_08,神圣,-6707,1331,144,info_target
+8,wtd_c08_center,阵心终战,-5376,0,144,info_target
+8,wtd_c08_flag_01,阵旗 1,-5862,-256,144,info_target
+8,wtd_c08_flag_02,阵旗 2,-5376,512,144,info_target
+8,wtd_c08_flag_03,阵旗 3,-4890,-256,144,info_target
+中央,wtd_trial_room_01,独立个人场 1,-1280,-1280,144,info_target
+中央,wtd_trial_room_02,独立个人场 2,1280,-1280,144,info_target
+中央,wtd_trial_room_03,独立个人场 3,-1280,1280,144,info_target
+中央,wtd_trial_room_04,独立个人场 4,1280,1280,144,info_target
+中央,wtd_hub,中央驿站,0,0,144,info_target

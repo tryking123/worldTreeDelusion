@@ -1,0 +1,7 @@
+wtd_west
+{
+    material materials/overviews/wtd_west.vmat
+    pos_x -15872
+    pos_y 15872
+    scale 31.000
+}

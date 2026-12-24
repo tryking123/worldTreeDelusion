@@ -1,0 +1,48 @@
+﻿分区,Hammer 名称,用途,X,Y,Z,实体类型
+6,wtd_shop_c06,整备点预留,5258,-13590,144,info_target
+6,wtd_c06_entry,入口,5332,-14533,144,info_target
+6,wtd_c06_exit,结界南侧预留点,4762,-14830,144,info_target
+6,wtd_c06_nest_01,龙巢 1,956,-6135,144,info_target
+6,wtd_c06_nest_02,龙巢 2,3050,-6324,144,info_target
+6,wtd_c06_nest_03,龙巢 3,4960,-6646,144,info_target
+6,wtd_c06_nest_04,龙巢 4,4365,-8308,144,info_target
+6,wtd_c06_nest_05,龙巢 5,4960,-10118,144,info_target
+6,wtd_c06_nest_06,龙巢 6,3050,-10317,144,info_target
+6,wtd_c06_nest_07,龙巢 7,1141,-10118,144,info_target
+6,wtd_c06_nest_08,龙巢 8,1042,-8308,144,info_target
+6,wtd_c06_ward,龙印结界,4762,-14086,144,info_target
+6,wtd_c06_wolf,飞狼侧谷,1042,-14483,144,info_target
+6,wtd_c06_gong,破招铜锣,1538,-11854,144,info_target
+6,wtd_c06_snare,诱捕坡,2455,-14186,144,info_target
+7,wtd_shop_c07,整备点预留,4712,-4266,144,info_target
+7,wtd_c07_entry,入口,5282,-4390,144,info_target
+7,wtd_c07_exit,出口,918,9300,272,info_target
+7,wtd_c07_gate_01,黄忠,5158,-2455,144,info_target
+7,wtd_c07_gate_02,张飞,1066,-744,144,info_target
+7,wtd_c07_gate_03,马超,4687,1662,144,info_target
+7,wtd_c07_gate_04,关羽,1066,3447,144,info_target
+7,wtd_c07_gate_05,赵云,2951,5704,144,info_target
+7,wtd_c07_yard,帝都主城,3174,8630,144,info_target
+7,wtd_c07_side,饕餮侧院,2207,-2827,144,info_target
+8,wtd_shop_c08,整备点预留,-1736,9796,144,info_target
+8,wtd_c08_entry,入口,50,10118,144,info_target
+8,wtd_c08_exit,终点,-1786,-12946,656,info_target
+8,wtd_c08_array_01,机关,-670,13218,144,info_target
+8,wtd_c08_array_02,金,-4538,11755,272,info_target
+8,wtd_c08_array_03,木,-1463,7192,144,info_target
+8,wtd_c08_array_04,水,-4538,6944,16,info_target
+8,wtd_c08_array_05,火,-4613,2282,144,info_target
+8,wtd_c08_array_06,土,-1612,2034,272,info_target
+8,wtd_c08_array_07,黑暗,-1389,-1240,400,info_target
+8,wtd_c08_array_08,神圣,-4390,-918,528,info_target
+8,wtd_c08_center,阵心终战,-1786,-12946,656,info_target
+8,wtd_c08_flag_01,阵旗 1,-2133,-13144,656,info_target
+8,wtd_c08_flag_02,阵旗 2,-1786,-12549,656,info_target
+8,wtd_c08_flag_03,阵旗 3,-1438,-13144,656,info_target
+6,wtd_camp_spawn_01,天辉出生位 1,5134,-14731,160,info_target
+6,wtd_camp_spawn_02,天辉出生位 2,5530,-14731,160,info_target
+6,wtd_camp_spawn_03,天辉出生位 3,5134,-14334,160,info_target
+6,wtd_camp_spawn_04,天辉出生位 4,5530,-14334,160,info_target
+8,wtd_c08_threshold,终战触发区,-3646,-12276,656,info_target
+中央,wtd_hero_stage,英雄台与番外场地,3199,12053,144,info_target
+6,wtd_c06_rocks,幻境东北岩障,5555,-6349,144,info_target

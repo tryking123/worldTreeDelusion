@@ -1,0 +1,20 @@
+﻿分区,Hammer 名称,用途,X,Y,Z,实体类型
+1,wtd_shop_c01,整备点预留,-1408,-2304,272,info_target
+1,wtd_c01_entry,入口,3168,-5760,1168,info_target
+1,wtd_c01_exit,出口,512,5856,144,info_target
+1,wtd_c01_guide,赵云交付位,4058,-5120,1168,info_target
+1,wtd_c01_west,西岸渡口,-832,-6528,272,info_target
+1,wtd_c01_tower,张梁隔岸接战点,4192,3904,144,info_target
+1,wtd_c01_well,取水岸,-2400,-1824,16,info_target
+1,wtd_c01_camp_01,张梁营,4792,4422,272,info_target
+1,wtd_c01_camp_02,张宝营,288,5094,144,info_target
+1,wtd_c01_camp_03,张角营,5110,412,144,info_target
+1,wtd_c01_patrol_01,巡营支路 1,-3868,990,144,info_target
+1,wtd_c01_patrol_02,巡营支路 2,-2892,3466,144,info_target
+1,wtd_c01_patrol_03,巡营支路 3,306,2628,144,info_target
+1,wtd_c01_patrol_04,巡营支路 4,3472,3370,144,info_target
+1,wtd_c01_patrol_05,巡营支路 5,3692,1128,144,info_target
+1,wtd_camp_spawn_01,天辉出生位 1,2912,-6016,1184,info_target
+1,wtd_camp_spawn_02,天辉出生位 2,3424,-6016,1184,info_target
+1,wtd_camp_spawn_03,天辉出生位 3,2912,-5504,1184,info_target
+1,wtd_camp_spawn_04,天辉出生位 4,3424,-5504,1184,info_target

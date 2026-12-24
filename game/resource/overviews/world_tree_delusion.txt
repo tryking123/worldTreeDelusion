@@ -1,0 +1,7 @@
+world_tree_delusion
+{
+    material materials/overviews/world_tree_delusion.vmat
+    pos_x -14336
+    pos_y 14336
+    scale 28.000
+}

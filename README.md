@@ -2,7 +2,7 @@
 
 一张为 **1–4 人合作 PvE** 设计的 Dota 2 游廊 RPG 地图，从 War3 风格 RPG 中汲取玩法灵感。项目使用 TypeScript 编写服务端逻辑，编译为 Lua。
 
-**当前进度**　已完成[八章战役地形](docs/design/README.md)和[首批四名英雄设计](docs/design/heroes.md)。地图已通过 Hammer 检查与完整编译，当前版本供查看地形。英雄技能、章节任务和战斗流程尚未接入。
+**当前进度**　已制作[八章分卷地形](docs/design/README.md)和[首批四名英雄设计](docs/design/heroes.md)。从[东卷](docs/design/east.svg)常山开局，前五章同图。[西卷](docs/design/west.svg)容纳第六至八章。两图水平距离均为原坐标距离的 1.55 倍。当前供查看地形，剧情、特殊通行、战斗和跨局存档尚未接入。
 
 ## 本地开发
 
@@ -42,15 +42,20 @@ npm run build
 
 第一条命令只读检查。第二条在游戏的 `game/dota_addons` 和 `content/dota_addons` 下创建名为 `world_tree_delusion` 的目录链接，分别指向仓库的 `game` 与 `content`，遇到冲突会停止。链接建好后，编辑器和仓库直接共用源文件。
 
-在 Workshop Tools 选择 `world_tree_delusion`。首次检出项目或修改地形后，用 Hammer 打开 `maps/world_tree_delusion.vmap`，按 F9 进行完整编译。生成的 `game/maps/world_tree_delusion.vpk` 仅保留在本地。
+在 Workshop Tools 选择 `world_tree_delusion`。首次检出项目或修改地形后，用 Hammer 打开 `maps/wtd_east.vmap` 或 `maps/wtd_west.vmap`，按 F9 进行完整编译。生成的 `game/maps/*.vpk` 仅保留在本地。
 
-在 VConsole 执行以下命令。
+首次检出或更新[小地图底图](content/materials/overviews/)后，在 Asset Browser 中重新编译 `materials/overviews/` 下与地图同名的 `.vmat`。生成的材质和纹理位于 `game/materials/overviews/`。在 Hammer 中保留 `Create minimap on load` 为关闭状态，以免自动截图覆盖底图。地图范围改变时，同步更新[小地图坐标](game/resource/overviews/)。
+
+在 VConsole 选择一行执行。第一行从常山开始，第二行直接查看龙之幻境。
 
 ```text
-dota_launch_custom_game world_tree_delusion world_tree_delusion
+dota_launch_custom_game world_tree_delusion wtd_east
+dota_launch_custom_game world_tree_delusion wtd_west
 ```
 
 预期出现 `[world_tree_delusion] Activate`。入口设置天辉 4 个玩家席位，夜魇 0 个。单人开局和四人同队的实测步骤见 [实机验证](.claude/skills/dota-live-test/SKILL.md)。
+
+另保留两张对照图。将命令末尾的地图名改为 `wtd_changshan` 可查看常山 2 倍样图，改为 `world_tree_delusion` 可查看旧版八章全景。旧版含临时通道，核对原图通行关系时请使用东卷和西卷。
 
 ## 目录
 

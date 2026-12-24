@@ -1,12 +1,24 @@
 "AddonInfo"
 {
-    "maps"               "world_tree_delusion"
+    "maps"               "wtd_east wtd_west world_tree_delusion wtd_changshan"
     "PenaltiesEnabled"   "0"
     "IsPlayable"         "1"
     "MinPlayers"         "1"
     "MaxPlayers"         "4"
 
+    "wtd_east"
+    {
+        "MaxPlayers"     "4"
+    }
+    "wtd_west"
+    {
+        "MaxPlayers"     "4"
+    }
     "world_tree_delusion"
+    {
+        "MaxPlayers"     "4"
+    }
+    "wtd_changshan"
     {
         "MaxPlayers"     "4"
     }

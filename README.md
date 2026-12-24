@@ -2,7 +2,13 @@
 
 一张为 **1–4 人合作 PvE** 设计的 Dota 2 游廊 RPG 地图，从 War3 风格 RPG 中汲取玩法灵感。项目使用 TypeScript 编写服务端逻辑，编译为 Lua。
 
-**当前进度**　已制作[八章分卷地形](docs/design/README.md)和[首批四名英雄设计](docs/design/heroes.md)。从[东卷](docs/design/east.svg)常山开局，前五章同图。[西卷](docs/design/west.svg)容纳第六至八章。两图水平距离均为原坐标距离的 1.55 倍。当前供查看地形，剧情、特殊通行、战斗和跨局存档尚未接入。
+**当前进度**　[八章分卷地形](docs/design/README.md)与[全部 82 名英雄及其 328 个技能槽](docs/design/hero-roster.md)已接入本地游戏。从[东卷](docs/design/east.svg)常山开局，前五章同图。[西卷](docs/design/west.svg)容纳第六至八章。剧情敌人、特殊通行、转职、商店和跨局存档尚未接入。
+
+## 选择与试用英雄
+
+进入天辉后，在选人页按来源筛选。原图的口令、积分、专属和限定分组都可以直接免费选用。点击头像预览四招，点击右下方「选择」确认。限时 90 秒，未选时默认盾牌守卫。支持重复选角，所有英雄 1 级即开放 Q、W、E、R，被动技能自动生效。模型、默认穿戴、头像与技能图标由本机 Dota 2 提供。
+
+在 Workshop Tools 本地对局输入 `-dummy` 可在面前生成测试石像。再次输入会移除，未移除时最多持续 180 秒。完整的局内检查见[英雄实测记录](docs/design/hero-verification.md)。
 
 ## 本地开发
 
@@ -16,7 +22,11 @@ npm run skills:link
 npm run check
 ```
 
-`npm run check` 校验技能清单并编译脚本。持续开发时运行 `npm run dev` 监听 TypeScript 变更。安装依赖和编译都不会修改 Steam 目录。
+`npm run check` 校验开发技能、生成英雄配置并编译脚本。持续开发时运行 `npm run dev` 监听 TypeScript 变更。修改英雄名册或技能参数后先运行 `npm run heroes` 更新 KV、文本与选人数据，再编译并重开地图。已链接的 Workshop Tools 会直接读取仓库中的输出。
+
+英雄来源和职业在 [roster.ts](src/vscripts/roster.ts)，按原名单行序编排。战斗逻辑在 [kits](src/vscripts/kits/)，分别覆盖第 1–28、29–55、56–82 名。保持四位编号唯一。数值按 Dota 2 的战力和节奏换算。攻击系数取当前实际面板攻击，法强基数为 80 加智力。攻击特效与法术触发分开处理，英雄死亡会停止未完成的延迟回调。
+
+[生成脚本](src/scripts/build-heroes.mjs)管理 `npc_heroes_custom.txt`、`herolist.txt`、`npc_abilities_custom.txt`、`npc_units_custom.txt`、两份 `addon_*.txt` 和 `wtd_catalog.js`。这些文件由构建重写，修改请从对应源码入手。
 
 ## 使用开发助手
 
@@ -45,6 +55,8 @@ npm run build
 在 Workshop Tools 选择 `world_tree_delusion`。首次检出项目或修改地形后，用 Hammer 打开 `maps/wtd_east.vmap` 或 `maps/wtd_west.vmap`，按 F9 进行完整编译。生成的 `game/maps/*.vpk` 仅保留在本地。
 
 首次检出或更新[小地图底图](content/materials/overviews/)后，在 Asset Browser 中重新编译 `materials/overviews/` 下与地图同名的 `.vmat`。生成的材质和纹理位于 `game/materials/overviews/`。在 Hammer 中保留 `Create minimap on load` 为关闭状态，以免自动截图覆盖底图。地图范围改变时，同步更新[小地图坐标](game/resource/overviews/)。
+
+首次检出或更新选人界面后，在 Asset Browser 重新编译 [custom_ui_manifest.xml](content/panorama/layout/custom_game/custom_ui_manifest.xml) 及其引用的布局、样式和脚本。Panorama 编译结果和 Lua 构建文件只在本地保留。
 
 在 VConsole 选择一行执行。第一行从常山开始，第二行直接查看龙之幻境。
 

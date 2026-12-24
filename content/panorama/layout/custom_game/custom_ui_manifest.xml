@@ -1,0 +1,5 @@
+<root>
+  <Panel>
+    <CustomUIElement type="HeroSelection" layoutfile="file://{resources}/layout/custom_game/wtd_select.xml" />
+  </Panel>
+</root>

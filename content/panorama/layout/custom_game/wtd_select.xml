@@ -1,0 +1,52 @@
+<root>
+  <styles>
+    <include src="file://{resources}/styles/custom_game/wtd_select.css" />
+  </styles>
+  <scripts>
+    <include src="file://{resources}/scripts/custom_game/wtd_catalog.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_select.js" />
+  </scripts>
+  <Panel class="Screen" hittest="true">
+    <Panel class="Backlight" hittest="false" />
+    <Panel id="Window">
+      <Panel class="Heading">
+        <Panel class="Seal"><Label text="蜀" /></Panel>
+        <Panel class="HeadText">
+          <Label class="Brand" text="神 降 三 国" />
+          <Label class="Eyebrow" text="WORLD TREE DELUSION" />
+        </Panel>
+        <Label class="Chapter" text="剧情战役     /     炼狱     /     1–4 人合作" />
+        <Panel class="Spacer" />
+        <Label class="Help" text="全部免费    ·    可与队友同选" />
+        <Label id="Timer" />
+      </Panel>
+      <Panel class="Main">
+        <Panel class="Browser">
+          <Panel id="Tabs" />
+          <Panel id="Cards" />
+          <Panel class="Footer">
+            <Label id="Count" />
+            <Panel class="Spacer" />
+            <Button id="Prev"><Label text="上一页" /></Button>
+            <Label id="Page" />
+            <Button id="Next"><Label text="下一页" /></Button>
+          </Panel>
+        </Panel>
+        <Panel id="Detail">
+          <Panel class="Poster">
+            <Image id="Portrait" scaling="stretch-to-cover-preserve-aspect" />
+            <Panel class="Shade" />
+            <Label id="Origin" />
+            <Panel class="Details">
+              <Label id="ChosenName" />
+              <Label id="Type" />
+            </Panel>
+          </Panel>
+          <Panel id="Skills" />
+          <Button id="Confirm"><Label id="ConfirmText" /></Button>
+        </Panel>
+      </Panel>
+      <Panel class="StatusRow"><Label id="Tip" /><Panel class="Spacer" /><Label id="Team" /></Panel>
+    </Panel>
+  </Panel>
+</root>

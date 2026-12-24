@@ -1,0 +1,65 @@
+.Screen {
+  width:100%; height:100%; background-color:#08181c; font-family:Radiance, "Microsoft YaHei";
+}
+.Backlight {
+  width:100%; height:100%;
+  background-color:gradient(radial, 44% 24%, 0% 0%, 72% 95%, from(#214840), to(#061116));
+}
+#Window {width:1350px;height:952px;align:center center;flow-children:down;}
+.Heading {width:100%;height:100px;flow-children:right;vertical-align:center;border-bottom:1px solid #b39c6366;}
+.Seal {width:54px;height:54px;vertical-align:center;background-color:#9b3b27;border:2px solid #cf8053;}
+.Seal Label {align:center center; font-size:37px;color:#ffecd0;font-family:"Microsoft YaHei";}
+.HeadText {vertical-align:center;flow-children:down;margin-left:18px;}
+.Brand {font-size:34px;font-weight:bold;color:#fce3ae;}
+.Eyebrow {font-size:14px;letter-spacing:2px;color:#c8a66a;}
+.Chapter {margin-left:44px;font-size:20px;color:#b7d1c7;vertical-align:center;}
+.Help {font-size:19px;color:#a3c9c0;vertical-align:center;}
+.Spacer {width:fill-parent-flow(1.0);}
+#Timer {width:104px;color:#f9d68a;font-size:38px;text-align:right;vertical-align:center;font-weight:bold;}
+.Main {width:100%;height:790px;flow-children:right;margin-top:18px;}
+.Browser {width:888px;height:100%;flow-children:down;}
+#Tabs {width:100%;height:55px;flow-children:right;margin-bottom:13px;}
+.Tab {height:51px;width:139px;margin-right:9px;background-color:#071c20ac;border-bottom:2px solid #547471;}
+.Tab Label,.Footer Button Label {align:center center;font-size:20px;color:#b4ccc6;}
+.Tab.On {background-color:#31544b;border-bottom:3px solid #ebc276;}
+.Tab.On Label {color:#ffe2a5;}
+#Cards {width:888px;height:652px;flow-children:right-wrap;}
+.Card {width:139px;height:152px;margin:0px 9px 11px 0px;border:2px solid #3b5856;background-color:#10262a;flow-children:down;}
+.Card Image {width:100%;height:86px;}
+.CardName {width:100%;height:32px;margin-top:4px;padding:0 3px;font-size:20px;color:#edf3e9;text-align:center;text-overflow:shrink;}
+.CardMeta {font-size:15px;color:#83aea7;text-align:center;horizontal-align:center;}
+.Card.Focused {border:2px solid #f0c779;background-color:#463b2a;}
+.Card.Focused Label {color:#ffdf98;}
+.Card:hover,.Tab:hover,.Footer Button:hover {brightness:1.5;}
+.Card:hover {border-color:#9acfc3;}
+.Footer,.StatusRow {width:100%;flow-children:right;}
+.Footer {height:60px;margin-right:10px;}
+.Footer Button {height:44px;width:104px;background-color:#233c3d;vertical-align:center;border:1px solid #43645f;}
+#Page,#Count {vertical-align:center;color:#bed2c7;font-size:20px;}
+#Page {width:108px;text-align:center;}
+#Detail {width:443px;height:782px;margin-left:19px;background-color:#0b2024;border:1px solid #8c8058;flow-children:down;}
+.Poster {width:100%;height:215px;}
+#Portrait,.Shade {width:100%;height:100%;}
+.Shade {background-color:gradient(linear,0% 22%,0% 100%,from(#00131500),to(#031514ff));}
+#Origin {margin:12px 0px 0px 14px;padding:4px 11px;color:#ffe2a1;background-color:#132126ed;font-size:17px;border:1px solid #b69255;}
+.Details {vertical-align:bottom;margin:0px 0px 13px 20px;flow-children:down;}
+#ChosenName {font-size:37px;font-weight:bold;color:#fff0c7;text-shadow:2px 2px 4px 2 #000000;}
+#Type {font-size:18px;color:#b9dad3;}
+#Skills {width:100%;height:476px;flow-children:down;padding:0 17px;}
+.Skill {width:100%;height:119px;flow-children:right;border-top:1px solid #223f40;padding:11px 0px 7px 0px;}
+.Key {flow-children:down;width:54px;margin-top:3px;}
+.Key Image {width:52px;height:52px;border:1px solid #c5a56a;}
+.Key Label {width:52px;margin-top:3px;background-color:#1b3739;color:#f6d794;text-align:center;font-size:18px;font-weight:bold;}
+.SkillBody {flow-children:down;margin-left:12px;width:fill-parent-flow(1.0);}
+.SkillHead {width:100%;height:27px;flow-children:right;}
+.SkillName {width:fill-parent-flow(1.0);font-weight:bold;font-size:20px;color:#f4dcaa;text-overflow:shrink;height:27px;}
+.SkillCost {font-size:16px;color:#83cfc9;vertical-align:center;margin-left:5px;}
+.Description {width:100%;height:70px;font-size:17px;color:#c5d4cc;text-overflow:shrink;}
+#Confirm {width:100%;height:64px;margin:8px 17px 0px 17px;border:1px solid #a2dfbf;
+  background-color:gradient(linear,0% 0%,0% 100%,from(#32856e),to(#165646));}
+#Confirm:hover {brightness:1.25;}
+#Confirm:disabled {saturation:0.4;brightness:0.8;}
+#ConfirmText {font-size:24px;font-weight:bold;color:#fff4ce;align:center center;}
+.StatusRow {margin-top:7px;}
+#Tip,#Team {color:#91b4ae;font-size:18px;}
+#Team {color:#dec68d;}

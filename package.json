@@ -12,7 +12,9 @@
     "dota:api": "node src/scripts/dota-api.mjs",
     "dota:check": "node src/scripts/links.mjs dota",
     "dota:link": "node src/scripts/links.mjs dota --link",
-    "build": "tstl --project src/vscripts/tsconfig.json",
+    "heroes": "node src/scripts/build-heroes.mjs",
+    "heroes:report": "node src/scripts/hero-report.mjs",
+    "build": "npm run heroes && tstl --project src/vscripts/tsconfig.json",
     "dev": "npm run build -- --watch",
     "check": "npm run skills:check && npm run build"
   },

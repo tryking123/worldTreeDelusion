@@ -1,0 +1,8 @@
+"lang"
+{
+    "Language" "schinese"
+    "Tokens"
+    {
+        "addon_game_name" "World Tree Delusion"
+    }
+}

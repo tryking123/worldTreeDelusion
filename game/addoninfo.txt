@@ -1,0 +1,13 @@
+"AddonInfo"
+{
+    "maps"               "dota"
+    "PenaltiesEnabled"   "0"
+    "IsPlayable"         "1"
+    "MinPlayers"         "1"
+    "MaxPlayers"         "4"
+
+    "dota"
+    {
+        "MaxPlayers"     "4"
+    }
+}

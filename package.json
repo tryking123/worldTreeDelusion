@@ -1,0 +1,25 @@
+{
+  "name": "world-tree-delusion",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE.EXCEPTIONS.md",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "skills:link": "node src/scripts/links.mjs skills",
+    "skills:check": "node src/scripts/check-skills.mjs",
+    "dota:api": "node src/scripts/dota-api.mjs",
+    "dota:check": "node src/scripts/links.mjs dota",
+    "dota:link": "node src/scripts/links.mjs dota --link",
+    "build": "tstl --project src/vscripts/tsconfig.json",
+    "dev": "npm run build -- --watch",
+    "check": "npm run skills:check && npm run build"
+  },
+  "devDependencies": {
+    "@moddota/dota-lua-types": "4.38.2",
+    "typescript": "5.7.2",
+    "typescript-to-lua": "1.28.1",
+    "yaml": "^2.8.2"
+  }
+}

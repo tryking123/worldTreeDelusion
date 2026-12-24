@@ -1,0 +1,25 @@
+node_modules/
+/.agents/
+/.claude/settings.local.json
+/.local/
+/.env
+/.env.*
+*.log
+*.tsbuildinfo
+/.idea/
+/.vscode/
+Thumbs.db
+.DS_Store
+
+# 本机提取的参考文件与编辑器缓存
+/docs/reference/
+**/tools_thumbnail_cache.sqlite3*
+**/tools_asset_info.bin
+*.vmap_autosave*
+*.vmap_backup*
+*.vmap_los
+
+# 由 TypeScript 和 Workshop Tools 生成
+/game/scripts/vscripts/
+/game/maps/*.vpk
+*_c

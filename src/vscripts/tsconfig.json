@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../game/scripts/vscripts",
+    "target": "ESNext",
+    "lib": ["ESNext"],
+    "moduleResolution": "Node",
+    "types": ["@moddota/dota-lua-types/normalized"],
+    "plugins": [{ "transform": "@moddota/dota-lua-types/transformer" }],
+    "strict": true,
+    "noEmitOnError": true
+  },
+  "tstl": { "luaTarget": "JIT" },
+  "include": ["**/*.ts"]
+}

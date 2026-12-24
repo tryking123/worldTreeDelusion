@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.vmap binary
+*.vpk binary
+*.png binary
+*.psd binary

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'none';img-src data:;object-src 'none';base-uri 'none'">
-<title>神降三国 · v1.5 · Dota 2 游廊 1–4 人 PvE 详细改造方案</title>
+<title>猛♂男♂三国 · v1.5 · Dota 2 游廊 1–4 人 PvE 详细改造方案</title>
 <style>
 :root{--ink:#1e3432;--soft:#50665f;--rice:#faf8f1;--line:#dcded1;--jade:#215c53;--red:#a73c29;--sand:#e2ca99;--serif:'Source Han Serif SC','Noto Serif CJK SC','Songti SC',STSong,SimSun,serif;--sans:'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif}
 *{box-sizing:border-box}html{scroll-padding-top:84px}body{margin:0;background:var(--rice);color:var(--ink);font:16px/1.9 var(--sans);text-rendering:optimizeLegibility}
@@ -128,7 +128,7 @@ body:has(#s6:target, #growth-seed:target, #east-review-growth:target) nav a[href
 body:has(#s8:target, #achievements:target, #east-review-strategy:target) nav a[href="#s8"],
 body:has(#s4:target, #east-review-defense:target, #east-city:target) nav a[href="#s4"]{background:#eceada;color:#953b2d;border-left:2px solid #b14f39;font-weight:600}}
 </style></head><body id="top">
-<header><div class="bar"><a class="brand" href="#top"><span class="logo">策</span>神降三国</a><span class="muted desktop">WORLD TREE DELUSION　 /　游廊战役策划</span>
+<header><div class="bar"><a class="brand" href="#top"><span class="logo">策</span>猛♂男♂三国</a><span class="muted desktop">DOTA 2　 /　游廊战役策划</span>
 <a href="#contents" class="topmobile push">目录</a><a class="desktop push small" href="神降三国Dota2游廊1-4人PvE详细改造方案.md">Markdown 正文</a><a class="small" href="#east-review-growth">六转消耗</a><a class="cta" href="#east-review">核查清单</a></div></header>
 <div class="mast"><svg aria-hidden="true" viewBox="0 0 920 365" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#204548"/><stop offset=".58" stop-color="#759087"/><stop offset="1" stop-color="#294d4a"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#e8c692"/><stop offset="1" stop-color="#d48d61"/></linearGradient></defs>
@@ -145,14 +145,14 @@ body:has(#s4:target, #east-review-defense:target, #east-city:target) nav a[href=
 <path d="M779 196V177H783V182L789 178V174H794V179L800 175V170H806V183ZM851 178V159H859V163H867V156H873V161H881V153H886V158H898V181Z"/></g>
 <path d="M0 196Q140 172 300 223L388 219 488 263 573 298 694 299 806 252 856 249 920 205V365H0Z" fill="#112f30"/>
 <g fill="none" stroke="#244844" stroke-width="2" stroke-linecap="round"><path d="M579 78q8 -1 13 4q2 -6 11 -7M610 55q5 -1 9 3q3 -6 10 -6M624 87q6 0 10 5q3 -6 10 -6"/></g></svg>
-<div class="wrap"><div class="kicker">神降三国　／　剧情战役　·　固定炼狱</div>
+<div class="wrap"><div class="kicker">猛♂男♂三国　／　剧情战役　·　固定炼狱</div>
 <h1>Dota 2 游廊 PvE 详细改造方案</h1><div class="dek">v1.5　·　从常山到荆州，按原图核对转生、种子、技能书、守城时钟和三十六计。数值与经济沿用原版。物品接入、实机和多人测试另行验收。</div>
 <div class="numbers"><div><b>1–4</b><span>同队玩家</span></div><div><b>5</b><span>东卷章节</span></div><div><b>4</b><span>守城资源房</span></div><div><b>6</b><span>转生上限</span></div><div><b>3</b><span>传送指令</span></div><div><b>36</b><span>三十六计</span></div></div></div></div>
 <div class="wrap layout"><aside><strong>方案目录</strong><nav><a href="#s1">01　东卷范围与原图依据</a><a href="#s2">02　队伍、个人任务与离线</a><a href="#s3">03　固定炼狱与原版计算</a><a href="#s4">04　剧情五幕与荆州守城</a><a href="#s5">05　人物技能、技能书与转生</a><a href="#s6" data-loud="">06　升级、心魔与转生消耗</a><a href="#s7">07　金币、木材、种子与商人</a><a href="#s8">08　三十六计的判定与成就页</a><a href="#s9">09　人物面板、背包、六槽装备与工坊</a><a href="#s10">10　东卷地图、界面与模型</a><a href="#s11">11　从原图触发器到游廊系统</a><a href="#s12">12　东卷核查结论与验收</a></nav>
 <div class="subline">重点查阅<a href="#east-review">核查与验收</a><a href="#east-review-growth">六转消耗</a><a href="#growth-seed">升级与种子</a><a href="#books">四档技能书</a><a href="#rebirth">转生技能</a><a href="#east-review-defense">荆州出兵</a><a href="#east-city">守城与决战</a><a href="#east-end">比武与终局</a><a href="#s8">三十六计</a><a href="#east-review-strategy">易误判的事件</a><a href="#prices">商店与击杀</a><a href="#east-dialog">NPC 与个人任务</a><a href="#east-travel">聊天传送</a><a href="#east-farm">四种资源房</a><a href="#east-spawn">地区刷新</a><a href="#east-field-travel">野外与回访</a><a href="#east-ship">江东深水船</a><a href="#east-routes">江东塔区短传</a><a href="#east-beasts">四兽装备与材料</a><a href="#east-loot">掉落与拾取保护</a><a href="#loadout">人物面板</a><a href="#bag">背包与用药</a><a href="#gift">队友赠送</a><a href="#exclusive">开局专属</a><a href="#forge">武器精炼与强化</a><a href="#models">模型与换色</a><a href="#east-models">东卷模型表</a><a href="#east-waves">荆州兵种</a><a href="#east-check">需原图实测</a></div><div class="subline"><a href="../神降三国原地图系统分析报告/神降三国原地图系统分析报告.md">原图分析报告 ↗</a><a href="#top">回到顶部 ↑</a></div></aside>
 <main>
 <blockquote>
-<p>World Tree Delusion　·　东卷策划稿 v1.5　·　2026 年 12 月 25 日<br />
+<p>猛♂男♂三国　·　东卷策划稿 v1.5　·　2026 年 12 月 25 日<br />
 <strong>已定范围</strong>　1–4 名真人同队，仅剧情模式，固定炼狱。沿用原图诛神档的规则基准（难 7，内部值 6，可六转）。局内经济和商店完全独立于 Dota 2 原生金币与商店。<br />
 <strong>本次范围</strong>　常山 → 虎牢关 → 五关 → 江东 → 荆州。守城是剧情第五幕。第四届比武结算或按条件跳过后记录东卷完成，停在换卷之前。西卷待东卷完整验收后另议。<br />
 <strong>本轮验收</strong>　只验东卷剧情、任务归属、守城与成长、地区刷新、深水行船、定点传送和成就展示。装备与物品尚未接入。下文的背包、技能书实物、宝箱、掉落分配、交易与工坊均为后续设计。<br />
@@ -3575,4 +3575,4 @@ body:has(#s4:target, #east-review-defense:target, #east-city:target) nav a[href=
 </ul>
 <p><strong>文档状态。</strong> 本版完成本地原图静态复核与方案修订。以上是后续验收标准，未运行 War3 或 Dota 2 实机验证。未改游戏代码、地图、物品配置或模型，未启动西卷分析。</p>
 </main></div>
-<footer><div class="wrap end"><span>神降三国　·　策划稿 v1.5</span><a href="神降三国Dota2游廊1-4人PvE详细改造方案.md">Markdown 正文</a><a href="#top">回到顶部 ↑</a></div></footer></body></html>
+<footer><div class="wrap end"><span>猛♂男♂三国　·　策划稿 v1.5</span><a href="神降三国Dota2游廊1-4人PvE详细改造方案.md">Markdown 正文</a><a href="#top">回到顶部 ↑</a></div></footer></body></html>

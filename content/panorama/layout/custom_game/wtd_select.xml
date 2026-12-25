@@ -12,8 +12,8 @@
       <Panel class="Heading">
         <Panel class="Seal"><Label text="蜀" /></Panel>
         <Panel class="HeadText">
-          <Label class="Brand" text="神 降 三 国" />
-          <Label class="Eyebrow" text="WORLD TREE DELUSION" />
+          <Label class="Brand" text="#addon_game_name" />
+          <Label class="Eyebrow" text="THREE KINGDOMS RPG" />
         </Panel>
         <Label class="Chapter" text="剧情战役     /     炼狱     /     1–4 人合作" />
         <Panel class="Spacer" />

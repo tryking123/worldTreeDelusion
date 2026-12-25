@@ -13,6 +13,11 @@ Thumbs.db
 
 # 本机提取的参考文件与编辑器缓存
 /docs/reference/
+/docs/参考地图/
+/docs/war3地图/*.w3x
+/docs/war3地图/神降三国原地图系统分析报告/明细/
+# 离线报告内嵌原图明细，仓库保留 Markdown 正文
+/docs/war3地图/神降三国原地图系统分析报告/神降三国原地图系统分析报告.html
 **/tools_thumbnail_cache.sqlite3*
 **/tools_asset_info.bin
 *.vmap_autosave*

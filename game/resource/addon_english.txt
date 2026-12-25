@@ -3,7 +3,7 @@
     "Language" "english"
     "Tokens"
     {
-        "addon_game_name" "World Tree Delusion"
+        "addon_game_name" "猛♂男♂三国"
         "DOTA_Tooltip_modifier_wtd_effect" "战技"
         "DOTA_Tooltip_modifier_wtd_effect_Description" "技能效果正在持续。护盾层数为剩余吸收量。"
         "DOTA_Tooltip_ability_wtd_h000_q" "毒箭 / 火箭"

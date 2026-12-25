@@ -105,8 +105,8 @@ for(const [file,key,obj] of [["npc_heroes_custom","DOTAHeroes",heroes],["npc_abi
   ["herolist","CustomHeroList",list],["npc_units_custom","DOTAUnits",summons]]) {
   write("game/scripts/npc/"+file+".txt",kv(key,obj));
 }
+const title="猛♂男♂三国";
 for(const lang of ["schinese","english"]) {
-  const title=lang==="schinese"?"神降三国 · 世界树幻境":"World Tree Delusion";
   write("game/resource/addon_"+lang+".txt",kv("lang",{Language:lang,Tokens:{addon_game_name:title,...tokens}}));
 }
 write("content/panorama/scripts/custom_game/wtd_catalog.js","// 由 npm run heroes 生成\nvar WTD_CATALOG = [\n"+preview.map(h=>JSON.stringify(h)).join(",\n")+"\n];");

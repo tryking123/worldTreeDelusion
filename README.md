@@ -1,10 +1,10 @@
-# World Tree Delusion
+# 猛♂男♂三国
 
 一张为 **1–4 人合作 PvE** 设计的 Dota 2 游廊 RPG 地图，从 War3 风格 RPG 中汲取玩法灵感。项目使用 TypeScript 编写服务端逻辑，编译为 Lua。
 
 **当前进度**　[八章分卷地形](docs/design/README.md)与[全部 82 名英雄及其 328 个技能槽](docs/design/hero-roster.md)已接入本地游戏。从[东卷](docs/design/east.svg)常山开局，前五章同图。[西卷](docs/design/west.svg)容纳第六至八章。剧情敌人、特殊通行、转职、商店和跨局存档尚未接入。
 
-**设计资料**　[1–4 人 PvE 改造方案](docs/war3地图/神降三国Dota2游廊改造方案/神降三国Dota2游廊1-4人PvE详细改造方案.md)介绍拟议的战役、成长与经济规则。[原地图系统分析报告](docs/war3地图/神降三国原地图系统分析报告/神降三国原地图系统分析报告.md)记录原版机制，供对照查阅。参考地图、提取明细和含明细的离线报告仅保留在本地。
+**设计资料**　[东卷改造方案 v1.5](docs/war3地图/神降三国Dota2游廊改造方案/神降三国Dota2游廊1-4人PvE详细改造方案.md)记录《猛♂男♂三国》的剧情、成长和经济设计。[原地图系统分析报告](docs/war3地图/神降三国原地图系统分析报告/神降三国原地图系统分析报告.md)保留《神降三国》的原始名称和机制，供对照查阅。参考地图、提取明细和含明细的离线报告仅保留在本地。
 
 ## 选择与试用英雄
 
@@ -14,7 +14,7 @@
 
 ## 本地开发
 
-使用 Node.js 24。仅检查脚本和开发技能时无需安装 Dota 2。
+使用 Node.js 24。仓库名沿用 `worldTreeDelusion`，Dota 2 插件 ID 为 `world_tree_delusion`。仅检查脚本和开发技能时无需安装 Dota 2。
 
 ```powershell
 git clone https://github.com/tryking123/worldTreeDelusion.git

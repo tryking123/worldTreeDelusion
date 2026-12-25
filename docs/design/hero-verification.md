@@ -1,4 +1,4 @@
-# 神降三国 · 英雄实机检查
+# 猛♂男♂三国 · 英雄实机检查
 
 [全部英雄与技能](hero-roster.md) · [逐英雄局内结果](hero-trials.csv) · [服务端测试入口](../../src/vscripts/trials.ts)
 

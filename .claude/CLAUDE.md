@@ -1,4 +1,4 @@
-# World Tree Delusion 项目约定
+# 猛♂男♂三国 项目约定
 
 ## 游戏边界
 

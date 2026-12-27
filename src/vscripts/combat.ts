@@ -1,3 +1,5 @@
+import {playerOf} from "./playerHero";
+import {contactVisual,pulseVisual,statusVisual} from "./skillVisuals";
 import type { Boost, Ctx, P, U } from "./kits/types";
 
 export const visuals = {
@@ -19,10 +21,22 @@ type Kind = "physical" | "magic" | "pure";
 type Callback = (this: void) => void;
 export type Actor = Hero & {
   wtdId?: string;
+  wtdPerm?: Record<string,number>;
+  wtdProcs?: Record<string,number>;
+  wtdDamageLock?: boolean;
+  wtdRoll?:number;
+  wtdSpawn?:Vector;
   wtdLife?: number;
   wtdState?: Record<string,number>;
   wtdTrace?: Record<string,string>;
 };
+export function retainedState(h:Actor) {
+  const old=h.wtdState ?? {},result:Record<string,number>={};
+  for(const key of ["souls","revival","kills","devotion","trophies","food","coffin","lastLife","angelGuard","reprieve"]) {
+    if(old[key]!==undefined) result[key]=old[key];
+  }
+  return result;
+}
 export type Effect = CDOTA_Modifier_Lua & {
   values?: Boost;
   key?: string;
@@ -55,7 +69,7 @@ export function augment(u: U, caster: U, a: CDOTABaseAbility, seconds: number, s
   if(key==="sharedSight" && effect.values) return;
   effect.values = stats;
   effect.SendBuffRefreshToClients();
-  if (stats.health !== undefined && u.IsRealHero()) (u as Hero).CalculateStatBonus(true);
+  if ((stats.health!==undefined || stats.str!==undefined || stats.agi!==undefined || stats.int!==undefined || stats.mana!==undefined) && u.IsRealHero()) (u as Hero).CalculateStatBonus(true);
 }
 
 export class Combat implements Ctx {
@@ -66,11 +80,30 @@ export class Combat implements Ctx {
   readonly ad: number;
   readonly sp: number;
   readonly dt = 0.25;
+  readonly perm:Record<string,number>;
+  readonly job:boolean;
+  readonly rebirth:number;
+  mark(kind:"job"|"combo"|"rebirth",index=1) {
+    const trace=this.h.wtdProcs;
+    if(!trace) return;
+    const key=kind+index;
+    trace[key]=(trace[key] ?? 0)+1;
+  }
+  cooldown(slot:number,seconds:number) {
+    if(!this.h.wtdId) return;
+    const a=this.h.FindAbilityByName(abilityName(this.h.wtdId,slot));
+    if(!a) return;
+    a.EndCooldown();
+    if(seconds>0) a.StartCooldown(seconds);
+  }
   isPhysical?: boolean;
   isMagical?: boolean;
 
   constructor(readonly h: Actor, readonly a: CDOTABaseAbility, readonly t: U = h,
               readonly amount = 0, point?: P) {
+    this.perm=h.wtdPerm ?? (h.wtdPerm={});
+    this.job=this.perm.job===1;
+    this.rebirth=this.perm.rebirth ?? 0;
     this.o = h.GetAbsOrigin();
     this.p = point ?? t.GetAbsOrigin();
     this.s = h.wtdState ?? (h.wtdState = {});
@@ -114,25 +147,35 @@ export class Combat implements Ctx {
   hit(u:U, damage:number, kind:Kind="magic") {
     if (damage<=0 || !live(u) || !IsValidEntity(this.h) || u.IsInvulnerable() ||
         this.h.GetTeamNumber()===u.GetTeamNumber() || (kind==="magic" && u.IsMagicImmune())) return 0;
-    return ApplyDamage({attacker:this.h,victim:u,ability:this.a,damage,
+    const dealt=ApplyDamage({attacker:this.h,victim:u,ability:this.a,damage,
       damage_type:kind==="physical" ? DamageTypes.PHYSICAL : kind==="pure" ? DamageTypes.PURE : DamageTypes.MAGICAL});
+    if(dealt>0) contactVisual(this,u,"hit");
+    return dealt;
   }
   aoe(p:P,radius:number,damage:number,kind:Kind="magic") {
     for (const u of this.enemies(p,radius)) this.hit(u,damage,kind);
   }
   heal(u:U,amount:number) {
-    if (live(u) && amount>0 && this.h.GetTeamNumber()===u.GetTeamNumber()) u.Heal(amount,this.a);
+    if (live(u) && amount>0 && this.h.GetTeamNumber()===u.GetTeamNumber()) {
+      const hp=u.GetHealth();
+      u.Heal(amount,this.a);
+      if(u.GetHealth()>hp) contactVisual(this,u,"heal");
+    }
   }
-  buff(u:U,duration:number,stats:Boost,key="buff") { augment(u,this.h,this.a,duration,stats,key); }
+  buff(u:U,duration:number,stats:Boost,key="buff") {
+    augment(u,this.h,this.a,duration,stats,key);
+    if(live(u)) statusVisual(this,u,stats);
+  }
   shield(u:U,duration:number,amount:number,onEnd?:Callback) {
     if (!live(u)) return;
     const e=attach(u,this.h,this.a,duration,"barrier");
     if (!e) return;
+    if(amount>0) contactVisual(this,u,"shield");
     e.barrier=amount;
     e.onEnd=onEnd;
     e.SetStackCount(Math.ceil(amount));
   }
-  chance(percent:number) { return RandomFloat(0,100)<percent; }
+  chance(percent:number) { return (this.h.wtdRoll ?? RandomFloat(0,100))<percent; }
   later(seconds:number,fn:Callback) { this.repeat(1,seconds,fn); }
   repeat(count:number, interval:number, fn:(this:void,i:number)=>void) {
     if(count<=0) return;
@@ -146,18 +189,20 @@ export class Combat implements Ctx {
   }
   summon(p:P,duration:number,attack:number,hp:number,model:typeof summons[number]="wolf") {
     const u=CreateUnitByName("npc_wtd_"+model,p,true,this.h,this.h,this.h.GetTeamNumber());
+    (u as U & {wtdSummon?:boolean}).wtdSummon=true;
     u.SetBaseMaxHealth(Math.ceil(hp)); u.SetMaxHealth(Math.ceil(hp)); u.SetHealth(Math.ceil(hp));
     u.SetBaseDamageMin(Math.floor(attack)); u.SetBaseDamageMax(Math.floor(attack));
-    const owner=this.h.GetPlayerOwnerID();
+    const owner=playerOf(this.h);
     if(owner>=0) u.SetControllableByPlayer(owner,true);
     u.AddNewModifier(this.h,this.a,"modifier_kill",{duration});
     if(model!=="ward") u.MoveToPositionAggressive(p);
     return u;
   }
-  clone(p:P,duration:number,attackPct:number) {
-    const settings={duration,outgoing_damage:attackPct-100,incoming_damage:100,bounty_base:0,bounty_growth:0};
+  clone(p:P,duration:number,attackPct:number,incomingPct=200) {
+    const settings={duration,outgoing_damage:attackPct-100,incoming_damage:incomingPct-100,bounty_base:0,bounty_growth:0};
     const [copy]=CreateIllusions(this.h,this.h,settings,1,64,false,true);
     if (!copy) return this.summon(p,duration,this.ad*attackPct/100,this.h.GetHealth(),"spirit");
+    (copy as U & {wtdSummon?:boolean}).wtdSummon=true;
     FindClearSpaceForUnit(copy,p,true);
     copy.AddNewModifier(this.h,this.a,"modifier_kill",{duration});
     return copy;
@@ -166,6 +211,8 @@ export class Combat implements Ctx {
     if(this.h.wtdId) this.h.FindAbilityByName(abilityName(this.h.wtdId,slot))?.EndCooldown();
   }
   fx(p:P,radius:number,kind:keyof typeof visuals="light") {
+    if(this.h.wtdProcs) this.h.wtdProcs.fx=(this.h.wtdProcs.fx ?? 0)+1;
+    if(pulseVisual(this,p,radius,kind)) return;
     const effect=ParticleManager.CreateParticle(particle(visuals[kind]),ParticleAttachment.WORLDORIGIN,this.h);
     const loc=GetGroundPosition(p,this.h);
     ParticleManager.SetParticleControl(effect,0,loc);

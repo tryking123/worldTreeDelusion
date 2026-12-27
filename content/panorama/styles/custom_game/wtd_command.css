@@ -1,0 +1,152 @@
+.CmdRoot {
+  width: 100%;
+  height: 100%;
+  font-family: Radiance, "Microsoft YaHei";
+}
+#Command {
+  horizontal-align: right;
+  margin-top: 138px;
+  margin-right: 17px;
+  flow-children: down;
+}
+#CmdDock {
+  horizontal-align: right;
+  flow-children: right;
+  background-color: gradient(linear, 0% 0%, 100% 40%, from(#183536fb), to(#102930f9));
+  border: 1px solid #b49659ae;
+  box-shadow: #000a 0px 4px 12px 0px;
+}
+.CmdTab {
+  width: 92px;
+  height: 42px;
+  border-bottom: 2px solid transparent;
+}
+.CmdTab Label, .CmdButton Label, #CmdClose Label, .CmdLetter Label {
+  align: center center;
+  color: #ebdbb7;
+  font-size: 19px;
+  font-weight: semi-bold;
+}
+.CmdTab Label { letter-spacing: 3px; }
+.CmdTab.Selected { border-bottom-color: #ffdc89; background-color: #80624288; }
+.CmdTab.Selected Label { color: #fff2c4; }
+#CmdSheet {
+  width: 612px;
+  flow-children: down;
+  margin-top: 6px;
+  border: 1px solid #a68f63;
+  background-color: gradient(linear, 2% 0%, 95% 91%, from(#193937fd), color-stop(0.43,#10282afb), to(#0c1b21fd));
+  padding: 15px 18px 13px;
+  box-shadow: #000a 0px 6px 18px 0px;
+}
+.CmdHeading, .CmdSection, .CmdDetailHeader, .CmdActions {
+  flow-children: right;
+  width: 100%;
+  vertical-align: center;
+}
+.CmdHeading { height: 74px; border-bottom: 1px solid #b49b6650; padding-bottom: 12px; }
+#CmdPortrait { width: 101px; height: 59px; border: 1px solid #b29865; }
+#CmdPortrait.SquarePortrait { width: 59px; }
+.CmdIdentity, .CmdCurrency { flow-children: down; vertical-align: center; }
+.CmdIdentity { width: fill-parent-flow(1.0); margin: 0px 12px; }
+.CmdCurrency { width: 121px; }
+#CmdHero, #CmdName, #CmdTitle, .CmdKeyTitle {
+  color: #ffe2a4;
+  font-size: 23px;
+  font-weight: semi-bold;
+  text-overflow: shrink;
+}
+#CmdHero { font-size: 26px; height: 33px; }
+#CmdHeroSub, #CmdWood, #CmdSeed, #CmdNote, .CmdPackText, #CmdKeyInfo,
+#CmdMeta, #CmdMessage, .CmdLineSmall { font-size: 17px; color: #adc8bc; }
+#CmdWood { color: #eac68b; }
+#CmdSeed { color: #a5d9a1; }
+#CmdClose { height: 40px; width: 38px; vertical-align: top; }
+#CmdClose Label { font-size: 30px; }
+.CmdSection { height: 49px; }
+#CmdTitle, #CmdNote { vertical-align: center; }
+#CmdSpellRows, #CmdBackpack, #CmdBindings, #CmdOrder, #CmdDetail { flow-children: down; width: 100%; }
+.CmdSpacer { width: fill-parent-flow(1.0); }
+.CmdRow, .CmdSlot {
+  flow-children: right;
+  height: 69px;
+  background-color: #08191f99;
+  border: 1px solid #48716b82;
+  margin-bottom: 5px;
+  padding: 6px 9px;
+}
+.CmdRow { width: 100%; }
+.CmdSlot { width: 188px; height: 78px; padding: 6px; }
+#CmdBackpack { height: 296px; }
+#CmdBelt, #CmdReserve, #CmdKeyboard { flow-children: right-wrap; width: 100%; }
+#CmdBelt { height: 166px; }
+.CmdMiddle { margin-left: 4px; margin-right: 4px; }
+.CmdPackText { height: 39px; padding-top: 6px; }
+#CmdReserve .CmdSlot { height: 74px; background-color: #0a171a82; }
+.CmdFrame { width: 54px; height: 54px; vertical-align: center; }
+.CmdSlot .CmdFrame { width: 64px; height: 48px; }
+.CmdImage { width: 100%; height: 100%; }
+.CmdShade {
+  width: 100%; height: 100%;
+  background-color: #07121bc0;
+  vertical-align: bottom;
+}
+.CmdSeconds {
+  align: center center;
+  font-size: 23px;
+  text-shadow: 1px 2px 3px #000;
+  color: #fff6d5;
+}
+.CmdCount {
+  align: right bottom;
+  background-color: #111e23fc;
+  font-size: 16px;
+  color: white;
+  padding: 0px 4px;
+}
+.CmdLineText { width: fill-parent-flow(1.0); flow-children: down; margin: 0px 10px; vertical-align: center; }
+.CmdSlot .CmdLineText { margin: 0px 0px 0px 6px; }
+.CmdLineName { color: #f8edcc; font-size: 20px; height: 27px; text-overflow: shrink; }
+.CmdSlot .CmdLineName { height: 24px; font-size: 17px; white-space: nowrap; text-overflow: ellipsis; }
+.CmdSlot .CmdLineSmall { font-size: 15px; height: 21px; text-overflow: shrink; }
+.CmdLineSmall.Warn { color: #ffab86; }
+.CmdLineSmall.Active, #CmdState { color: #84e1bb; }
+.CmdRowKey {
+  height: 35px;
+  min-width: 46px;
+  padding: 4px 9px;
+  text-align: center;
+  color: #ffdf95;
+  background-color: #070f13cf;
+  border: 1px solid #b8965f99;
+  vertical-align: center;
+  font-size: 20px;
+  margin-right: 4px;
+}
+.CmdRow.Selected, .CmdSlot.Selected, .CmdLetter.Selected {
+  background-color: gradient(linear, 0% 0%, 100% 0%, from(#8b633f8f), to(#544b3266));
+  border-color: #eac077;
+}
+.CmdRow:hover, .CmdSlot:hover, .CmdButton:hover:enabled, .CmdLetter:hover:enabled, .CmdTab:hover, #CmdClose:hover {
+  brightness: 1.4;
+  background-color: #35686199;
+}
+.CmdRow.Empty .CmdLineName { color: #819d9b; }
+.CmdRow.Empty, .CmdSlot.Empty { opacity: .58; }
+#CmdDetail { background-color: #081b20b5; margin-top: 9px; padding: 12px 15px; height: 239px; }
+#CmdName { width: fill-parent-flow(1.0); height: 31px; }
+#CmdState { font-size: 18px; vertical-align: center; }
+#CmdMeta { max-height: 42px; color: #d8ba83; }
+#CmdTextScroll { width: 100%; height: fill-parent-flow(1.0); overflow: squish scroll; margin: 7px 0px; }
+#CmdDescription { width: 100%; padding-right: 9px; color: #e2ece4; font-size: 18px; line-height: 23px; }
+.CmdActions { height: 40px; }
+.CmdButton { height: 40px; min-width: 134px; background-color: #264341; border: 1px solid #56837c; padding: 0px 16px; }
+.CmdGold { background-color: gradient(linear, 0% 0%, 0% 100%, from(#417e6e),to(#20534f)); border-color: #c8ad71; }
+.CmdButton:disabled, .CmdLetter:disabled { saturation: .25; opacity: .36; }
+#CmdMessage { height: 29px; margin-top: 10px; vertical-align: center; text-overflow: shrink; color: #b9d8ca; }
+.CmdKeyTitle { margin-top: 12px; font-size: 21px; }
+#CmdKeyInfo { margin: 4px 0px 9px; height: 44px; }
+#CmdKeyboard { height: 142px; }
+.CmdLetter { width: 43px; height: 39px; margin-right: 4px; margin-bottom: 5px; background-color: #102124; border: 1px solid #4b7672; }
+.CmdLetter Label { font-size: 18px; }
+.CmdLetter.Selected { opacity: 1; }

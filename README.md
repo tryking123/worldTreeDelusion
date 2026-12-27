@@ -1,16 +1,24 @@
-# 猛♂男♂三国
+# 猛男三国
 
 一张为 **1–4 人合作 PvE** 设计的 Dota 2 游廊 RPG 地图，从 War3 风格 RPG 中汲取玩法灵感。项目使用 TypeScript 编写服务端逻辑，编译为 Lua。
 
-**当前进度**　[八章分卷地形](docs/design/README.md)与[全部 82 名英雄及其 328 个技能槽](docs/design/hero-roster.md)已接入本地游戏。从[东卷](docs/design/east.svg)常山开局，前五章同图。[西卷](docs/design/west.svg)容纳第六至八章。剧情敌人、特殊通行、转职、商店和跨局存档尚未接入。
+**当前进度**　[八章分卷地形](docs/design/README.md)、[82 名英雄和 328 个基础技能槽](docs/design/hero-roster.md)、[转生、转职与专属技能](docs/design/hero-growth.md)、[950 项物品目录和测试面板](docs/design/items.md)已接入本地游戏。从[东卷](docs/design/east.svg)常山开局，前五章同图。[西卷](docs/design/west.svg)容纳第六至八章。另有通过物品继承的隐藏职业修罗。剧情敌人、特殊通行、商店和跨局存档尚未接入。
 
-**设计资料**　[东卷改造方案 v1.5](docs/war3地图/神降三国Dota2游廊改造方案/神降三国Dota2游廊1-4人PvE详细改造方案.md)记录《猛♂男♂三国》的剧情、成长和经济设计。[原地图系统分析报告](docs/war3地图/神降三国原地图系统分析报告/神降三国原地图系统分析报告.md)保留《神降三国》的原始名称和机制，供对照查阅。参考地图、提取明细和含明细的离线报告仅保留在本地。
+**设计资料**　[东卷改造方案 v1.5](docs/war3地图/神降三国Dota2游廊改造方案/神降三国Dota2游廊1-4人PvE详细改造方案.md)记录《猛男三国》的剧情、成长和经济设计。[原地图系统分析报告](docs/war3地图/神降三国原地图系统分析报告/神降三国原地图系统分析报告.md)保留《神降三国》的原始名称和机制，供对照查阅。参考地图、提取明细和含明细的离线报告仅保留在本地。
 
 ## 选择与试用英雄
 
-进入天辉后，在选人页按来源筛选。原图的口令、积分、专属和限定分组都可以直接免费选用。点击头像预览四招，点击右下方「选择」确认。限时 90 秒，未选时默认盾牌守卫。支持重复选角，所有英雄 1 级即开放 Q、W、E、R，被动技能自动生效。模型、默认穿戴、头像与技能图标由本机 Dota 2 提供。
+进入天辉后，可按来源筛选，或输入英雄名、编号、职业、技能名和英文载体名称搜索。口令、积分、专属和限定分组均免费开放。选中英雄后可切换全身、近景和头像。右栏与局内「战技」均有「基础招式」「转生与转职」「专属与联动」三页，标明解锁条件和当前接入状态。点击「确认出战」锁定英雄。限时 90 秒，超时默认盾牌守卫。支持多人选同一英雄。1 级开放基础技能，基础被动自动生效。专属被动在转职后生效，联动沿用基础技能按键。详见[成长条件](docs/design/hero-growth.md)和[逐人实测](docs/design/growth-trials.csv)。
+
+战场右上角有「战技」「行囊」「改键」。在「改键」依次点击两个技能即可交换位置，等级和冷却随技能保留。选中主动技能，点亮起的字母或数字添加本局副键。「恢复默认」恢复原顺序并清除副键。原图私有资源与导入说明见[外观与特效](docs/design/appearance.md)。
 
 在 Workshop Tools 本地对局输入 `-dummy` 可在面前生成测试石像。再次输入会移除，未移除时最多持续 180 秒。完整的局内检查见[英雄实测记录](docs/design/hero-verification.md)。
+
+## 发放与试用物品
+
+在 Workshop Tools 本地开局，进入战场后点左上角「物品测试」。输入名称或编号，例如 `I03R`，选 1–6 份，点「发给自己」。可以开关木桩、试穿高阶装备、补充木材和种子。连续两次点回收只移除自己栏位中的测试品，不会重置已生效的消耗品。
+
+全部 950 项都可发放。「非装备」可筛出 326 项，「成长试炼」可筛出 5 项。可按「心魔挑战」「本转材料」「转职材料」逐步测试，或用「六转与专属」直接试招。平台道具仅按本局模拟点数结算，原生引用物件保留原编号。未加入商店和掉落。详见[物品说明、组合示例和验收范围](docs/design/items.md)及[逐件核对表](docs/design/item-audit.csv)。
 
 ## 本地开发
 
@@ -24,7 +32,7 @@ npm run skills:link
 npm run check
 ```
 
-`npm run check` 校验开发技能、生成英雄配置并编译脚本。持续开发时运行 `npm run dev` 监听 TypeScript 变更。修改英雄名册或技能参数后先运行 `npm run heroes` 更新 KV、文本与选人数据，再编译并重开地图。已链接的 Workshop Tools 会直接读取仓库中的输出。
+`npm run check` 校验开发技能、生成英雄与物品配置并编译脚本。持续开发时运行 `npm run dev` 监听 TypeScript 变更。修改英雄、技能或物品参数后先运行 `npm run heroes` 更新 KV、文本及选人和物品目录，再编译并重开地图。已链接的 Workshop Tools 会直接读取仓库中的输出。
 
 英雄来源和职业在 [roster.ts](src/vscripts/roster.ts)，按原名单行序编排。战斗逻辑在 [kits](src/vscripts/kits/)，分别覆盖第 1–28、29–55、56–82 名。保持四位编号唯一。数值按 Dota 2 的战力和节奏换算。攻击系数取当前实际面板攻击，法强基数为 80 加智力。攻击特效与法术触发分开处理，英雄死亡会停止未完成的延迟回调。
 
@@ -42,6 +50,12 @@ Codex 和 Claude Code 共用 [8 个项目技能](AGENTS.md)。在 Codex 中用 `
 
 用 `npm run dota:api -- entity_killed` 查看事件字段，或用 `npm run dota:api -- SetCustomGameTeamMaxPlayers` 查看引擎方法签名。查询使用锁定版本的本地声明。
 
+## 公开游廊构建
+
+游廊名称为「猛男三国」。发布包使用独立插件目录 `mengnan_sanguo`，默认东卷 `wtd_east`，另提供西卷 `wtd_west`。开发用的对照图和工具测试入口不面向游廊玩家。
+
+在不带本机素材的干净检出中运行 `npm run check`，或在构建进程中设置 `WTD_PUBLIC=1` 后运行该命令。公开构建使用 Dota 模型和图标。重新编译该版本的 Panorama，只打包两卷地图与总览、自制建筑模型和材质、脚本、配置、文本和界面。不要直接打包含本机素材的开发目录。使用[公开封面](docs/design/workshop.jpg)和仓库源码地址。
+
 ## 在 Workshop Tools 中验证
 
 安装 Dota 2 与 [Workshop Tools](https://developer.valvesoftware.com/wiki/Dota_2_Workshop_Tools)。Windows 默认检查当前用户的 Steam 安装目录。如果游戏位于其他库，先将环境变量 `DOTA2_PATH` 设为该库中 `dota 2 beta` 的完整路径。
@@ -54,7 +68,9 @@ npm run build
 
 第一条命令只读检查。第二条在游戏的 `game/dota_addons` 和 `content/dota_addons` 下创建名为 `world_tree_delusion` 的目录链接，分别指向仓库的 `game` 与 `content`，遇到冲突会停止。链接建好后，编辑器和仓库直接共用源文件。
 
-在 Workshop Tools 选择 `world_tree_delusion`。首次检出项目或修改地形后，用 Hammer 打开 `maps/wtd_east.vmap` 或 `maps/wtd_west.vmap`，按 F9 进行完整编译。生成的 `game/maps/*.vpk` 仅保留在本地。
+在 Workshop Tools 选择 `world_tree_delusion`。首次检出项目或修改[东卷建筑](docs/design/east-architecture.png)后，在 Asset Browser 中编译 `materials/wtd_east/architecture.vmat` 和 `models/wtd_east/` 下的 10 个 `.vmdl`。模型的 `.obj` 源网格与 `.vmdl` 放在一起。
+
+首次检出项目或修改地形后，用 Hammer 打开 `maps/wtd_east.vmap` 或 `maps/wtd_west.vmap`，按 F9 进行完整编译。生成的 `game/maps/*.vpk` 仅保留在本地。
 
 首次检出或更新[小地图底图](content/materials/overviews/)后，在 Asset Browser 中重新编译 `materials/overviews/` 下与地图同名的 `.vmat`。生成的材质和纹理位于 `game/materials/overviews/`。在 Hammer 中保留 `Create minimap on load` 为关闭状态，以免自动截图覆盖底图。地图范围改变时，同步更新[小地图坐标](game/resource/overviews/)。
 

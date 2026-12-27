@@ -24,6 +24,15 @@ Thumbs.db
 *.vmap_backup*
 *.vmap_los
 
+# 本机从用户提供的地图转换出的私有图标、模型与材质
+/content/panorama/images/*/wtd_war3/
+/content/panorama/images/heroes/icons/npc_wtd_preview_*
+/content/panorama/images/heroes/npc_dota_hero_*
+/content/panorama/images/heroes/icons/npc_dota_hero_*
+/game/scripts/npc/portraits_custom.txt
+/content/models/wtd_war3/
+/content/materials/wtd_war3/
+
 # 由 TypeScript 和 Workshop Tools 生成
 /game/scripts/vscripts/
 /game/maps/*.vpk

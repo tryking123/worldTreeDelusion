@@ -1,0 +1,73 @@
+<root>
+  <styles>
+    <include src="file://{resources}/styles/custom_game/wtd_command.css" />
+    <include src="file://{resources}/styles/custom_game/wtd_guide.css" />
+  </styles>
+  <scripts>
+    <include src="file://{resources}/scripts/custom_game/wtd_catalog.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_guide.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_command.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_gallery.js" />
+  </scripts>
+  <Panel class="CmdRoot" hittest="false">
+    <Panel id="Command" visible="false" hittest="false">
+      <Panel id="CmdDock">
+        <Button id="CmdSkills" class="CmdTab"><Label text="战技" /></Button>
+        <Button id="CmdBag" class="CmdTab"><Label text="行囊" /></Button>
+        <Button id="CmdKeys" class="CmdTab"><Label text="改键" /></Button>
+      </Panel>
+      <Panel id="CmdSheet" visible="false">
+        <Panel class="CmdHeading">
+          <Image id="CmdPortrait" scaling="stretch-to-cover-preserve-aspect" />
+          <Panel class="CmdIdentity">
+            <Label id="CmdHero" />
+            <Label id="CmdHeroSub" />
+          </Panel>
+          <Panel class="CmdCurrency">
+            <Label id="CmdWood" />
+            <Label id="CmdSeed" />
+          </Panel>
+          <Button id="CmdClose"><Label text="×" /></Button>
+        </Panel>
+        <Panel id="CmdSection" class="CmdSection">
+          <Label id="CmdTitle" />
+          <Panel class="CmdSpacer" />
+          <Label id="CmdNote" />
+        </Panel>
+        <Panel id="CmdGuideTabs" class="GuideTabs" visible="false" />
+        <Panel id="CmdGuideRows" class="GuideRows" visible="false" />
+        <Panel id="CmdSpellRows" />
+        <Panel id="CmdBackpack">
+          <Panel id="CmdBelt" />
+          <Label class="CmdPackText" text="背包    /    仅存放，移入主栏后生效" />
+          <Panel id="CmdReserve" />
+        </Panel>
+        <Panel id="CmdBindings">
+          <Panel id="CmdOrder" />
+          <Label class="CmdKeyTitle" text="额外快捷键" />
+          <Label id="CmdKeyInfo" />
+          <Panel id="CmdKeyboard" />
+          <Panel class="CmdActions">
+            <Button id="CmdUnbind" class="CmdButton"><Label text="移除副键" /></Button>
+            <Panel class="CmdSpacer" />
+            <Button id="CmdReset" class="CmdButton CmdGold"><Label text="恢复默认" /></Button>
+          </Panel>
+        </Panel>
+        <Panel id="CmdDetail">
+          <Panel class="CmdDetailHeader">
+            <Label id="CmdName" />
+            <Label id="CmdState" />
+          </Panel>
+          <Label id="CmdMeta" />
+          <Panel id="CmdTextScroll"><Label id="CmdDescription" /></Panel>
+          <Panel class="CmdActions">
+            <Button id="CmdEdit" class="CmdButton"><Label id="CmdEditText" /></Button>
+            <Panel class="CmdSpacer" />
+            <Button id="CmdUse" class="CmdButton CmdGold"><Label id="CmdUseText" /></Button>
+          </Panel>
+        </Panel>
+        <Label id="CmdMessage" />
+      </Panel>
+    </Panel>
+  </Panel>
+</root>

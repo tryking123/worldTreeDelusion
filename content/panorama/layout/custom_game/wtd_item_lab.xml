@@ -1,0 +1,74 @@
+<root>
+  <styles>
+    <include src="file://{resources}/styles/custom_game/wtd_item_lab.css" />
+  </styles>
+  <scripts>
+    <include src="file://{resources}/scripts/custom_game/wtd_item_catalog.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_item_lab.js" />
+  </scripts>
+  <Panel class="LabRoot" hittest="false">
+    <Panel id="LabUI" hittest="false" visible="false">
+      <Button id="LabOpen"><Label text="物品测试   ›" /></Button>
+      <Panel id="LabWindow" visible="false">
+        <Panel class="LabHeader">
+          <Panel class="LabSeal"><Label text="令" /></Panel>
+          <Label class="LabTitle" text="物品发放" />
+          <Button class="LabButton LabQuick" id="LabChallenge"><Label text="心魔挑战" /></Button>
+          <Button class="LabButton LabQuick" id="LabRebirth"><Label text="本转材料" /></Button>
+          <Button class="LabButton LabQuick" id="LabCareer"><Label text="转职材料" /></Button>
+          <Button class="LabButton LabQuick" id="LabMaxjob"><Label text="六转与专属" /></Button>
+          <Panel class="LabSpace" />
+          <Panel class="LabSearchBox">
+            <TextEntry id="LabSearch" />
+            <Label id="LabSearchHint" text="搜索物品名或原 ID" hittest="false" />
+          </Panel>
+          <Button id="LabReset" class="LabButton"><Label text="重置" /></Button>
+          <Button id="LabClose"><Label text="收起  ×" /></Button>
+        </Panel>
+        <Panel class="LabMain">
+          <Panel class="LabSidebar">
+            <Label class="LabHeading" text="物品分类" />
+            <Panel id="LabGroups" />
+          </Panel>
+          <Panel class="LabBrowser">
+            <Panel class="LabNav">
+              <Label id="LabTotal" />
+              <Panel class="LabSpace" />
+              <Button id="LabPrev" class="LabButton"><Label text="上一页" /></Button>
+              <Label id="LabPage" />
+              <Button id="LabNext" class="LabButton"><Label text="下一页" /></Button>
+            </Panel>
+            <Panel class="LabResults">
+              <Panel id="LabCards" />
+              <Label id="LabEmpty" text="未找到物品，请更换分类或重置搜索。" />
+            </Panel>
+          </Panel>
+          <Panel class="LabDetail">
+            <Panel id="LabItem">
+              <Panel class="LabIdentity">
+                <Image id="LabIcon" />
+                <Panel class="LabNames">
+                  <Label id="LabName" />
+                  <Label id="LabCode" />
+                </Panel>
+              </Panel>
+              <Label id="LabAttributes" />
+              <Panel id="LabScroll"><Label id="LabDescription" /></Panel>
+            </Panel>
+            <Label class="LabHeading" text="发放份数" />
+            <Panel id="LabAmounts" />
+            <Button id="LabGive"><Label id="LabGiveText" /></Button>
+          </Panel>
+        </Panel>
+        <Panel class="LabFooter">
+          <Button class="LabButton" id="LabDummy"><Label text="开关木桩" /></Button>
+          <Button class="LabButton" id="LabFit"><Label text="高阶试穿开关" /></Button>
+          <Button class="LabButton" id="LabSupplies"><Label text="测试补给" /></Button>
+          <Button class="LabButton" id="LabClear"><Label id="LabClearText" text="回收我的测试物品" /></Button>
+          <Label id="LabStatus" />
+        </Panel>
+      </Panel>
+      <Label id="LabToast" hittest="false" visible="false" />
+    </Panel>
+  </Panel>
+</root>

@@ -1,0 +1,282 @@
+.LabRoot, #LabUI {
+  width: 100%;
+  height: 100%;
+  font-family: Radiance, "Microsoft YaHei";
+}
+#LabOpen, #LabWindow {
+  margin-top: 144px;
+  background-color: gradient(linear, 0% 0%, 100% 90%, from(#153633fc), to(#07171dfc));
+  border: 1px solid #ab915a;
+  box-shadow: #00000099 2px 4px 16px 0px;
+}
+#LabOpen {
+  width: 137px;
+  height: 46px;
+  border-left: 5px solid #c15b38;
+}
+#LabOpen Label, #LabGiveText {
+  align: center center;
+  color: #ffe5ae;
+  font-weight: bold;
+  font-size: 20px;
+}
+#LabWindow {
+  width: 1196px;
+  height: 680px;
+  flow-children: down;
+  margin-left: 14px;
+}
+.LabHeader, .LabFooter, .LabMain {
+  width: 100%;
+  flow-children: right;
+  padding: 0px 16px;
+}
+.LabHeader {
+  height: 76px;
+  border-bottom: 1px solid #a78f5c77;
+  background-color: gradient(linear, 0% 0%, 100% 0%, from(#234e43), to(#0c2226));
+}
+.LabSeal {
+  width: 46px;
+  height: 46px;
+  vertical-align: center;
+  background-color: #9b3b27;
+  border: 2px solid #cf8053;
+}
+.LabSeal Label { align: center center; font-size: 31px; color: #ffecd0; }
+.LabTitle {
+  vertical-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: #fce3ae;
+  margin-left: 14px;
+}
+.LabScope { vertical-align: center; margin-left: 22px; font-size: 17px; color: #a0c7ba; }
+.LabSpace { width: fill-parent-flow(1.0); }
+.LabSearchBox {
+  width: 338px;
+  height: 42px;
+  vertical-align: center;
+}
+#LabSearch {
+  width: 100%;
+  height: 100%;
+  padding: 7px 12px;
+  background-color: #081b20;
+  border: 1px solid #456863;
+  font-size: 19px;
+  color: #fff4d4;
+}
+#LabSearch:focus { border-color: #e3ba73; }
+#LabSearchHint {
+  vertical-align: center;
+  margin-left: 13px;
+  color: #87a9a4;
+  font-size: 18px;
+}
+.LabButton {
+  height: 40px;
+  min-width: 84px;
+  padding: 0px 14px;
+  vertical-align: center;
+  background-color: #203e40;
+  border: 1px solid #496c66;
+}
+.LabButton Label, #LabClose Label {
+  align: center center;
+  color: #c8e0d6;
+  font-size: 17px;
+}
+#LabReset { margin-left: 8px; }
+#LabClose { height: 40px; width: 98px; vertical-align: center; margin-left: 18px; }
+#LabClose Label { color: #f1d89f; font-size: 19px; }
+.LabMain { margin: 14px 0px; height: 500px; }
+.LabSidebar { width: 193px; height: 100%; flow-children: down; }
+.LabHeading {
+  color: #d9bc81;
+  font-size: 18px;
+  height: 33px;
+  width: 100%;
+}
+.LabSidebar .LabHeading { height: 45px; padding: 7px 0px; }
+#LabGroups {
+  width: 100%;
+  height: fill-parent-flow(1.0);
+  flow-children: right-wrap;
+  overflow: squish scroll;
+}
+.LabGroup, .LabAmount {
+  width: 88px;
+  height: 40px;
+  margin: 0px 5px 5px 0px;
+  background-color: #102b2e;
+  border: 1px solid #315152;
+}
+.LabGroupName, .LabNumber {
+  align: center center;
+  color: #b9d1c9;
+  font-size: 17px;
+  text-overflow: shrink;
+}
+.LabBrowser {
+  width: 636px;
+  height: 100%;
+  flow-children: down;
+  margin-left: 8px;
+}
+.LabNav {
+  height: 45px;
+  width: 100%;
+  flow-children: right;
+  padding: 0px 6px 7px 0px;
+}
+.LabNav .LabButton { height: 34px; }
+#LabTotal, #LabPage {
+  vertical-align: center;
+  color: #c3dcd0;
+  font-size: 18px;
+}
+#LabPage { text-align: center; width: 88px; }
+.LabResults, #LabCards { width: 100%; height: 455px; }
+#LabCards { flow-children: right-wrap; }
+#LabEmpty { align: center center; font-size: 20px; color: #b6cac0; }
+.LabCard {
+  width: 206px;
+  height: 60px;
+  margin: 0px 6px 5px 0px;
+  padding: 0px 7px;
+  border: 1px solid #32514f;
+  background-color: #112b30;
+  flow-children: right;
+}
+.LabThumb {
+  width: 58px;
+  height: 43px;
+  vertical-align: center;
+  border: 1px solid #557269;
+}
+.LabCardBody, .LabNames {
+  width: fill-parent-flow(1.0);
+  vertical-align: center;
+  margin-left: 9px;
+  flow-children: down;
+}
+.LabCardName, .LabCardMeta {
+  width: 100%;
+  height: 26px;
+  color: #edf3e9;
+  font-size: 17px;
+  text-overflow: shrink;
+}
+.LabCardMeta {
+  height: 20px;
+  color: #8db5ae;
+  font-size: 15px;
+}
+.LabGroup.LabChosen, .LabAmount.LabChosen {
+  border-color: #dcba76;
+  background-color: #366153;
+}
+.LabCard.LabChosen {
+  border-color: #e7bd70;
+  background-color: gradient(linear, 0% 0%, 100% 0%, from(#604d30), to(#3b3425));
+}
+.LabChosen Label { color: #ffe2a4; }
+.LabDetail {
+  width: fill-parent-flow(1.0);
+  height: 495px;
+  margin-left: 9px;
+  padding: 13px 15px;
+  background-color: #0d2428;
+  border: 1px solid #82784e;
+  flow-children: down;
+}
+#LabItem {
+  width: 100%;
+  height: fill-parent-flow(1.0);
+  flow-children: down;
+}
+.LabIdentity {
+  width: 100%;
+  height: 93px;
+  flow-children: right;
+  border-bottom: 1px solid #3f5850;
+  padding-bottom: 10px;
+}
+#LabIcon {
+  width: 102px;
+  height: 76px;
+  vertical-align: center;
+  border: 2px solid #be9d60;
+}
+#LabName, #LabCode, #LabAttributes {
+  width: 100%;
+  text-overflow: shrink;
+}
+#LabName {
+  height: 55px;
+  font-size: 23px;
+  font-weight: bold;
+  color: #ffe4ab;
+}
+#LabCode { height: 23px; font-size: 16px; color: #9abdb4; }
+#LabAttributes {
+  height: 45px;
+  padding-top: 10px;
+  font-size: 17px;
+  color: #eac688;
+}
+#LabScroll {
+  height: fill-parent-flow(1.0);
+  width: 100%;
+  margin-bottom: 13px;
+  overflow: squish scroll;
+}
+#LabDescription {
+  width: 100%;
+  font-size: 18px;
+  color: #d0e0d6;
+  padding-right: 7px;
+}
+#LabAmounts { height: 50px; width: 100%; flow-children: right; }
+.LabAmount { width: fill-parent-flow(1.0); margin: 0px 2px; height: 38px; }
+.LabNumber { font-size: 20px; font-weight: bold; }
+#LabGive {
+  width: 100%;
+  height: 54px;
+  border: 1px solid #98dbba;
+  background-color: gradient(linear, 0% 0%, 0% 100%, from(#32856e), to(#165646));
+}
+#LabGiveText { font-size: 22px; color: #fff5da; }
+.LabFooter {
+  height: fill-parent-flow(1.0);
+  border-top: 1px solid #937c5177;
+  background-color: #081b20;
+}
+.LabFooter .LabButton { margin-right: 7px; height: 42px; padding: 0px 10px; }
+#LabClear { background-color: #402d2a; border-color: #885841; }
+#LabClear Label { color: #f4c49b; }
+#LabClear.LabArmed { background-color: #9b3927; border-color: #ffab75; }
+#LabClear.LabArmed Label { color: #fff1ca; }
+#LabStatus, #LabToast {
+  font-size: 18px;
+  text-overflow: shrink;
+  color: #a8dec6;
+}
+#LabStatus { width: fill-parent-flow(1.0); margin-left: 12px; vertical-align: center; max-height: 57px; }
+#LabToast {
+  horizontal-align: center;
+  margin-top: 121px;
+  max-width: 730px;
+  max-height: 88px;
+  border: 1px solid #9e895a;
+  padding: 10px 22px;
+  background-color: #0a2429f2;
+}
+#LabStatus.LabError, #LabToast.LabError { color: #ffa985; }
+.LabRoot Button:hover { brightness: 1.36; }
+.LabRoot Button:disabled { saturation: 0.35; brightness: 0.53; }
+
+.LabHeader .LabQuick { margin-left: 9px; padding: 0 9px; height: 40px; }
+.LabHeader .LabQuick Label {font-size: 17px;}
+#LabMaxjob Label { color: #ffe3a0; }

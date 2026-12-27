@@ -1,6 +1,8 @@
+import {appearanceModel} from "./skin";
+import {playerOf} from "./playerHero";
 import { book, prepare } from "./book";
 import { Actor, abilityName, Combat, Effect, live } from "./combat";
-import { roster } from "./roster";
+import { roster, asura } from "./roster";
 
 // 仅在本地 Workshop Tools 显式指定 -wtd_trial 时开跑，普通游戏和其他玩家不受影响。
 export function trialEnabled() {
@@ -27,6 +29,7 @@ export function practice(id:PlayerID) {
 
 // 每名英雄由引擎按真实 KV 创建。给英雄下达施法和普攻指令，记录引擎实际触发的回调。
 export function beginTrial() {
+  const subjects=[...roster,asura];
   const mode=GameRules.GetGameModeEntity();
   let index=0, casts=0, passives=0, missed=0, wrong=0, checks=0, failed=0;
   function verify(label:string,ok:boolean) {
@@ -40,11 +43,22 @@ export function beginTrial() {
   function next() {
     const player=PlayerResource.GetSelectedHeroEntity(0 as PlayerID);
     if(!live(player)) {schedule(0.5,()=>next());return;}
-    if(index>=roster.length) {
-      print("[WTD-TEST] END",index,casts,passives,missed,wrong,checks,failed);
+    if(index>=subjects.length) {
+      const pid=0 as PlayerID;
+      const selected=()=>playerOf(player)===pid && PlayerResource.GetSelectedHeroEntity(pid)===player &&
+        PlayerResource.GetPlayer(pid)?.GetAssignedHero()===player;
+      verify("assigned-owner",selected());
+      // 只在专门的测试局验证主英雄死亡后仍能被控制和使用原有技能。
+      player.ForceKill(false);
+      player.SetTimeUntilRespawn(2);
+      schedule(3,()=>{
+        verify("assigned-respawn",live(player) && selected() && player.HasModifier("modifier_wtd_runtime") &&
+          !!player.FindAbilityByName(abilityName((player as Actor).wtdId!,0)));
+        print("[WTD-TEST] END",index,casts,passives,missed,wrong,checks,failed);
+      });
       return;
     }
-    const [id,,base]=roster[index++];
+    const [id,,base]=subjects[index++];
     const name="npc_dota_hero_"+base;
     const pos=player.GetAbsOrigin();
     const home=Vector(pos.x-330,pos.y-350,pos.z),spot=Vector(home.x+115,home.y,home.z);
@@ -62,6 +76,21 @@ export function beginTrial() {
         if(actual!==abilityName(id,i)) {print("[WTD-TEST] KV",id,i,actual);wrong++;}
       }
       prepare(hero,id);
+      if(id==="U006") {
+        const bonus=hero.FindAllModifiersByName("modifier_wtd_effect").find(m=>(m as Effect).key==="asura") as Effect|undefined;
+        const ready=bonus?.values?.str===300 && hero.GetStrength()>=hero.GetBaseStrength()+299.5;
+        verify("asura-strength",ready);
+        if(ready) hero.wtdTrace[abilityName(id,3)]="stats";
+      }
+      if(id==="H000") {
+        const arrow=hero.FindAbilityByName(abilityName(id,0))!;
+        const poison=arrow.GetCooldown(1);
+        arrow.ToggleAutoCast();
+        verify("arrow-switch",poison===16 && arrow.GetCooldown(1)===17);
+        arrow.ToggleAutoCast();
+      }
+      const model=appearanceModel(id);
+      if(model!==undefined) verify("model-"+id,hero.GetModelName()===model && hero.GetRenderAlpha()===255);
       const dummy=target(spot,100000);
       hero.SetHealth(Math.floor(hero.GetMaxHealth()*0.82));
       const initial=hero.GetHealth();
@@ -127,7 +156,7 @@ export function beginTrial() {
       }
       function finish() {
         const trace=hero.wtdTrace ?? {};
-        if(id==="H007") verify("full-charge-ended",hero.wtdState?.lightEnd===0 && !hero.FindAbilityByName("wtd_h007_r")?.IsCooldownReady());
+        if(id==="H007") verify("full-charge-ended",hero.wtdState?.lightEnd===0 && (hero.wtdState?.lightEcho===1 || !hero.FindAbilityByName("wtd_h007_r")?.IsCooldownReady()));
         if(id==="O001") verify("healing",hero.GetHealth()>initial);
         if(id==="H01E") verify("ultimate-power",hero.GetAverageTrueAttackDamage(undefined)>=250);
         let status="";
@@ -144,7 +173,13 @@ export function beginTrial() {
         if(IsValidEntity(hero)) UTIL_Remove(hero);
         schedule(0.15,()=>next());
       }
-      schedule(0.18,()=>step());
+      schedule(0.18,()=>{
+        // 先测试一次未被护盾、反伤或无敌完全抵消的敌方来伤，再开始施法连招。
+        if(book[id].some(s=>s.mode==="passive" && (s.hurt!==undefined || s.block!==undefined)) && live(hero) && live(dummy)) {
+          ApplyDamage({victim:hero,attacker:dummy,damage:50,damage_type:DamageTypes.PURE});
+        }
+        step();
+      });
     });
   }
   schedule(0.5,()=>next());

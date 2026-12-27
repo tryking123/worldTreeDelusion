@@ -1,5 +1,6 @@
-import { byAbility, fire } from "./book";
-import { Actor, Combat, Effect, live } from "./combat";
+import {castVisual} from "./skillVisuals";
+import { afterCast, byAbility, fire } from "./book";
+import { Actor, Combat, Effect, live, retainedState } from "./combat";
 import type {Boost} from "./kits/types";
 
 // 每次 Valve 加载脚本都把能力类放入本次脚本环境。共用的技能表由 require 缓存。
@@ -16,18 +17,45 @@ function onCast(this:CDOTABaseAbility) {
     this.EndCooldown(); this.RefundManaCost(); return;
   }
   const c=new Combat(actor,this,t,0,skill.mode==="point"?this.GetCursorPosition():t.GetAbsOrigin());
-  const friendly=skill.mode==="ally" || (skill.mode==="both" && t.GetTeamNumber()===actor.GetTeamNumber());
-  const icon=skill.icon ?? "";
-  const effect=friendly ? "heal" : icon.includes("fire") || icon.includes("lina") ? "fire"
-    : icon.includes("ice") || icon.includes("frost") ? "ice" : icon.includes("shadow") ? "dark"
-    : skill.mode==="point" ? "earth" : skill.mode==="enemy" ? "blood" : "light";
-  c.fx(c.p,Math.min(500,skill.radius ?? 145),effect);
-  skill.cast(c);
+  castVisual(c,skill);
+  if(targeted && t.GetTeamNumber()!==actor.GetTeamNumber() && t.TriggerSpellAbsorb(this)) return;
+  const cast=skill.cast;
+  cast(c);
+  afterCast(c);
   if(actor.wtdTrace) actor.wtdTrace[this.GetAbilityName()]="cast";
   if(IsInToolsMode()) print("[WTD] cast",this.GetAbilityName(),t.GetUnitName());
 }
 function radius(this:CDOTABaseAbility) { return byAbility[this.GetAbilityName()]?.radius ?? 0; }
-for (const name in byAbility) env[name]={OnSpellStart:onCast,GetAOERadius:radius};
+function cooldown(this:CDOTABaseAbility) {
+  const name=this.GetAbilityName(),s=byAbility[name];
+  const stage=this.GetCaster()?.FindModifierByName("modifier_wtd_runtime")?.GetStackCount() ?? 0;
+  if(name==="wtd_h000_q") {
+    const fire=this.GetAutoCastState();
+    return stage===2?(fire?6:7):(fire?17:16);
+  }
+  if(stage===2 && s.jobCd!==undefined) return s.jobCd;
+  if(stage>=1 && s.rebirthCd!==undefined) return s.rebirthCd;
+  return s.cd ?? 8;
+}
+for (const name in byAbility) {
+  const skill=byAbility[name];
+  env[name]={OnSpellStart:onCast,GetAOERadius:radius};
+  if(skill.jobCd!==undefined || skill.rebirthCd!==undefined || name==="wtd_h000_q") env[name].GetCooldown=cooldown;
+}
+
+env.modifier_wtd_recast={
+  IsHidden() {return true;},IsPurgable() {return false;},
+};
+for(const name of ["wtd_e007_q","wtd_h01q_w","wtd_n01l_w"]) {
+  env[name].GetManaCost=function(this:CDOTABaseAbility) {
+    return this.GetCaster().HasModifier("modifier_wtd_recast")?0:(byAbility[this.GetAbilityName()].mana ?? 35);
+  };
+}
+
+// 毒箭和火箭共用一个按钮，切换箭种时同步原生技能栏。
+env.wtd_h000_q.GetAbilityTextureName=function(this:CDOTABaseAbility) {
+  return this.GetAutoCastState()?"clinkz_searing_arrows":"viper_poison_attack";
+};
 
 type Mod=CDOTA_Modifier_Lua;
 function owner(m:Mod) { return m.GetParent() as Actor; }
@@ -37,17 +65,46 @@ env.modifier_wtd_runtime={
   RemoveOnDeath() { return false; },
   AllowIllusionDuplicate() { return false; },
   OnCreated(this:Mod) { if(IsServer()) this.StartIntervalThink(0.25); },
-  OnIntervalThink(this:Mod) { fire(owner(this),"tick"); },
+  OnIntervalThink(this:Mod) {
+    const h=owner(this);
+    if(h.GetAbilityPoints()>0) h.SetAbilityPoints(0);
+    fire(h,"tick");
+  },
   DeclareFunctions() {
     return [ModifierFunction.ON_ATTACK_LANDED, ModifierFunction.ON_TAKEDAMAGE,
+      ModifierFunction.ON_ATTACK_START,ModifierFunction.ABSORB_SPELL,ModifierFunction.CAST_RANGE_BONUS_STACKING,
       ModifierFunction.ON_DEATH,ModifierFunction.TOTAL_CONSTANT_BLOCK];
   },
+  OnAttackStart(this:Mod,e:ModifierAttackEvent) {
+    if(IsServer() && e.attacker===owner(this) && live(e.target) && !e.target.IsBuilding() && e.target.GetTeamNumber()!==e.attacker.GetTeamNumber()) fire(owner(this),"attackStart",e.target);
+  },
+  GetAbsorbSpell(this:Mod,e:ModifierAbilityEvent) {
+    if(!IsServer() || !e.ability) return 0;
+    const h=owner(this),u=e.ability.GetCaster();
+    if(!live(u) || h.GetTeamNumber()===u.GetTeamNumber()) return 0;
+    return fire(h,"absorb",u);
+  },
+  GetModifierCastRangeBonusStacking(this:Mod,e:ModifierAbilityEvent) {
+    return this.GetStackCount()===2 && e?.ability?.GetAbilityName()==="wtd_h01t_q"?500:0;
+  },
   OnAttackLanded(this:Mod,e:ModifierAttackEvent) {
-    if(!IsServer() || e.attacker!==owner(this) || !live(e.target) || e.target.GetTeamNumber()===e.attacker.GetTeamNumber() || e.target.IsBuilding()) return;
-    fire(owner(this),"hit",e.target,e.damage,e.damage_type);
+    if(!IsServer() || !live(e.target) || !live(e.attacker) || e.target.GetTeamNumber()===e.attacker.GetTeamNumber() || e.target.IsBuilding()) return;
+    const h=owner(this);
+    if(e.attacker===h) fire(h,"hit",e.target,e.damage,e.damage_type);
+    else if((e.attacker as Actor & {wtdSummon?:boolean}).wtdSummon && e.attacker.GetOwner()===h)
+      fire(h,"summonHit",e.target,e.damage,e.damage_type,e.attacker);
+    if(h.wtdId==="N017" && live(e.target) && h.GetRangeToUnit(e.target)<=1000)
+      fire(h,"nearbyAttack",e.target,e.damage,e.damage_type,e.attacker);
   },
   OnTakeDamage(this:Mod,e:ModifierInstanceEvent) {
-    if(!IsServer() || e.unit!==owner(this) || e.inflictor || !live(e.attacker) || e.attacker===e.unit) return;
+    if(!IsServer()) return;
+    const h=owner(this);
+    if(e.attacker===h && !h.wtdDamageLock && e.damage>0 && live(e.unit) && e.unit.GetTeamNumber()!==h.GetTeamNumber()) {
+      h.wtdDamageLock=true;
+      fire(h,"damage",e.unit,e.damage,e.damage_type);
+      h.wtdDamageLock=false;
+    }
+    if(e.unit!==h || e.inflictor || e.damage<=0 || !live(e.attacker) || e.attacker.GetTeamNumber()===e.unit.GetTeamNumber()) return;
     fire(owner(this),"hurt",e.attacker,e.damage,e.damage_type);
   },
   OnDeath(this:Mod,e:ModifierInstanceEvent) {
@@ -56,15 +113,11 @@ env.modifier_wtd_runtime={
     if(e.unit===h) {
       h.wtdLife=(h.wtdLife ?? 0)+1;
       fire(h,"death",e.attacker);
-      const old=h.wtdState ?? {};
-      h.wtdState={};
-      for(const key of ["souls","revival","kills","devotion","trophies","food","coffin","lastLife","angelGuard","reprieve"]) {
-        if(old[key]!==undefined) h.wtdState[key]=old[key];
-      }
+      h.wtdState=retainedState(h);
     } else if(e.attacker===h && e.unit.GetTeamNumber()!==h.GetTeamNumber()) fire(h,"kill",e.unit);
   },
   GetModifierTotal_ConstantBlock(this:Mod,e:ModifierAttackEvent) {
-    if(!IsServer() || !e.attacker || e.attacker===owner(this)) return 0;
+    if(!IsServer() || e.damage<=0 || !live(e.attacker) || e.attacker.GetTeamNumber()===owner(this).GetTeamNumber()) return 0;
     return fire(owner(this),"block",e.attacker,e.damage,e.damage_type);
   },
 };
@@ -75,12 +128,20 @@ env.modifier_wtd_effect={
   IsHidden(this:Effect) { return this.key==="passive" || this.GetDuration()<0; },
   IsPurgable(this:Effect) { return this.GetDuration()>=0 && this.GetCaster()!==this.GetParent(); },
   IsDebuff(this:Effect) { return this.GetCaster()?.GetTeamNumber()!==this.GetParent().GetTeamNumber(); },
-  GetTexture(this:Effect) { return byAbility[this.GetAbility()?.GetAbilityName() ?? ""]?.icon ?? "omniknight_purification"; },
+  GetTexture(this:Effect) {
+    const ability=this.GetAbility();
+    const skill=ability && byAbility[ability.GetAbilityName()];
+    if(!skill || !ability) return "omniknight_purification";
+    const kv=GetAbilityKeyValuesByName(ability.GetAbilityName()) as {AbilityTextureName?:string};
+    return kv?.AbilityTextureName ?? skill.icon;
+  },
   OnCreated(this:Effect) { if(IsServer()) this.SetHasCustomTransmitterData(true); },
   AddCustomTransmitterData(this:Effect) { return this.values ?? {}; },
   HandleCustomTransmitterData(this:Effect,data:Boost) { this.values=data; },
   DeclareFunctions() {
     return [
+      ModifierFunction.STATS_STRENGTH_BONUS,ModifierFunction.STATS_AGILITY_BONUS,
+      ModifierFunction.STATS_INTELLECT_BONUS,ModifierFunction.MANA_BONUS,ModifierFunction.MANA_REGEN_TOTAL_PERCENTAGE,
       ModifierFunction.PREATTACK_BONUS_DAMAGE,ModifierFunction.ATTACKSPEED_BONUS_CONSTANT,
       ModifierFunction.MOVESPEED_BONUS_PERCENTAGE,ModifierFunction.PHYSICAL_ARMOR_BONUS,
       ModifierFunction.ATTACK_RANGE_BONUS,ModifierFunction.HEALTH_REGEN_CONSTANT,
@@ -91,6 +152,11 @@ env.modifier_wtd_effect={
       ModifierFunction.TOTAL_CONSTANT_BLOCK,ModifierFunction.INVISIBILITY_LEVEL,
     ];
   },
+  GetModifierBonusStats_Strength(this:Effect) {return this.values?.str ?? 0;},
+  GetModifierBonusStats_Agility(this:Effect) {return this.values?.agi ?? 0;},
+  GetModifierBonusStats_Intellect(this:Effect) {return this.values?.int ?? 0;},
+  GetModifierManaBonus(this:Effect) {return this.values?.mana ?? 0;},
+  GetModifierTotalPercentageManaRegen(this:Effect) {return this.values?.manaRegenPct ?? 0;},
   GetModifierPreAttack_BonusDamage(this:Effect) {return this.values?.attack ?? 0;},
   GetModifierAttackSpeedBonus_Constant(this:Effect) {return this.values?.speed ?? 0;},
   GetModifierMoveSpeedBonus_Percentage(this:Effect) {return this.values?.move ?? 0;},
@@ -102,7 +168,9 @@ env.modifier_wtd_effect={
   GetModifierEvasion_Constant(this:Effect) {return this.values?.evasion ?? 0;},
   GetModifierMiss_Percentage(this:Effect) {return this.values?.miss ?? 0;},
   GetModifierTotalDamageOutgoing_Percentage(this:Effect) {return this.values?.outgoing ?? 0;},
-  GetModifierIncomingDamage_Percentage(this:Effect) {return this.values?.incoming ?? 0;},
+  GetModifierIncomingDamage_Percentage(this:Effect,e:ModifierInstanceEvent) {
+    return (this.values?.incoming ?? 0)+(this.key==="moon" && e?.attacker===this.GetCaster()?100:0);
+  },
   GetModifierMagicalResistanceBonus(this:Effect) {return this.values?.magicResist ?? 0;},
   GetModifierSpellAmplify_Percentage(this:Effect) {return this.values?.spellAmp ?? 0;},
   GetModifierInvisibilityLevel(this:Effect) {return this.values?.invisible ? 1:0;},
@@ -122,8 +190,8 @@ env.modifier_wtd_effect={
   },
   CheckState(this:Effect) {
     const s:Boost=this.values ?? {};
-    return {[ModifierState.STUNNED]:s.stun,[ModifierState.ROOTED]:s.root,
-      [ModifierState.SILENCED]:s.silence,[ModifierState.DISARMED]:s.disarm,
+    return {[ModifierState.CANNOT_MISS]:s.cannotMiss,[ModifierState.STUNNED]:s.stun,[ModifierState.ROOTED]:s.root,
+      [ModifierState.SILENCED]:s.silence,[ModifierState.MUTED]:s.mute,[ModifierState.DISARMED]:s.disarm,
       [ModifierState.INVISIBLE]:s.invisible,[ModifierState.MAGIC_IMMUNE]:s.immune,
       [ModifierState.INVULNERABLE]:s.invulnerable,[ModifierState.FLYING_FOR_PATHING_PURPOSES_ONLY]:s.flying,
       [ModifierState.TAUNTED]:s.taunt};

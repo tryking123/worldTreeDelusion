@@ -61,45 +61,95 @@ function shock(c: Ctx, p: P, radius: number, power: number, stun: number, push: 
   }
 }
 
-function markElement(c: Ctx, u: U, element: number): void {
-  if ((c.s.markUntil ?? -1000) < clock() || c.s.markId !== u.entindex()) return;
-  if (c.s.mark === 0) c.s.mark = element;
-  else if (c.s.mark !== element) {
-    c.s.markId = -1;
-    c.ready(0);
-  }
+function attributes(c: Ctx): number {
+  return c.h.GetStrength() + c.h.GetAgility() + c.h.GetIntellect(false);
 }
 
+function all(value: number) {
+  return { str: value, agi: value, int: value };
+}
+
+// 每次毒箭命中单独附着四跳，减速和冻结只刷新各自的持续时间。
 function poison(c: Ctx): void {
-  const key = "poison" + c.t.entindex();
-  const fresh = (c.s[key] ?? -1000) < c.now;
-  c.s[key] = c.now + 4;
-  c.buff(c.t, 4, { move: -25 });
-  if (!fresh) return;
-  const tick = (): void => {
-    if (!c.alive(c.t) || (c.s[key] ?? -1000) < clock() - 0.15) return;
-    c.hit(c.t, c.ad * 0.25);
-    if ((c.s[key] ?? -1000) > clock() + 0.15) c.later(1, tick);
-  };
-  c.later(1, tick);
+  c.buff(c.t, 4, { move: -50, speed: -50 }, "venom");
+  if (c.chance(20)) { c.fx(c.p, 90, "ice"); c.buff(c.t, 1, { stun: true }, "iceArrow"); }
+  const damage = c.h.GetMaxHealth() * 0.04;
+  c.repeat(4, 1, () => c.hit(c.t, damage));
+}
+
+// 攻击开始时先确定必中。取消前摇后，下一次攻击会重新判定并清除旧标记。
+function beginBash(c: Ctx, chance: number): void {
+  if (!c.job) return;
+  const trigger = c.chance(chance);
+  c.s.bashTarget = trigger ? c.t.entindex() : -1;
+  c.buff(c.h, 2, { cannotMiss: trigger }, "trueStrike");
+}
+
+function landBash(c: Ctx, seconds: number): void {
+  if (!c.job || c.s.bashTarget !== c.t.entindex()) return;
+  c.s.bashTarget = -1;
+  c.buff(c.h, 0.03, { cannotMiss: false }, "trueStrike");
+  c.fx(c.p, 145, "earth");
+  c.buff(c.t, seconds, { stun: true }, "bash");
+  c.hit(c.t, c.ad * 2, "physical");
+  c.mark("job");
+}
+
+function echo(c: Ctx, slot: number): void {
+  if (c.h.PassivesDisabled() || !c.chance(Math.min(85, 10 + Math.floor(c.h.GetAgility() / 20)))) return;
+  c.ready(slot);
+  c.mark("combo");
+  c.fx(c.pos(c.h), 180, "storm");
+  if (slot === 3) c.s.lightEcho = 1;
+}
+
+function bladeDance(this: void, c: Ctx): void {
+  if (!c.chance(23)) return;
+  c.fx(c.pos(c.h), 275, "storm");
+  c.aoe(c.pos(c.h), 275, c.h.GetAgility() + 2 * c.h.GetMaxMana());
+}
+
+function sacredLight(c: Ctx, power: number, healing: number): void {
+  let patient: U = c.h;
+  for (const u of c.allies(c.o, 700)) {
+    if (u.GetHealth() * patient.GetMaxHealth() < patient.GetHealth() * u.GetMaxHealth()) patient = u;
+  }
+  c.fx(c.p, 135, "light");
+  c.hit(c.t, power);
+  c.heal(patient, healing);
+  c.fx(c.pos(patient), 100, "heal");
+}
+
+function lostTenths(c: Ctx): number {
+  return c.job ? Math.floor(10 - 10 * c.h.GetHealth() / c.h.GetMaxHealth()) : 0;
+}
+
+function bloodTier(c: Ctx): number {
+  return Math.floor((100 - c.h.GetHealthPercent()) / 30);
 }
 
 function gainBlood(c: Ctx): void {
   const n = count(c, "blood", 20);
+  if (n >= 2) c.mark("combo");
   if (n === 20) {
     c.fx(c.pos(c.h), 420, "blood");
-    c.aoe(c.pos(c.h), 420, c.ad * 4, "physical");
+    c.aoe(c.pos(c.h), 420, c.h.GetStrength() * 4, "physical");
     c.heal(c.h, c.h.GetMaxHealth() * 0.2);
   }
 }
 
 function beast(c: Ctx, kind: "wolf" | "dragon", at: P): void {
   const wolf = kind === "wolf";
-  const pet = c.summon(at, wolf ? 60 : 70, c.sp * (wolf ? 0.8 : 1.2),
-    c.h.GetMaxHealth() * (wolf ? 2 : 1.5), kind);
-  c.buff(pet, wolf ? 60 : 70, { speed: 35, armor: 5 });
-  if ((c.h.FindAbilityByName("wtd_n014_r")?.GetLevel() ?? 0) > 0 && !c.h.PassivesDisabled() && c.chance(50)) {
-    c.summon(c.toward(at, c.o, -96), 24, c.sp * (wolf ? 0.8 : 1.2), c.h.GetMaxHealth(), kind);
+  const attack = c.h.GetMaxMana() * (wolf ? 0.8 : 1.2);
+  const duration = wolf ? 60 : 70;
+  const pet = c.summon(at, duration, attack, c.h.GetMaxHealth() * (wolf ? 2 : 1.5), kind);
+  const boost = { speed: c.h.GetAgility(), armor: c.h.GetAgility() * 0.2 };
+  c.buff(pet, duration, boost);
+  if ((c.h.FindAbilityByName("wtd_n014_r")?.GetLevel() ?? 0) > 0 && !c.h.PassivesDisabled() && c.chance(c.job ? 65 : 50)) {
+    const shadow = c.summon(c.toward(at, c.o, -96), 24, attack, c.h.GetMaxHealth(), kind);
+    c.buff(shadow, 24, boost);
+    c.fx(c.pos(shadow), 145, "dark");
+    if (c.job) c.mark("job");
   }
 }
 
@@ -112,34 +162,42 @@ function transition(c: Ctx, stage: number): void {
   const power = [2 * c.ad, 2.5 * c.ad, 3 * c.sp, 3.5 * (c.ad + c.sp)][stage];
   c.fx(c.o, 420, (["earth", "storm", "ice", "light"] as const)[stage]);
   c.aoe(c.o, 420, power, stage < 2 ? "physical" : "magic");
+  if (c.job && c.chance(20)) {
+    c.ready(stage);
+    c.fx(c.o, 190, "heal");
+    c.mark("job");
+  }
 }
 
 export const kits: Kits = {
   // 01 弓箭手
   H000: [
-    { mode: "auto", cd: 9, mana: 30, icon: "drow_ranger_frost_arrows",
-      desc: "右键切换箭种。5 秒内强化 5 次普攻。毒箭减速 25%，每秒附加 25% 攻击的魔伤，持续 4 秒。火箭需 100 法力并花费当前法力的 30%，附伤为攻击的 25% 加施法前法力比例的 50%。",
+    { mode: "auto", cd: 16, mana: 0, icon: "viper_poison_attack",
+      desc: "右键切换，强化普攻 5 秒。毒箭献祭 10% 最大生命，减速 50%，每秒造成自身最大生命 4% 的伤害，持续 4 秒，可叠加，20% 几率冻结 1 秒。火箭消耗一半当前魔法，追加消耗量 3 倍的伤害。冷却 16/17 秒，转职后 7/6 秒。",
       cast: c => {
         const fire = c.a.GetAutoCastState();
-        const before = c.h.GetMana() + 30;
-        if (fire && before < 100) { c.h.GiveMana(30); c.ready(0); return; }
-        if (fire) spend(c, before * 0.3 - 30);
-        c.s.fire = fire ? 0.25 + 0.5 * before / Math.max(1, c.h.GetMaxMana()) : 0;
-        c.s.arrows = 5;
+        const mana = c.h.GetMana() * 0.5;
+        if (fire) spend(c, mana);
+        else pay(c, c.h.GetMaxHealth() * 0.1);
+        c.s.fire = fire ? 1 : 0;
+        c.s.firePower = 3 * mana;
         c.s.enchant = c.now + 5;
+        if (c.job) c.mark("job");
         c.fx(c.o, 160, fire ? "fire" : "dark");
       },
       hit: c => {
-        if (!active(c, "enchant") || (c.s.arrows ?? 0) <= 0) return;
-        c.s.arrows--;
-        if (c.s.fire > 0) { c.fx(c.p, 80, "fire"); c.hit(c.t, c.ad * c.s.fire); }
+        if (!active(c, "enchant")) return;
+        if (c.s.fire === 1) { c.fx(c.p, 80, "fire"); c.hit(c.t, c.s.firePower); }
         else poison(c);
+        c.mark("combo");
       },
-      death: c => { c.s.arrows = 0; },
     },
-    { mode: "passive", icon: "drow_ranger_marksmanship", stats: { range: 100 },
-      desc: "攻击距离增加 100。每第 4 次命中额外造成 90% 攻击的物理伤害，换目标保留进度。",
-      hit: c => { if (count(c, "draw", 4) === 4) { c.fx(c.p, 95, "light"); c.hit(c.t, c.ad * 0.9, "physical"); } } },
+    { mode: "passive", icon: "drow_ranger_marksmanship",
+      desc: "攻击距离增加 200，基础攻击力提高 100%。",
+      tick: c => {
+        const damage = (c.h.GetBaseDamageMin() + c.h.GetBaseDamageMax()) * 0.5;
+        c.buff(c.h, 0.5, { range: 200, attack: damage }, "passive");
+      } },
     { mode: "self", cd: 20, mana: 55, radius: 700, icon: "drow_ranger_trueshot",
       desc: "周围 700 内队友获得自身攻击力 15% 的攻击加成，自己额外获得 20% 移速，持续 6 秒。",
       cast: c => {
@@ -184,7 +242,6 @@ export const kits: Kits = {
             const id = u.entindex();
             counts[id] = (counts[id] ?? 0) + 1;
             if (counts[id] === 3) c.buff(u, 0.7, { stun: true });
-            markElement(c, u, 1);
             c.hit(u, c.sp * 0.85);
           }
         });
@@ -196,22 +253,28 @@ export const kits: Kits = {
         c.repeat(5, 1, () => {
           if (c.alive(c.t)) at = c.pos(c.t);
           c.fx(at, 300, "fire");
-          for (const u of c.enemies(at, 300)) { markElement(c, u, 2); c.hit(u, c.sp * 0.55); }
+          for (const u of c.enemies(at, 300)) c.hit(u, c.sp * 0.55);
         });
       } },
     { mode: "enemy", cd: 15, mana: 60, range: 750, icon: "invoker_emp",
-      desc: "造成 140% 法强的魔伤。标记目标 4 秒并降低 12 点魔抗，期间自己的冰、火各击中一次即刷新冰。",
+      desc: "造成 140% 法强的魔伤，降低 12 点魔抗 4 秒。施放冰、火、暗、光时有 10% 几率重置该技能冷却，每 20 敏捷提高 1 个百分点，最多 85%。",
+      afterCast: (c, slot) => { if (slot !== 3) echo(c, slot); },
       cast: c => {
-        c.s.mark = 0; c.s.markId = c.t.entindex(); c.s.markUntil = c.now + 4;
         c.fx(c.p, 130, "dark"); c.hit(c.t, c.sp * 1.4); c.buff(c.t, 4, { magicResist: -12 }, "sharedDark");
       } },
     { mode: "self", cd: 40, mana: 0, radius: 650, icon: "invoker_sun_strike",
-      desc: "手动支付 120 法力原地蓄力，0.5 秒后再次按键可提前释放，2 秒时自动释放。周围 650 内造成法强 200% 加每秒蓄力 250% 的魔伤，被眩晕或沉默打断。",
+      desc: "支付 120 法力蓄力，0.5 秒后可提前释放，2 秒时自动释放。周围 650 内造成法强 200% 加每秒蓄力 250% 的魔伤，移动、眩晕或沉默会打断。转职后蓄力期间无敌，三属性各增加 750，持续 7.5 秒，可叠加。",
       cast: c => {
-        if ((c.s.lightEnd ?? 0) !== 0) { c.s.release = 1; return; }
+        if ((c.s.lightEnd ?? 0) !== 0) { c.a.EndCooldown(); c.s.release = 1; return; }
         if (!spend(c, 120)) { c.a.EndCooldown(); return; }
-        c.s.release = 0; c.s.lightEnd = c.now + 2.25;
-        c.a.EndCooldown();
+        c.s.release = 0; c.s.lightEnd = c.now + 2.25; c.s.lightEcho = 0;
+        if (c.job) {
+          c.buff(c.h, 2.1, { invulnerable: true }, "lightGuard");
+          c.buff(c.h, 7.5, all(750), DoUniqueString("harmony"));
+          c.fx(c.o, 230, "light");
+          c.mark("job");
+        }
+        c.a.EndCooldown(); c.a.StartCooldown(0.5);
         c.repeat(8, 0.25, i => {
           if (c.s.lightEnd === 0) return;
           const interrupted = c.h.IsStunned() || c.h.IsSilenced() || c.dist(c.o, c.pos(c.h)) > 36;
@@ -220,8 +283,13 @@ export const kits: Kits = {
             return;
           }
           c.s.lightEnd = 0;
-          c.a.StartCooldown(40);
-          if (!interrupted) { c.fx(c.o, 650, "light"); c.aoe(c.o, 650, c.sp * (2 + 0.625 * i)); }
+          if (c.job) c.buff(c.h, 0.03, { invulnerable: false }, "lightGuard");
+          c.cooldown(3, 40);
+          if (!interrupted) {
+            c.fx(c.o, 650, "light");
+            c.aoe(c.o, 650, (80 + c.h.GetIntellect(false)) * (2 + 0.625 * i));
+            echo(c, 3);
+          }
         });
       },
       death: c => { if ((c.s.lightEnd ?? 0) !== 0) { c.s.lightEnd = 0; c.a.StartCooldown(40); } } },
@@ -230,8 +298,15 @@ export const kits: Kits = {
   // 03 刀客
   O004: [
     { mode: "self", cd: 15, mana: 0, radius: 350, icon: "troll_warlord_whirling_axes_melee",
-      desc: "消耗当前生命的 10%，震退周围 350 内敌人并眩晕 2 秒，造成所耗生命加 350% 攻击的物理伤害。",
-      cast: c => shock(c, c.o, 350, pay(c, c.h.GetHealth() * 0.1) + c.ad * 3.5, 2, 125) },
+      desc: "消耗当前生命的 10%，震退周围 350 内敌人并眩晕 2 秒，造成所耗生命加 700% 敏捷的物伤。转职后自身和敌人各损失一半当前生命。",
+      cast: c => {
+        const paid = pay(c, c.h.GetHealth() * (c.job ? 0.5 : 0.1));
+        if (c.job) {
+          for (const u of c.enemies(c.o, 350)) u.SetHealth(Math.max(1, Math.floor(u.GetHealth() / 2)));
+          c.mark("job");
+        }
+        shock(c, c.o, 350, paid + c.h.GetAgility() * 7, 2, 125);
+      } },
     { mode: "self", cd: 1, mana: 0, icon: "troll_warlord_berserkers_rage",
       desc: "切换双刀。开启时提高 100 攻速，普攻回复实际伤害的 40%，每秒失去生命上限的 3%。",
       cast: c => { c.s.dual = 1 - (c.s.dual ?? 0); c.fx(c.o, 145, c.s.dual === 1 ? "blood" : "light"); },
@@ -239,11 +314,15 @@ export const kits: Kits = {
       hit: c => { if (c.s.dual === 1) c.heal(c.h, c.amount * 0.4); },
       death: c => { c.s.dual = 0; } },
     { mode: "passive", icon: "axe_counter_helix", radius: 325,
-      desc: "受到普攻时有 17% 几率反击周围 325 内敌人，造成已损生命 50% 加 175% 攻击的物伤，间隔 0.2 秒。",
+      desc: "受普攻时 17% 几率反击周围 325 内敌人，每 80 敏捷提高 1 个百分点。造成已损生命 50% 加 350% 敏捷的物伤，间隔 0.2 秒。转职后取消间隔并眩晕 0.33 秒。",
       hurt: c => {
-        if (active(c, "counter") || !c.chance(17)) return;
+        if ((!c.job && active(c, "counter")) || !c.chance(17 + Math.floor(c.h.GetAgility() / 80))) return;
         c.s.counter = c.now + 0.2; c.fx(c.o, 325, "blood");
-        c.aoe(c.o, 325, (c.h.GetMaxHealth() - c.h.GetHealth()) * 0.5 + c.ad * 1.75, "physical");
+        if (c.job) {
+          for (const u of c.enemies(c.o, 325)) c.buff(u, 0.33, { stun: true });
+          c.mark("job");
+        }
+        c.aoe(c.o, 325, (c.h.GetMaxHealth() - c.h.GetHealth()) * 0.5 + c.h.GetAgility() * 3.5, "physical");
       } },
     { mode: "self", cd: 50, mana: 60, icon: "troll_warlord_battle_trance",
       desc: "生命暂降至 1 点。7 秒内抵挡不超过生命上限的单次伤害，结束后至少恢复到施法前的生命值。",
@@ -259,26 +338,35 @@ export const kits: Kits = {
   // 04 精灵使者
   H00B: [
     { mode: "self", cd: 20, mana: 45, radius: 600, icon: "invoker_alacrity",
-      desc: "为周围 600 内队友增加法强一半的攻击力，持续 15 秒。自身普攻有 30% 几率引下雷电，附加法力上限 60% 的伤害。",
+      desc: "周围 600 内队友获得施法者 50% 智力的攻击与等同智力的魔法上限，持续 15 秒。期间自身普攻有 30% 几率引雷，造成法力上限 60% 的伤害。转职后每秒额外恢复 2500 生命。",
       cast: c => {
         c.s.thunder = c.now + 15;
-        for (const u of c.allies(c.o, 600)) c.buff(u, 15, { attack: c.sp * 0.5, manaRegen: 4 });
+        const intellect = c.h.GetIntellect(false);
+        for (const u of c.allies(c.o, 600)) c.buff(u, 15, { attack: intellect * 0.5, mana: intellect, regen: c.job ? 2500 : 0 });
+        if (c.job) c.mark("job");
         c.fx(c.o, 600, "storm");
       },
       hit: c => { if (active(c, "thunder") && c.chance(30)) { c.fx(c.p, 120, "storm"); c.hit(c.t, c.h.GetMaxMana() * 0.6); } } },
     { mode: "self", cd: 25, mana: 60, radius: 600, icon: "abaddon_aphotic_shield",
-      desc: "周围 600 内的队友获得 1.5 倍法强的护盾与 10 点护甲，持续 15 秒。期间自己受击有 30% 几率电击攻击者。",
+      desc: "周围 600 内队友获得 1.5 倍法强的护盾与施法者智力 10% 的护甲，持续 15 秒。期间自己受击有 30% 几率电击攻击者。转职后额外增加 600 护甲。",
       cast: c => {
         c.s.angel = c.now + 15;
-        for (const u of c.allies(c.o, 600)) { c.shield(u, 15, c.sp * 1.5); c.buff(u, 15, { armor: 10 }); }
+        const armor = Math.floor(c.h.GetIntellect(false) / 10) + (c.job ? 600 : 0);
+        for (const u of c.allies(c.o, 600)) { c.shield(u, 15, c.sp * 1.5); c.buff(u, 15, { armor }); }
+        if (c.job) c.mark("job");
         c.fx(c.o, 600, "light");
       },
       hurt: c => { if (active(c, "angel") && c.chance(30)) { c.fx(c.p, 110, "storm"); c.hit(c.t, c.h.GetMaxMana() * 0.7); } } },
     { mode: "self", cd: 30, mana: 55, radius: 600, icon: "enchantress_natures_attendants",
-      desc: "祝福 600 内队友 15 秒。提高 250 生命上限、35 攻速和 20% 法术增幅。",
+      desc: "祝福周围 600 内队友 15 秒，三属性各增加施法者智力的 50%，转职后提升至 125%。",
       cast: c => {
         c.fx(c.o, 600, "heal");
-        for (const u of c.allies(c.o, 600)) c.buff(u, 15, { health: 250, speed: 35, spellAmp: 20 });
+        // 刷新祝福时剔除自身上一份加成，避免重置冷却后无限自乘。
+        const intellect = c.h.GetIntellect(false) - (active(c, "blessing") ? c.s.blessingInt : 0);
+        const value = Math.floor(intellect * (c.job ? 1.25 : 0.5));
+        c.s.blessingInt = value; c.s.blessing = c.now + 15;
+        for (const u of c.allies(c.o, 600)) c.buff(u, 15, all(value));
+        if (c.job) c.mark("job");
       } },
     { mode: "point", range: 650, cd: 60, mana: 95, radius: 600, icon: "juggernaut_healing_ward",
       desc: "召唤图腾 10 秒，吸引周围敌人并激励队友 5 秒。每 3 秒为范围内英雄回复 2 倍法强的生命与 60 法力。",
@@ -298,7 +386,7 @@ export const kits: Kits = {
   // 05 盾牌守卫
   H006: [
     { mode: "point", cd: 6, mana: 35, range: 500, radius: 400, icon: "mars_gods_rebuke",
-      desc: "在正前方 120° 举盾 1.2 秒，格挡 50% 正面伤害，随后扇扫 400 范围，造成 160% 攻击加格挡值的物伤并眩晕 0.6 秒。格挡附伤上限为 1 倍攻击。",
+      desc: "正前方 120° 举盾 1.2 秒，格挡一半正面伤害，扇扫 400 内敌人造成 160% 攻击加格挡值的物伤并眩晕 0.6 秒，附伤上限 1 倍攻击。转职后扇扫改为纯粹伤害，受击反弹等额纯粹伤害，每 40 秒可重生一次。",
       cast: c => {
         c.s.guardX = c.p.x; c.s.guardY = c.p.y; c.s.guard = c.now + 1.2; c.s.blocked = 0;
         c.buff(c.h, 1.2, { root: true, disarm: true, silence: true });
@@ -308,9 +396,31 @@ export const kits: Kits = {
           c.fx(c.toward(c.o, c.p, 200), 280, "earth");
           for (const u of c.enemies(c.o, 400)) {
             if (!inside(c.o, c.p, c.pos(u), 0.5)) continue;
-            c.buff(u, 0.6, { stun: true }); c.hit(u, c.ad * 1.6 + bonus, "physical");
+            c.buff(u, 0.6, { stun: true }); c.hit(u, c.ad * 1.6 + bonus, c.job ? "pure" : "physical");
+            if (c.job) c.mark("job");
           }
         });
+      },
+      hurt: c => {
+        if (!c.job) return;
+        c.fx(c.p, 135, "earth");
+        c.hit(c.t, c.amount * (c.s.stance === 2 ? 3 : 1), "pure");
+        c.mark("job");
+      },
+      death: c => {
+        if (!c.job || (c.perm.shieldRebirth ?? -1000) > c.now) return;
+        c.perm.shieldRebirth = c.now + 40;
+        c.perm.returnFromShield = 1;
+        c.perm.shieldX = c.o.x; c.perm.shieldY = c.o.y; c.perm.shieldZ = c.o.z;
+        c.h.SetTimeUntilRespawn(1);
+        c.fx(c.o, 275, "heal");
+        c.mark("job");
+      },
+      tick: c => {
+        if (c.perm.returnFromShield !== 1) return;
+        c.perm.returnFromShield = 0;
+        FindClearSpaceForUnit(c.h, Vector(c.perm.shieldX, c.perm.shieldY, c.perm.shieldZ), true);
+        c.fx(c.pos(c.h), 225, "heal");
       },
       block: c => {
         if (!active(c, "guard") || !inside(c.o, Vector(c.s.guardX, c.s.guardY, c.o.z), c.pos(c.t), 0.5)) return 0;
@@ -334,7 +444,11 @@ export const kits: Kits = {
     { mode: "self", cd: 40, mana: 0, icon: "mars_arena_of_blood",
       desc: "消耗 80 法力，8 秒内普攻对目标与其 250 内敌人附加 65% 攻击的物伤，自身承伤增加 15%。可提前关闭。",
       cast: c => {
-        if (active(c, "absolute")) { c.s.absolute = -1000; c.a.StartCooldown(Math.max(0, c.s.nextAbsolute - c.now)); return; }
+        if (active(c, "nextAbsolute")) {
+          c.s.absolute = -1000;
+          c.a.EndCooldown(); c.a.StartCooldown(c.s.nextAbsolute - c.now);
+          return;
+        }
         if (!spend(c, 80)) { c.a.EndCooldown(); return; }
         c.s.absolute = c.now + 8; c.s.nextAbsolute = c.now + 40;
         c.fx(c.o, 250, "fire"); c.a.EndCooldown();
@@ -342,7 +456,7 @@ export const kits: Kits = {
       },
       hit: c => { if (active(c, "absolute")) c.aoe(c.p, 250, c.ad * 0.65, "physical"); },
       tick: c => { if (active(c, "absolute")) c.buff(c.h, 0.35, { incoming: 15 }); },
-      death: c => { if (active(c, "absolute")) { c.s.absolute = -1000; c.a.StartCooldown(c.s.nextAbsolute - c.now); } } },
+      death: c => { if ((c.s.absolute ?? -1000) > -1000) { c.s.absolute = -1000; c.a.StartCooldown(Math.max(0, c.s.nextAbsolute - c.now)); } } },
   ],
 
   // 06 枪客
@@ -359,28 +473,48 @@ export const kits: Kits = {
         c.hit(c.t, c.ad * c.s.wounds * 0.1, "physical");
       } },
     { mode: "passive", icon: "slardar_bash",
-      desc: "普攻有 20% 几率附加 2 倍攻击的物伤、眩晕 1 秒并击退 150。无双期间跟进目标。",
+      desc: "普攻有 20% 几率突刺，附加 2 倍攻击的物伤、眩晕 1 秒并击退 150。无双期间跟进目标。转职后普攻另有 25% 几率打出 2.5 倍暴击，突刺成功可格挡下一次物理伤害。",
+      block: c => {
+        if (!c.job || !c.isPhysical || c.s.spearGuard !== 1) return 0;
+        c.s.spearGuard = 0; c.fx(c.o, 175, "light"); c.mark("job");
+        return c.amount;
+      },
       hit: c => {
+        if (c.job && c.chance(25)) {
+          c.fx(c.p, 110, "blood"); c.hit(c.t, c.ad * 1.5, "physical"); c.mark("job");
+        }
         if (!c.chance(20) || !c.alive(c.t)) return;
+        if (c.job) c.s.spearGuard = 1;
         c.move(c.t, c.toward(c.p, c.o, -150));
         if (active(c, "warrior")) c.move(c.h, c.toward(c.pos(c.t), c.o, 100));
         c.buff(c.t, 1, { stun: true }); c.hit(c.t, c.ad * 2, "physical");
       } },
     { mode: "enemy", cd: 30, mana: 90, range: 450, icon: "ursa_overpower",
-      desc: "锁定目标冲上前攻击，10 秒内获得 250 攻速与 80 点攻击，并在触发长枪突刺时跟进。",
+      desc: "锁定目标冲上前攻击，10 秒内获得 400 攻速与 4 倍敏捷的攻击，突刺时跟进。转职后攻击加成提高至 10 倍敏捷。",
       cast: c => {
         c.s.warrior = c.now + 10; c.move(c.h, c.toward(c.p, c.o, 95));
-        c.buff(c.h, 10, { attack: 80, speed: 250 }); c.h.MoveToTargetToAttack(c.t);
+        c.buff(c.h, 10, { attack: c.h.GetAgility() * (c.job ? 10 : 4), speed: 400 });
+        c.h.MoveToTargetToAttack(c.t);
+        if (c.job) c.mark("job");
       } },
   ],
 
   // 07 剑客
   O000: [
-    { mode: "self", cd: 20, mana: 0, radius: 275, icon: "juggernaut_blade_fury",
-      desc: "消耗剩余全部法力，5 秒内提升 20 点护甲。每秒对 275 范围造成 150% 攻击与所耗法力 30% 的伤害，可同时普攻。",
+    { mode: "self", cd: 20, jobCd: 7, mana: 0, radius: 275, icon: "juggernaut_blade_fury",
+      desc: "消耗所有法力，5 秒内提升 500 护甲，每秒对周围 275 内造成 150% 敏捷加 3 倍所耗法力的伤害。转职后冷却降至 7 秒，风暴可触发剑舞者，结束恢复一半魔法上限。",
       cast: c => {
-        const mana = c.h.GetMana(); c.h.SetMana(0); c.buff(c.h, 5, { armor: 20 });
-        c.repeat(5, 1, () => { c.fx(c.pos(c.h), 275, "fire"); c.aoe(c.pos(c.h), 275, c.ad * 1.5 + mana * 0.3); });
+        const mana = c.h.GetMana(); c.h.SetMana(0); c.buff(c.h, 5, { armor: 500 });
+        if (c.job) { c.mark("job"); }
+        c.repeat(5, 1, i => {
+          const at = c.pos(c.h);
+          c.fx(at, 275, "fire");
+          c.aoe(at, 275, c.h.GetAgility() * 1.5 + mana * 3);
+          if (c.job) {
+            bladeDance(c);
+            if (i === 5) { c.h.GiveMana(c.h.GetMaxMana() / 2); c.fx(at, 185, "heal"); }
+          }
+        });
       } },
     { mode: "enemy", cd: 12, mana: 50, range: 650, icon: "juggernaut_omni_slash",
       desc: "斩击指定敌人及附近其他敌人 4 次，每次造成等同攻击加法强的物伤。附近没有其他敌人时继续斩击原目标。",
@@ -395,21 +529,25 @@ export const kits: Kits = {
         });
       } },
     { mode: "passive", icon: "juggernaut_blade_dance",
-      desc: "普攻有 23% 几率触发一次剑刃风暴，造成 100% 攻击加 25% 法力上限的范围伤害。",
-      hit: c => { if (c.chance(23)) { c.fx(c.o, 275, "storm"); c.aoe(c.o, 275, c.ad + c.h.GetMaxMana() * 0.25); } } },
-    { mode: "passive", icon: "juggernaut_trinity", desc: "永久获得 35 点攻击、50 点攻速与 5 点护甲。", stats: { attack: 35, speed: 50, armor: 5 } },
+      desc: "普攻有 23% 几率触发剑舞者，对周围 275 内造成敏捷加 2 倍魔法上限的伤害。", hit: bladeDance },
+    { mode: "passive", icon: "juggernaut_trinity", desc: "永久增加 300 敏捷，前五转每次再增加 140，最高 1000。",
+      stats: { agi: 300 },
+      growth: c => {
+        c.buff(c.h, -1, { agi: 300 + 140 * Math.min(5, c.rebirth) }, "passive");
+        if (c.rebirth > 0) { c.fx(c.o, 130, "storm"); c.mark("rebirth"); }
+      } },
   ],
 
   // 08 黯夜牧师
   O001: [
     { mode: "enemy", cd: 5, mana: 30, range: 700, icon: "dazzle_shadow_wave",
-      desc: "对敌人造成 210% 法强的魔伤，同时治疗自身周围 700 内生命比例最低的英雄，回复 80% 法强的生命。",
-      cast: c => {
-        let patient: U = c.h;
-        for (const u of c.allies(c.o, 700)) {
-          if (u.GetHealth() * patient.GetMaxHealth() < patient.GetHealth() * u.GetMaxHealth()) patient = u;
-        }
-        c.fx(c.p, 135, "light"); c.hit(c.t, c.sp * 2.1); c.heal(patient, c.sp * 0.8); c.fx(c.pos(patient), 100, "heal");
+      desc: "打击敌人并治疗周围 700 内生命比例最低的队友。另有 25% 几率普攻触发神圣之光，伤害和治疗等于魔法上限。转职后每损失 10% 生命增加 5 个百分点。",
+      cast: c => sacredLight(c, c.sp * 2.1, c.sp * 0.8),
+      hit: c => {
+        const lost = lostTenths(c);
+        if (!c.chance(25 + 5 * lost)) return;
+        sacredLight(c, c.h.GetMaxMana(), c.h.GetMaxMana());
+        if (lost > 0) c.mark("job");
       } },
     { mode: "self", cd: 2, mana: 0, radius: 500, icon: "witch_doctor_voodoo_restoration",
       desc: "开关光环。每秒花费 8 法力恢复周围 500 内友方英雄 12% 法强的生命，法力不足时自动关闭。",
@@ -430,26 +568,44 @@ export const kits: Kits = {
         for (const u of victims) { c.buff(u, 0.5, { stun: true }); c.hit(u, c.sp * 2.6); }
       } },
     { mode: "ally", cd: 38, mana: 100, range: 650, radius: 400, icon: "dazzle_shallow_grave",
-      desc: "立即为友方英雄恢复 18% 生命上限，对其周围 400 内敌人造成 3 倍法强的魔伤。",
+      desc: "为队友恢复 18% 生命上限并对其周围 400 内敌人造成 3 倍法强的魔伤。普攻有 4% 几率回满自身生命魔法，转职后每损失 10% 生命增加 1 个百分点。",
+      hit: c => {
+        const lost = lostTenths(c);
+        if (!c.chance(4 + lost)) return;
+        c.heal(c.h, c.h.GetMaxHealth()); c.h.GiveMana(c.h.GetMaxMana()); c.fx(c.o, 230, "heal");
+        if (lost > 0) c.mark("job");
+      },
       cast: c => { c.heal(c.t, c.t.GetMaxHealth() * 0.18); c.fx(c.p, 400, "heal"); c.aoe(c.p, 400, c.sp * 3); } },
   ],
 
   // 09 巫妖
   U000: [
     { mode: "point", range: 700, cd: 12, mana: 50, radius: 360, icon: "alchemist_acid_spray",
-      desc: "使目标区域充满毒雾 8 秒。每秒降低区域内敌人 8 点护甲并造成法力上限 25% 的魔伤。",
+      desc: "持续 8 秒的毒雾每秒降低敌人 8 点护甲并造成法力上限 25% 的魔伤。转职后额外削减英雄 65% 护甲。",
       cast: c => {
+        const armor: Record<number, number> = {};
         c.repeat(8, 1, () => {
           c.fx(c.p, 360, "dark");
-          for (const u of c.enemies(c.p, 360)) { c.buff(u, 1.15, { armor: -8 }); c.hit(u, c.h.GetMaxMana() * 0.25); }
+          for (const u of c.enemies(c.p, 360)) {
+            const key = u.entindex();
+            if (armor[key] === undefined) {
+              armor[key] = c.job && u.IsHero() ? 0.65 * Math.max(0, u.GetPhysicalArmorValue(false)) : 0;
+            }
+            c.buff(u, 1.15, { armor: -8 - armor[key] });
+            if (armor[key] > 0) c.mark("job");
+            c.hit(u, c.h.GetMaxMana() * 0.25);
+          }
         });
       } },
     { mode: "point", range: 700, cd: 12, mana: 45, radius: 550, icon: "bane_enfeeble",
-      desc: "令区域内敌人迷乱 8 秒，攻击力降低法强的 40%，有 35% 几率丢失攻击。被其攻击时反噬法强 80% 的伤害。",
+      desc: "令区域内敌人迷乱 8 秒，攻击力降低法强的 40%，有 35% 几率丢失攻击。被其攻击时反噬法强 80% 的伤害。转职后额外削减 65% 攻击力。",
       cast: c => {
         c.fx(c.p, 550, "dark");
         for (const u of c.enemies(c.p, 550)) {
-          c.s["delusion" + u.entindex()] = c.now + 8; c.buff(u, 8, { attack: -c.sp * 0.4, miss: 35 });
+          const loss = c.job ? 0.65 * (u.GetBaseDamageMin() + u.GetBaseDamageMax()) * 0.5 : 0;
+          c.s["delusion" + u.entindex()] = c.now + 8;
+          c.buff(u, 8, { attack: -c.sp * 0.4 - loss, miss: 35 });
+          if (c.job) c.mark("job");
         }
       },
       hurt: c => { if (active(c, "delusion" + c.t.entindex())) c.hit(c.t, c.sp * 0.8); } },
@@ -486,34 +642,52 @@ export const kits: Kits = {
         });
       } },
     { mode: "self", cd: 28, mana: 0, icon: "lich_sinister_gaze",
-      desc: "以当前生命的 25% 换取 65% 法术增幅及每秒 12 点额外法力回复，持续 20 秒。",
-      cast: c => { pay(c, c.h.GetHealth() * 0.25); c.buff(c.h, 20, { spellAmp: 65, manaRegen: 12 }); c.fx(c.o, 200, "blood"); } },
+      desc: "将 70% 基础力量转换为两倍智力，持续 20 秒。转职后保留力量。",
+      cast: c => {
+        const strength = Math.floor(c.h.GetBaseStrength() * 0.7);
+        c.buff(c.h, 20, { str: c.job ? 0 : -strength, int: strength * 2 });
+        c.fx(c.o, 200, "blood");
+        if (c.job) c.mark("job");
+      } },
     { mode: "self", cd: 1, mana: 0, icon: "terrorblade_metamorphosis",
-      desc: "切换魔神附身。开启时普攻每次消耗 8 法力，附加最大法力值 50% 的魔法伤害。",
+      desc: "切换魔神附身。开启时普攻每次消耗 8 法力，附加最大法力值 50% 的魔法伤害，转职后提升至 100%。",
       cast: c => { c.s.demon = 1 - (c.s.demon ?? 0); c.fx(c.o, 200, c.s.demon === 1 ? "dark" : "light"); },
-      hit: c => { if (c.s.demon === 1 && spend(c, 8)) { c.fx(c.p, 140, "dark"); c.hit(c.t, c.h.GetMaxMana() * 0.5); } },
+      hit: c => {
+        if (c.s.demon !== 1 || !spend(c, 8)) return;
+        c.fx(c.p, 140, "dark"); c.hit(c.t, c.h.GetMaxMana() * (c.job ? 1 : 0.5));
+        if (c.job) c.mark("job");
+      },
       death: c => { c.s.demon = 0; } },
   ],
 
   // 11 刺客
   E007: [
     { mode: "enemy", range: 800, cd: 9, mana: 35, icon: "phantom_assassin_stifling_dagger",
-      desc: "投掷毒镖，造成 3 倍攻击的伤害，降低 35% 移速与 60 攻速 3 秒。期间可再按一次突袭被标记的敌人，移至背后并获得 150 攻速 3 秒。",
+      desc: "毒镖造成 3 倍敏捷的伤害，降低 35% 移速与 60 攻速 3 秒。期间可免费再次对同一敌人施放，移至背后并获得 150 攻速 3 秒。",
       cast: c => {
-        if (active(c, "dart") && c.s.dartId !== c.t.entindex()) {
-          c.h.GiveMana(35); c.a.EndCooldown(); return;
-        }
-        if (active(c, "dart")) {
-          c.h.GiveMana(35); c.s.dart = -1000; c.move(c.h, behind(c));
-          c.buff(c.h, 3, { speed: 150 }); c.h.MoveToTargetToAttack(c.t); c.a.StartCooldown(c.s.dartEnd - c.now);
+        if (active(c, "dartEnd")) {
+          c.a.RefundManaCost(); c.a.EndCooldown();
+          if (active(c, "dart") && c.s.dartId !== c.t.entindex()) return;
+          if (active(c, "dart")) {
+            c.move(c.h, behind(c));
+            c.fx(c.pos(c.h), 165, "dark"); c.mark("combo");
+            c.buff(c.h, 3, { speed: 150 }); c.h.MoveToTargetToAttack(c.t);
+          }
+          c.h.RemoveModifierByName("modifier_wtd_recast");
+          c.s.dart = -1000; c.a.StartCooldown(c.s.dartEnd - c.now);
           return;
         }
         c.s.dart = c.now + 3; c.s.dartId = c.t.entindex(); c.s.dartEnd = c.now + 9;
         c.a.EndCooldown();
+        c.h.AddNewModifier(c.h, c.a, "modifier_wtd_recast", { duration: 3 });
         c.buff(c.t, 3, { move: -35, speed: -60 });
-        c.hit(c.t, c.ad * (c.chance(30) ? 10.5 : 3));
+        c.hit(c.t, c.h.GetAgility() * (c.chance(30) ? 10.5 : 3));
         const until = c.s.dart;
-        c.later(3, () => { if (c.s.dart === until) c.a.StartCooldown(6); });
+        c.later(3, () => { if (c.s.dart === until) { c.s.dart = -1000; c.a.StartCooldown(6); } });
+      },
+      death: c => {
+        if ((c.s.dart ?? -1000) > -1000) c.a.StartCooldown(Math.max(0, c.s.dartEnd - c.now));
+        c.s.dart = -1000;
       } },
     { mode: "passive", icon: "riki_backstab",
       desc: "背后普攻附加 80% 攻击的物伤。每次命中有 20% 几率闪到目标背后。",
@@ -523,7 +697,18 @@ export const kits: Kits = {
         if (inside(c.p, p, c.o, 0.5)) c.hit(c.t, c.ad * 0.8, "physical");
         if (c.chance(20)) c.move(c.h, p);
       } },
-    { mode: "passive", icon: "phantom_assassin_blur", desc: "获得 50% 闪避。", stats: { evasion: 50 } },
+    { mode: "passive", icon: "phantom_assassin_blur", stats: { evasion: 50 },
+      desc: "获得 50% 闪避，转职后提高至 80%。转职后攻击另有 10% 几率追加敌人生命上限 100% 的魔伤，对英雄、远古和首领减半。",
+      growth: c => {
+        if (!c.job) return;
+        c.buff(c.h, -1, { evasion: 80 }, "passive"); c.fx(c.o, 145, "dark"); c.mark("job");
+      },
+      hit: c => {
+        if (!c.job || !c.alive(c.t) || !c.chance(10)) return;
+        const boss = c.t.IsHero() || c.t.IsAncient() || c.t.IsBoss() || c.t.IsBossCreature();
+        c.fx(c.p, 175, "blood"); c.hit(c.t, c.t.GetMaxHealth() * (boss ? 0.5 : 1));
+        c.mark("job");
+      } },
     { mode: "passive", icon: "phantom_assassin_coup_de_grace",
       desc: "普攻有 15% 几率打出 5.5 倍攻击的物伤。毒镖有 30% 几率造成 3.5 倍伤害。",
       hit: c => { if (c.chance(15)) { c.fx(c.p, 160, "blood"); c.hit(c.t, c.ad * 4.5, "physical"); } } },
@@ -532,28 +717,45 @@ export const kits: Kits = {
   // 12 恶魔猎手
   E008: [
     { mode: "self", cd: 20, mana: 55, icon: "terrorblade_conjure_image",
-      desc: "制造两个拥有自身 50% 攻击的分身，额外承受 100% 伤害，持续 16 秒。",
-      cast: c => { for (let i = 0; i < 2; i++) c.clone(c.o, 16, 50); } },
+      desc: "制造两个拥有自身 50% 攻击的分身，承受双倍伤害，持续 16 秒。转职后制造五个分身，攻击和承伤均为 100%。",
+      cast: c => {
+        for (let i = 0; i < (c.job ? 5 : 2); i++) c.clone(c.o, 16, c.job ? 100 : 50, c.job ? 100 : 200);
+        if (c.job) { c.fx(c.o, 285, "dark"); c.mark("job"); }
+      } },
     { mode: "passive", radius: 300, icon: "doom_bringer_scorched_earth",
-      desc: "每 0.5 秒自动灼烧周围 300 内敌人，造成 50% 攻击的魔伤。",
+      desc: "黑焰每 0.4 秒灼烧周围 300 内敌人，造成 50% 敏捷的魔伤，转职后提高至 200%。",
       tick: c => {
-        if (!every(c, "flame", 0.5)) return;
-        const foes = c.enemies(c.o, 300);
-        if (foes.length > 0) c.fx(c.o, 300, "fire");
-        for (const u of foes) c.hit(u, c.ad * 0.5);
+        // 运行时每 0.25 秒检查，余量保留到下一周期，以延时补足精确的 0.4 秒。
+        if (c.s.flame === undefined) c.s.flame = c.now + 0.4;
+        if (c.s.flame - c.now > c.dt + 0.001) return;
+        if (c.s.flame < c.now - c.dt) c.s.flame = c.now;
+        const delay = Math.max(0.01, Math.min(c.dt, c.s.flame - c.now));
+        c.s.flame += 0.4;
+        c.later(delay, () => {
+          const center = c.pos(c.h), foes = c.enemies(center, 300);
+          if (foes.length === 0 || c.h.PassivesDisabled()) return;
+          c.fx(center, 300, "fire");
+          for (const u of foes) c.hit(u, c.h.GetAgility() * (c.job ? 2 : 0.5));
+          c.mark("combo");
+          if (c.job) c.mark("job");
+        });
       } },
     { mode: "passive", icon: "troll_warlord_fervor",
       desc: "每次普攻叠加 10 攻速。第 8 次命中时释放狂热，眩晕目标 1 秒并清空攻速层数。",
       hit: c => {
         const n = count(c, "zeal", 8);
-        if (n === 8) c.buff(c.t, 1, { stun: true });
-        c.buff(c.h, 8, { speed: n === 8 ? 0 : n * 10 });
+        if (n === 8) { c.fx(c.p, 140, "storm"); c.buff(c.t, 1, { stun: true }); }
+        c.buff(c.h, -1, { speed: n === 8 ? 0 : n * 10 }, "zeal");
+        c.mark("combo", 2);
       } },
-    { mode: "enemy", range: 600, cd: 50, mana: 85, icon: "terrorblade_reflection",
-      desc: "复制敌人 150% 的攻击力，召唤一只拥有该攻击力的幻影反击目标 18 秒。幻影承受双倍伤害。",
+    { mode: "enemy", range: 600, cd: 50, jobCd: 30, mana: 85, icon: "terrorblade_reflection",
+      desc: "召唤拥有敌人 150% 攻击力的幻影反击目标 18 秒，幻影承受双倍伤害。转职后冷却 30 秒，复制 300% 攻击，承伤 100%。",
       cast: c => {
-        const copy = c.summon(c.p, 18, Math.max(1, c.t.GetAverageTrueAttackDamage(undefined) * 1.5), c.t.GetMaxHealth(), "spirit");
-        c.buff(copy, 18, { incoming: 100 }); copy.MoveToTargetToAttack(c.t);
+        const attack = c.t.GetAverageTrueAttackDamage(undefined) * (c.job ? 3 : 1.5);
+        const copy = c.summon(c.p, 18, Math.max(1, attack), c.t.GetMaxHealth(), "spirit");
+        if (c.job) { c.mark("job"); }
+        else c.buff(copy, 18, { incoming: 100 });
+        copy.MoveToTargetToAttack(c.t);
       } },
   ],
 
@@ -570,8 +772,23 @@ export const kits: Kits = {
           for (const u of c.enemies(at, 125)) { c.buff(u, 0.3, { stun: true }); c.hit(u, 0.6 * c.ad + 0.3 * c.sp); }
         });
       } },
-    { mode: "passive", stats: { attack: 85, speed: -50 }, icon: "sven_gods_strength",
-      desc: "增加 85 攻击，攻速降低 50。每击杀 10 名敌人永久增加 1 点攻击。",
+    { mode: "passive", stats: { attack: 170, speed: -50 }, icon: "sven_gods_strength",
+      desc: "增加 170 攻击，攻速降低 50。每击杀 10 名敌人永久增加 1 点攻击。转职后不再减速，造成伤害时有 12.5% 几率对周围 500 内造成全属性之和 2 倍加最大魔法值的雷击。",
+      growth: c => {
+        c.buff(c.h, -1, { attack: 170, speed: c.job ? 0 : -50 }, "passive");
+        c.mark("combo");
+        if (c.job) { c.fx(c.o, 165, "storm"); c.mark("job"); }
+      },
+      damage: c => {
+        if (!c.job || c.s.lightning === 1 || c.amount <= 1 || !c.chance(12.5)) return;
+        c.fx(c.o, 400, "storm");
+        c.later(0.11, () => {
+          c.s.lightning = 1;
+          c.aoe(c.o, 500, 2 * attributes(c) + c.h.GetMaxMana());
+          c.s.lightning = 0;
+          c.mark("job");
+        });
+      },
       kill: c => {
         if (count(c, "souls", 10) !== 10) return;
         c.h.SetBaseDamageMin(c.h.GetBaseDamageMin() + 1); c.h.SetBaseDamageMax(c.h.GetBaseDamageMax() + 1);
@@ -606,11 +823,18 @@ export const kits: Kits = {
       desc: "踏上筋斗云，获得 80 攻速与 30% 移速，持续 13 秒。",
       cast: c => { c.buff(c.h, 13, { speed: 80, move: 30 }); c.fx(c.o, 180, "storm"); } },
     { mode: "passive", icon: "monkey_king_jingu_mastery",
-      desc: "看穿破绽，每次普攻有 20% 几率造成 3.5 倍物理伤害。",
-      hit: c => { if (c.chance(20)) { c.fx(c.p, 110, "fire"); c.hit(c.t, c.ad * 2.5, "physical"); } } },
+      desc: "每次普攻有 20% 几率造成 3.5 倍物理伤害。转职后另有 40% 几率打出必中 3 倍重击，眩晕 0.1 秒。",
+      attackStart: c => beginBash(c, 40),
+      hit: c => {
+        if (c.chance(20)) { c.fx(c.p, 110, "fire"); c.hit(c.t, c.ad * 2.5, "physical"); }
+        landBash(c, 0.1);
+      } },
     { mode: "passive", icon: "monkey_king_wukongs_command", stats: { attack: 50 },
       desc: "额外增加 50 点攻击并每秒恢复生命上限的 2%。",
-      tick: c => { if (every(c, "immortal", 1)) c.heal(c.h, c.h.GetMaxHealth() * 0.02); } },
+      tick: c => {
+        if (!every(c, "immortal", 1)) return;
+        c.heal(c.h, c.h.GetMaxHealth() * 0.02); c.mark("combo");
+      } },
   ],
 
   // 15 游侠
@@ -626,70 +850,92 @@ export const kits: Kits = {
         c.fx(behind(c), 120, "dark"); c.later(0.25, () => c.hit(c.t, c.ad, "physical"));
       } },
     { mode: "passive", icon: "clinkz_strafe",
-      desc: "普攻有 20% 几率附加 180% 攻击的物伤，额外攻击不会触发。",
-      hit: c => { if (c.chance(20)) { c.fx(c.p, 95, "light"); c.hit(c.t, c.ad * 1.8, "physical"); } } },
+      desc: "普攻有 20% 几率附加敏捷加 2 倍力量的物伤，转职后翻倍。",
+      hit: c => {
+        if (!c.chance(20)) return;
+        c.fx(c.p, 95, "light");
+        c.hit(c.t, (c.h.GetAgility() + 2 * c.h.GetStrength()) * (c.job ? 2 : 1), "physical");
+        if (c.job) c.mark("job");
+      } },
     { mode: "passive", icon: "medusa_split_shot",
-      desc: "每次命中有 15% 几率发射三支追踪箭，优先射击不同敌人。每支造成 160% 攻击的物伤。",
+      desc: "每次命中有 15% 几率发射三支追踪箭，优先射击不同敌人。每支造成 2 倍敏捷加 3.5 倍力量的魔伤，转职后翻倍。",
       hit: c => {
         if (!c.chance(15)) return;
         const targets = c.enemies(c.p, 500);
         if (targets.length === 0) return;
         c.repeat(3, 0.14, i => {
           const u = targets[(i - 1) % targets.length];
-          if (c.alive(u)) { c.fx(c.pos(u), 100, "storm"); c.hit(u, c.ad * 1.6, "physical"); }
+          if (!c.alive(u)) return;
+          c.fx(c.pos(u), 100, "storm");
+          c.hit(u, (2 * c.h.GetAgility() + 3.5 * c.h.GetStrength()) * (c.job ? 2 : 1));
+          if (c.job) c.mark("job");
         });
       } },
   ],
 
   // 16 天机老人
   E009: [
-    { mode: "enemy", range: 750, radius: 285, mana: 50, cd: 10, icon: "zuus_lightning_bolt",
-      desc: "召唤 2 至 4 次追踪雷击，每次对目标周围 285 造成 50% 法强伤害。最后对主目标造成双倍法强伤害并眩晕 2 秒。",
+    { mode: "enemy", range: 750, radius: 285, mana: 50, cd: 10, rebirthCd: 8, jobCd: 4, icon: "zuus_lightning_bolt",
+      desc: "召唤 2 到 4 次追踪雷击，每次对目标周围 285 造成 50% 魔法上限的伤害，最后对主目标造成魔法上限 2 倍的伤害并眩晕 2 秒。转职后冷却降至 4 秒。",
       cast: c => {
         const n = RandomInt(2, 4);
         c.repeat(n, 0.3, i => {
           if (!c.alive(c.t)) return;
           const p = c.pos(c.t);
-          c.fx(p, 285, "storm"); c.aoe(p, 285, c.sp * 0.5);
-          if (i === n) { c.buff(c.t, 2, { stun: true }); c.hit(c.t, c.sp * 2); }
+          const power = c.h.GetMaxMana() * (c.rebirth > 0 ? 1.15 : 1);
+          c.fx(p, 285, "storm"); c.aoe(p, 285, power * 0.5);
+          if (i === n) { c.buff(c.t, 2, { stun: true }); c.hit(c.t, power * 2); }
         });
       } },
-    { mode: "point", range: 600, mana: 55, cd: 12, icon: "kunkka_torrent",
-      desc: "向目标方向推出四道浪潮，每道造成 70% 法强的魔伤，击退 90 并减速 30% 持续 2 秒。移动会中断。",
+    { mode: "point", range: 600, mana: 55, cd: 12, rebirthCd: 9.6, jobCd: 2, icon: "kunkka_torrent",
+      desc: "向目标方向推出四道浪潮，每道造成 70% 魔法上限的魔伤，击退 90 并减速 30% 持续 2 秒。移动会中断，转职后无需持续施法，冷却降至 2 秒。",
       cast: c => {
         let stop = false;
         c.repeat(4, 0.45, () => {
-          if (stop || c.h.IsStunned() || c.dist(c.pos(c.h), c.o) > 40) { stop = true; return; }
+          if (!c.job && (stop || c.h.IsStunned() || c.dist(c.pos(c.h), c.o) > 40)) { stop = true; return; }
           const p = c.toward(c.o, c.p, 800);
           c.fx(c.toward(c.o, p, 400), 260, "ice");
           for (const u of c.line(c.o, p, 200)) {
-            c.move(u, c.toward(c.pos(u), c.o, -90)); c.buff(u, 2, { move: -30 }); c.hit(u, c.sp * 0.7);
+            c.move(u, c.toward(c.pos(u), c.o, -90)); c.buff(u, 2, { move: -30 });
+            c.hit(u, c.h.GetMaxMana() * 0.7 * (c.rebirth > 0 ? 1.15 : 1));
           }
         });
       } },
-    { mode: "self", mana: 0, cd: 120, radius: 420, icon: "obsidian_destroyer_astral_imprisonment",
+    { mode: "self", mana: 0, cd: 120, rebirthCd: 96, radius: 420, icon: "obsidian_destroyer_astral_imprisonment",
       desc: "恢复全部生命法力，无敌冥想 5 秒，每秒伤害并减速附近敌人。另有独立的致命保护，每 60 秒自动冥想 3 秒，逐秒回复 20% 生命法力。",
       cast: c => {
         c.heal(c.h, c.h.GetMaxHealth()); c.h.GiveMana(c.h.GetMaxMana());
         c.buff(c.h, 5, { root: true, disarm: true, invulnerable: true });
         c.repeat(5, 1, () => {
           c.fx(c.o, 420, "light");
-          for (const u of c.enemies(c.o, 420)) { c.buff(u, 1.2, { move: -30 }); c.hit(u, c.sp * 0.5); }
+            for (const u of c.enemies(c.o, 420)) {
+              c.buff(u, 1.2, { move: -30 }); c.hit(u, c.h.GetMaxMana() * 0.5 * (c.rebirth > 0 ? 1.15 : 1));
+            }
         });
       },
       block: c => {
         if (active(c, "coffin") || c.amount < c.h.GetHealth()) return 0;
         c.s.coffin = c.now + 60; c.buff(c.h, 3, { root: true, disarm: true, invulnerable: true });
+        c.mark("combo"); c.fx(c.o, 300, "light");
         c.repeat(3, 1, () => { c.heal(c.h, c.h.GetMaxHealth() * 0.2); c.h.GiveMana(c.h.GetMaxMana() * 0.2); });
         return c.amount;
       } },
-    { mode: "point", range: 1200, radius: 315, mana: 90, cd: 60, icon: "puck_ethereal_jaunt",
-      desc: "撕裂空间移动至目标点，5 秒后返回。起点和落点均造成 3 倍法强伤害，同一敌人最多承受 4.5 倍。",
+    { mode: "point", range: 1200, radius: 315, mana: 90, cd: 60, rebirthCd: 50, icon: "puck_ethereal_jaunt",
+      desc: "瞬移到目标点，5 秒后返回。起点和落点各造成魔法上限 3 倍伤害，同一敌人最多承受 4.5 倍。一转后全技能伤害提高 15%，冷却降至 8/9.6/96/50 秒，每次施法有 5% 几率刷新四招。",
+      afterCast: (c, slot) => {
+        if (c.rebirth < 1) return;
+        c.mark("rebirth");
+        if (c.job && slot < 2) c.mark("job");
+        if (c.chance(5)) {
+          for (let i = 0; i < 4; i++) c.ready(i);
+          c.fx(c.pos(c.h), 175, "light");
+        }
+      },
       cast: c => {
-        const first = c.enemies(c.o, 315);
-        c.fx(c.o, 315, "dark"); c.aoe(c.o, 315, c.sp * 3); c.move(c.h, c.p);
+        const first = c.enemies(c.o, 315), power = c.h.GetMaxMana() * (c.rebirth > 0 ? 1.15 : 1);
+        c.fx(c.o, 315, "dark"); c.aoe(c.o, 315, power * 3); c.move(c.h, c.p);
         const p = c.pos(c.h); c.fx(p, 315, "dark");
-        for (const u of c.enemies(p, 315)) c.hit(u, c.sp * (first.includes(u) ? 1.5 : 3));
+        for (const u of c.enemies(p, 315)) c.hit(u, power * (first.includes(u) ? 1.5 : 3));
         c.later(5, () => { c.move(c.h, c.o); c.fx(c.o, 180, "light"); });
       } },
   ],
@@ -703,14 +949,29 @@ export const kits: Kits = {
         for (const u of c.line(c.o, c.toward(c.o, c.p, 750), 190)) { c.buff(u, 3, { disarm: true }); c.hit(u, c.ad * 3); }
       } },
     { mode: "passive", icon: "dragon_knight_dragon_blood",
-      desc: "龙威每 3 秒波动一次，攻击加成在 -30 至 100 之间浮动，龙怒时取最大值。",
+      desc: "龙威以力量加双倍敏捷为基准，每 3 秒波动一次，最低减少基准的 30%，最高增加 100%，转职后上限升至 300%。龙怒时取最大值。",
       tick: c => {
-        if (every(c, "power", 3) || c.s.dragonPower === undefined) c.s.dragonPower = RandomInt(-30, 100);
-        c.buff(c.h, 0.45, { attack: active(c, "wrath") ? 100 : c.s.dragonPower });
+        const scale = c.h.GetStrength() + c.h.GetAgility() * 2;
+        const maximum = Math.floor(scale * (c.job ? 3 : 1));
+        if (every(c, "power", 3) || c.s.dragonPower === undefined) {
+          c.s.dragonPower = RandomInt(-Math.floor(scale * 0.3), maximum);
+        }
+        c.buff(c.h, 0.45, { attack: active(c, "wrath") ? maximum : c.s.dragonPower });
+        if (c.job && active(c, "wrath")) c.mark("job");
       } },
     { mode: "passive", icon: "lycan_howl",
-      desc: "攻击有 10% 几率震慑敌人 2 秒，令其无法移动、攻击和施法，承受伤害提高 50%。",
-      hit: c => { if (c.chance(active(c, "wrath") ? 20 : 10)) c.buff(c.t, 2, { root: true, disarm: true, silence: true, incoming: 50 }); } },
+      desc: "普攻有 10% 几率震慑敌人 2 秒，令其无法移动、攻击和施法，承受来自自身的伤害提高 50%，转职后提高至 150%。",
+      hit: c => {
+        if (!c.chance(active(c, "wrath") ? 20 : 10)) return;
+        c.s["howl" + c.t.entindex()] = c.now + 2;
+        c.buff(c.t, 2, { root: true, disarm: true, silence: true });
+        c.fx(c.p, 140, "dark");
+      },
+      damage: c => {
+        if (!active(c, "howl" + c.t.entindex())) return;
+        c.hit(c.t, c.amount * (c.job ? 1.5 : 0.5), "pure");
+        if (c.job) c.mark("job");
+      } },
     { mode: "self", cd: 55, mana: 90, icon: "dragon_knight_elder_dragon_form",
       desc: "20 秒内固定最高龙威，龙吟几率翻倍。普攻对目标附近 300 内其他敌人造成 100% 攻击的物伤。",
       cast: c => { c.s.wrath = c.now + 20; c.fx(c.o, 280, "fire"); },
@@ -726,13 +987,17 @@ export const kits: Kits = {
         for (const u of c.enemies(c.p, 335)) { c.buff(u, 1.5, { move: -30 }); c.hit(u, c.sp * 0.9); }
       }) },
     { mode: "point", range: 600, mana: 55, cd: 7, icon: "shadow_shaman_mass_serpent_ward",
-      desc: "召唤两条无法移动的毒蛇守卫，持续 20 秒。每条拥有法强 40% 加 15 点的攻击。",
+      desc: "召唤两条毒蛇守卫，持续 20 秒。每条拥有魔法上限 40% 加 15 点的攻击，转职后守卫每次攻击有 15% 几率追加攻击力 100% 的毒伤害。",
       cast: c => {
-        const n = 3 + Math.min(3, Math.floor(c.h.GetMaxHealth() / 2500));
+        const n = 3 + Math.floor(c.h.GetStrength() / 400);
         for (let i = 0; i < n; i++) {
-          const u = c.summon(c.toward(c.p, c.o, 105, i * 360 / n), 20, c.sp * 0.4 + 15, 650, "snake");
-          c.buff(u, 20, { root: true, speed: 35 });
+          const u = c.summon(c.toward(c.p, c.o, 105, i * 360 / n), 20, c.h.GetMaxMana() * 0.4 + 15, 300 + 10 * c.h.GetStrength(), "snake");
+          c.buff(u, 20, { root: true, speed: c.h.GetAgility() * 0.2 });
         }
+      },
+      summonHit: (c, pet) => {
+        if (!c.job || pet.GetUnitName() !== "npc_wtd_snake" || !c.chance(15)) return;
+        c.fx(c.p, 110, "dark"); c.hit(c.t, pet.GetAverageTrueAttackDamage(c.t)); c.mark("job");
       } },
     { mode: "enemy", range: 650, mana: 60, cd: 17, icon: "shadow_shaman_voodoo",
       desc: "施加妖术，3 秒内令敌人沉默、缴械、减速 80% 且承受额外 30% 伤害，附近守卫集火该目标。",
@@ -742,7 +1007,7 @@ export const kits: Kits = {
         c.fx(c.p, 130, "dark");
       } },
     { mode: "passive", icon: "shadow_shaman_serpentine",
-      desc: "额外召唤一条毒蛇，每 2500 生命上限再多一条，最多六条。每次自己普攻时，附近每条守卫有 20% 几率发动一次毒击。",
+      desc: "额外召唤一条毒蛇，每 400 力量再多一条。每次自己普攻时，附近每条守卫有 20% 几率发动一次毒击。",
       hit: c => { for (const u of companions(c)) if (c.dist(c.pos(u), c.p) <= 650 && c.chance(20)) c.hit(c.t, c.sp * 0.8); } },
   ],
 
@@ -761,7 +1026,7 @@ export const kits: Kits = {
   // 20 剑魔
   N010: [
     { mode: "passive", radius: 420, icon: "bloodseeker_thirst",
-      desc: "每次击杀或每五次普攻积一层鲜血，每两层获 10 攻速。积满 20 层时清空，爆发 4 倍攻击的范围物伤并回复自身 20% 生命上限。",
+      desc: "每次击杀或每五次普攻积一层鲜血，每两层获 10 攻速。积满 20 层时清空，爆发 4 倍力量的范围物伤并回复自身 20% 生命上限。",
       kill: c => gainBlood(c),
       hit: c => { if (count(c, "cut", 5) === 5) gainBlood(c); },
       tick: c => { if (c.s.blood !== undefined) c.buff(c.h, 0.4, { speed: Math.floor(c.s.blood / 2) * 10 }); } },
@@ -769,60 +1034,98 @@ export const kits: Kits = {
       desc: "每次普攻回复自身生命上限的 0.5%。开启后持续 10 秒，改为损失 2% 生命上限并额外造成目标生命上限 2% 的纯粹伤害。自身每损失 30% 生命，效果提高一档。",
       cast: c => { c.s.double = c.now + 10; c.fx(c.o, 160, "blood"); },
       hit: c => {
-        const tier = Math.floor((100 - c.h.GetHealthPercent()) / 30);
-        if (!active(c, "double")) { c.heal(c.h, c.h.GetMaxHealth() * (tier + 1) * 0.005); return; }
-        pay(c, c.h.GetMaxHealth() * 0.02); c.hit(c.t, Math.min(c.ad * 3, (0.02 + 0.01 * tier) * c.t.GetMaxHealth()), "pure");
+        const tier = bloodTier(c);
+        if (!active(c, "double")) {
+          c.heal(c.h, c.h.GetMaxHealth() * (tier + 1) * 0.005);
+          c.mark("combo", 2); return;
+        }
+        pay(c, c.h.GetMaxHealth() * 0.02); c.hit(c.t, (0.02 + 0.01 * tier) * c.t.GetMaxHealth(), "pure");
       } },
     { mode: "self", cd: 25, mana: 40, radius: 300, icon: "bloodseeker_blood_bath",
-      desc: "消耗一半当前生命，5 秒内每秒对周围敌人造成自身损失生命一半的伤害，每命中一名敌人积一层鲜血。",
+      desc: "消耗一半当前生命，5 秒内每秒对周围敌人造成自身损失生命一半的伤害，每命中一名敌人积一层鲜血。转职后起手无敌 0.5 秒，风暴附带双刃剑的伤害和汲血效果。",
       cast: c => {
         pay(c, c.h.GetHealth() * 0.5);
+        if (c.job) { c.buff(c.h, 0.5, { invulnerable: true }); c.mark("job"); }
         c.repeat(5, 1, () => {
           const p = c.pos(c.h), power = (c.h.GetMaxHealth() - c.h.GetHealth()) * 0.5;
           c.fx(p, 300, "blood");
-          for (const u of c.enemies(p, 300)) { c.hit(u, power); gainBlood(c); }
+          for (const u of c.enemies(p, 300)) {
+            const tier = bloodTier(c);
+            c.hit(u, power + (c.job ? u.GetMaxHealth() * (0.02 + 0.01 * tier) : 0));
+            if (c.job) c.heal(c.h, c.h.GetMaxHealth() * (tier + 1) * 0.005);
+            gainBlood(c);
+          }
         });
       } },
-    { mode: "self", cd: 60, mana: 75, icon: "huskar_berserkers_blood",
-      desc: "10 秒内提升 50 护甲、100 攻击与 100 攻速，获得魔法免疫。第 5 秒生命降为 1 点。",
+    { mode: "self", cd: 60, jobCd: 20, mana: 75, icon: "huskar_berserkers_blood",
+      desc: "10 秒内提升 1000 护甲、三属性各 200，每转再加 100，魔法免疫。第 5 秒生命降为 1，期间死亡永久损失 10 基础力量。转职后冷却 20 秒，护甲提升至 2000，另加 5 万生命上限且死亡不扣力量。",
       cast: c => {
-        c.buff(c.h, 10, { armor: 50, attack: 100, speed: 100, immune: true });
+        c.s.lastStand = c.now + 10;
+        c.buff(c.h, 10, { ...all(200 + 100 * c.rebirth), armor: c.job ? 2000 : 1000, health: c.job ? 50000 : 0, immune: true });
+        if (c.job) { c.mark("job"); }
+        if (c.rebirth > 0) c.mark("rebirth");
+        c.fx(c.o, 220, "blood");
         c.later(5, () => { c.h.SetHealth(1); c.fx(c.pos(c.h), 220, "blood"); });
+      },
+      death: c => {
+        if (!c.job && active(c, "lastStand") && c.h.GetBaseStrength() >= 11) c.h.ModifyStrength(-10);
       } },
   ],
 
   // 21 嗜血狂魔
   U00J: [
     { mode: "passive", icon: "life_stealer_consume",
-      desc: "每次击杀额外获得 100 生命上限和 10 攻击，最高 5 层，死亡清空。",
+      desc: "每次击杀吞食一名敌人，每层增加 10 力量。初始上限 5 层，每转再加 5 层，死亡清空。",
       kill: c => {
-        c.s.meat = Math.min(5, (c.s.meat ?? 0) + 1);
-        c.buff(c.h, 86400, { health: 100 * c.s.meat, attack: 10 * c.s.meat });
+        c.s.meat = Math.min(5 + 5 * c.rebirth, (c.s.meat ?? 0) + 1);
+        c.buff(c.h, -1, { str: 10 * c.s.meat }, "meat");
+        c.fx(c.o, 110, "blood");
+        if (c.rebirth > 0) c.mark("rebirth");
       }, death: c => { c.s.meat = 0; } },
     { mode: "passive", icon: "life_stealer_ghoul_frenzy",
-      desc: "每次命中叠加 10 攻速与 8 点攻击，最多 5 层，最后一次命中后持续 5 秒。",
+      desc: "每次命中叠加 10 攻速与 8% 力量，最多 5 层，最后一次命中后持续 5 秒。",
       hit: c => {
-        c.s.frenzy = active(c, "rabid") ? Math.min(5, c.s.frenzy + 1) : 1;
-        c.s.rabid = c.now + 5; c.buff(c.h, 5, { speed: 10 * c.s.frenzy, attack: 8 * c.s.frenzy });
+        const fresh = !active(c, "rabid");
+        const base = c.h.GetStrength() - (fresh ? 0 : c.s.frenzyStr);
+        c.s.frenzy = fresh ? 1 : Math.min(5, c.s.frenzy + 1);
+        c.s.frenzyStr = Math.floor(base * 0.08 * c.s.frenzy);
+        c.s.rabid = c.now + 5; c.buff(c.h, 5, { speed: 10 * c.s.frenzy, str: c.s.frenzyStr });
+        c.mark("combo");
       } },
     { mode: "self", cd: 20, mana: 45, icon: "life_stealer_infest",
       desc: "10 秒内普攻附带自身最大生命值 10% 的范围伤害，感染目标周围 265 内敌人。",
       cast: c => { c.s.infect = c.now + 10; c.fx(c.o, 145, "dark"); },
       hit: c => { if (active(c, "infect")) { c.aoe(c.p, 265, c.h.GetMaxHealth() * 0.1); c.fx(c.p, 265, "dark"); } } },
     { mode: "self", cd: 50, mana: 80, icon: "life_stealer_feast",
-      desc: "主动使自身生命上限提高 1000，持续 15 秒。普攻始终额外造成目标当前生命 4% 的物伤，最高 3 倍攻击，并吸取一半。",
-      cast: c => { c.buff(c.h, 15, { health: 1000 }); c.heal(c.h, 1000); c.fx(c.o, 210, "blood"); },
-      hit: c => c.heal(c.h, 0.5 * c.hit(c.t, Math.min(c.ad * 3, c.t.GetHealth() * 0.04), "physical")) },
+      desc: "15 秒内提升 5000 生命上限，前五转每转再加 3000。普攻追加目标当前生命 4% 的伤害并回复一半，转职后开启期间汲取翻倍。转职后普攻另有 20% 几率打出必中 3 倍重击，眩晕 1 秒。",
+      cast: c => {
+        const bonus = 5000 + 3000 * Math.min(c.rebirth, 5);
+        c.s.feast = c.now + 15;
+        c.buff(c.h, 15, { health: bonus }); c.heal(c.h, bonus); c.fx(c.o, 210, "blood");
+        if (c.rebirth > 0) c.mark("rebirth", 2);
+      },
+      attackStart: c => beginBash(c, 20),
+      hit: c => {
+        const double = c.job && active(c, "feast");
+        const damage = c.t.GetHealth() * (double ? 0.08 : 0.04);
+        c.heal(c.h, damage * 0.5);
+        c.hit(c.t, damage, "physical");
+        c.mark("combo", 2);
+        if (double) c.mark("job");
+        landBash(c, 1);
+      } },
   ],
 
   // 22 女妖
   U00I: [
     { mode: "passive", icon: "invoker_chaos_meteor",
-      desc: "普攻自动消耗 5 加当前法力 3% 降下流星，造成法力上限 15% 加生命上限 3% 的范围魔伤。",
+      desc: "普攻自动消耗 5 加法力上限的 3% 降下流星，造成法力上限 15% 加生命上限 3% 的范围魔伤。转职后改为回复等量法力并造成纯粹伤害。",
       hit: c => {
-        if (!spend(c, 5 + c.h.GetMana() * 0.03)) return;
+        const mana = 5 + c.h.GetMaxMana() * 0.03;
+        if (c.job) { c.h.GiveMana(mana); c.mark("job"); }
+        else if (!spend(c, mana)) return;
         const damage = c.h.GetMaxMana() * 0.15 + c.h.GetMaxHealth() * 0.03;
-        c.later(0.25, () => { c.fx(c.p, 160, "fire"); c.aoe(c.p, 160, damage); });
+        c.later(0.25, () => { c.fx(c.p, 160, "fire"); c.aoe(c.p, 160, damage, c.job ? "pure" : "magic"); });
       } },
     { mode: "passive", radius: 350, icon: "sandking_caustic_finale",
       desc: "击杀敌人时引爆尸体，对周围 350 内敌人造成死亡单位生命上限 30% 的魔伤，最高 4 倍法强。自身阵亡时也会爆炸。",
@@ -838,17 +1141,24 @@ export const kits: Kits = {
         if (value <= 0 || !spend(c, value / 5)) return;
         c.fx(c.o, 500, "heal"); for (const u of c.allies(c.o, 500)) c.heal(u, value);
       } },
-    { mode: "passive", icon: "silencer_glaives_of_wisdom", desc: "永久提高 30% 法术增幅，每秒额外恢复 12 法力。", stats: { spellAmp: 30, manaRegen: 12 } },
+    { mode: "passive", icon: "silencer_glaives_of_wisdom", desc: "永久增加 300 智力，前五转每次再增加 140，最高 1000。",
+      stats: { int: 300 },
+      growth: c => {
+        c.buff(c.h, -1, { int: 300 + 140 * Math.min(5, c.rebirth) }, "passive");
+        if (c.rebirth > 0) { c.fx(c.o, 130, "dark"); c.mark("rebirth"); }
+      } },
   ],
 
   // 23 精灵弩手
   E00A: [
     { mode: "self", cd: 20, mana: 45, icon: "hoodwink_sharpshooter",
-      desc: "9 秒内蓄力九箭。命中逐箭提高 35 点攻击和 10% 血弩几率，代价是每箭降低 12 攻速。",
+      desc: "9 秒内蓄力射击。命中后每箭增加敏捷等值的攻击和 10 个百分点的血弩几率，代价是降低 50 攻速。初始可蓄两箭，每 250 敏捷多一箭，最多九箭。",
       cast: c => { c.s.draw = c.now + 9; c.s.bolts = 0; c.fx(c.o, 200, "storm"); },
       hit: c => {
-        if (!active(c, "draw") || c.s.bolts >= 9) return;
-        c.s.bolts++; c.buff(c.h, c.s.draw - c.now, { attack: c.s.bolts * 35, speed: -12 * c.s.bolts });
+        if (!active(c, "draw") || c.s.bolts >= Math.min(9, 2 + Math.floor(c.h.GetAgility() / 250))) return;
+        c.s.bolts++;
+        c.buff(c.h, c.s.draw - c.now, { attack: c.s.bolts * c.h.GetAgility(), speed: -50 * c.s.bolts });
+        c.mark("combo");
       } },
     { mode: "self", cd: 1, mana: 0, icon: "hoodwink_scurry",
       desc: "受击有 20% 几率侧移 240，获得 30% 闪避与 40 攻速 2 秒后返回原位。点击开关位移。",
@@ -863,30 +1173,41 @@ export const kits: Kits = {
       desc: "普攻有 15% 几率溅射 375 内敌人，额外造成 2 倍攻击的物伤。",
       hit: c => { if (c.chance(15)) { c.fx(c.p, 375, "light"); c.aoe(c.p, 375, 2 * c.ad, "physical"); } } },
     { mode: "passive", icon: "windrunner_powershot",
-      desc: "普攻有 15% 几率射出血弩，造成 3 倍攻击的物伤，并回复一半实际伤害。蓄力九箭可提高触发几率。",
+      desc: "普攻有 15% 几率射出血弩，造成 3 倍敏捷伤害，回复一半。蓄力九箭逐击提高触发几率。转职后伤害提高至 9 倍敏捷。",
       hit: c => {
         if (!c.chance(15 + (active(c, "draw") ? 10 * c.s.bolts : 0))) return;
-        c.fx(c.p, 160, "blood"); c.heal(c.h, c.hit(c.t, c.ad * 3, "physical") * 0.5);
+        const damage = c.h.GetAgility() * (c.job ? 9 : 3);
+        c.fx(c.p, 160, "blood"); c.hit(c.t, damage); c.heal(c.h, damage * 0.5);
+        if (c.job) c.mark("job");
       } },
   ],
 
   // 24 召唤师
   N014: [
     { mode: "point", range: 800, cd: 30, mana: 60, icon: "lycan_summon_wolves",
-      desc: "召唤一只地狱犬，拥有自身双倍生命和 80% 法强的攻击，持续 60 秒。", cast: c => beast(c, "wolf", c.p) },
+      desc: "召唤一只地狱犬，拥有自身双倍生命和 80% 魔法上限的攻击，持续 60 秒。转职后攻击有 15% 几率追加 70% 攻击的纯粹伤害。", cast: c => beast(c, "wolf", c.p) },
     { mode: "self", cd: 40, mana: 75, icon: "jakiro_dual_breath",
-      desc: "召唤双头魔龙，拥有自身 150% 生命与 120% 法强的攻击，持续 70 秒。", cast: c => beast(c, "dragon", c.o) },
+      desc: "召唤双头魔龙，拥有自身 150% 生命与 120% 魔法上限的攻击，持续 70 秒。转职后攻击有 15% 几率追加攻击力 100% 的魔伤。", cast: c => beast(c, "dragon", c.o) },
     { mode: "passive", icon: "beastmaster_inner_beast",
-      desc: "普攻时将实际伤害的 50% 转为附近幻兽生命，指挥幻兽集火。每只协战幻兽为主人恢复其攻击力的 30%。",
+      desc: "主人普攻时将实际伤害的 50% 转为附近幻兽生命，指挥幻兽集火。幻兽普攻为主人恢复实际伤害的 30%。",
+      summonHit: (c, pet) => {
+        const wolf = pet.GetUnitName() === "npc_wtd_wolf";
+        if (!wolf && pet.GetUnitName() !== "npc_wtd_dragon") return;
+        c.heal(c.h, c.amount * 0.3);
+        if (!c.job || !c.chance(15)) return;
+        c.fx(c.p, 120, wolf ? "blood" : "fire");
+        c.hit(c.t, pet.GetAverageTrueAttackDamage(c.t) * (wolf ? 0.7 : 1), wolf ? "pure" : "magic");
+        c.mark("job");
+      },
       hit: c => {
         for (const u of companions(c)) {
           c.heal(u, c.amount * 0.5);
           if (!c.alive(c.t) || c.dist(c.pos(u), c.p) > 650) continue;
-          u.MoveToTargetToAttack(c.t); c.heal(c.h, u.GetAverageTrueAttackDamage(c.t) * 0.3);
+          u.MoveToTargetToAttack(c.t);
         }
       } },
     { mode: "passive", icon: "lycan_summon_spirit_wolves",
-      desc: "每次召唤地狱犬或魔龙有 50% 几率额外召唤一只同攻击力的影兽，持续 24 秒。",
+      desc: "每秒额外恢复 3 法力。每次召唤地狱犬或魔龙有 50% 几率额外召唤一只同攻击力的影兽，持续 24 秒，转职后几率升至 65%。",
       stats: { manaRegen: 3 } },
   ],
 
@@ -915,11 +1236,15 @@ export const kits: Kits = {
         return c.amount;
       } },
     { mode: "passive", icon: "brewmaster_drunken_brawler_crit",
-      desc: "普攻初始有 10% 几率造成 3 倍物伤。每层醉意提高 5% 暴击几率与 4% 吸血。",
+      desc: "普攻初始有 10% 几率造成 3 倍物伤。每层醉意提高 5 个百分点暴击几率与 4% 吸血。转职后普攻另有 10% 几率射出断情箭，造成 3 倍敏捷伤害并令目标攻击有 50% 几率落空，持续 1 秒。",
       hit: c => {
         const stacks = c.s.drunk ?? 0;
         const crit = c.chance(10 + 5 * stacks) ? c.hit(c.t, 2 * c.ad, "physical") : 0;
         c.heal(c.h, (c.amount + crit) * stacks * 0.04);
+        if (c.job && c.chance(10)) {
+          c.buff(c.t, 1, { miss: 50 }, "heartbreak");
+          c.fx(c.p, 165, "dark"); c.hit(c.t, 3 * c.h.GetAgility()); c.mark("job");
+        }
       } },
     { mode: "passive", icon: "brewmaster_cinder_brew",
       desc: "每层醉意提升 8 点攻击。连续命中同一敌人每次降低 2 点护甲，持续 8 秒，最多九层。",
@@ -933,39 +1258,49 @@ export const kits: Kits = {
   // 26 冰之法师
   H00X: [
     { mode: "point", range: 750, radius: 320, cd: 11, mana: 55, icon: "lich_frost_nova",
-      desc: "冰陨石在 0.45 秒后落地，造成 2 倍法强的魔伤并冻结敌人 2 秒。",
+      desc: "冰陨石在 0.45 秒后落地，造成魔法上限 2 倍的魔伤并冻结敌人 2 秒。",
       cast: c => c.later(0.45, () => {
         c.fx(c.p, 320, "ice");
         for (const u of c.enemies(c.p, 320)) {
-          c.hit(u, c.sp * (active(c, "ice" + u.entindex()) ? 4 : 2));
+          c.hit(u, c.h.GetMaxMana() * 2);
           c.s["ice" + u.entindex()] = clock() + 2; c.buff(u, 2, { stun: true });
         }
       }) },
     { mode: "passive", radius: 450, icon: "crystal_maiden_freezing_field",
-      desc: "每 6 秒冻结周围 450 内敌人 1 秒，造成 2 倍法强的魔伤。冰之双子也会释放冰霜。",
+      desc: "每 6 秒冻结周围 450 内敌人 1 秒，造成魔法上限 2 倍的魔伤。每 500 敏捷减少 1 秒间隔，最低 2 秒。冰之双子也会释放冰霜。",
       tick: c => {
-        if (!every(c, "frost", 6)) return;
+        if (!every(c, "frost", Math.max(2, 6 - Math.floor(c.h.GetAgility() / 500)))) return;
         const centers = [c.o];
-        if (active(c, "twin")) {
-          const twin = EntIndexToHScript(c.s.twinId as EntityIndex) as U;
-          if (c.alive(twin)) centers.push(c.pos(twin));
+        for (const key of ["twin", "previousTwin"]) {
+          if (!active(c, key)) continue;
+          const twin = EntIndexToHScript(c.s[key + "Id"] as EntityIndex) as U;
+          if (c.alive(twin) && twin.GetTeamNumber() === c.h.GetTeamNumber() && (twin.IsIllusion() || twin.GetOwner() === c.h))
+            centers.push(c.pos(twin));
         }
         for (const p of centers) {
           c.fx(p, 450, "ice");
           for (const u of c.enemies(p, 450)) {
             const key = "ice" + u.entindex();
-            c.hit(u, c.sp * (active(c, key) ? 4 : 2));
+            c.hit(u, c.h.GetMaxMana() * 2);
             c.s[key] = Math.max(c.s[key] ?? -1000, c.now + 1); c.buff(u, 1, { stun: true });
           }
         }
       } },
     { mode: "passive", icon: "ancient_apparition_ice_vortex",
-      desc: "对被自己冻结的敌人，普攻与冰系技能造成双倍伤害。",
-      hit: c => { if (active(c, "ice" + c.t.entindex())) c.hit(c.t, c.ad, "physical"); } },
-    { mode: "self", cd: 26, mana: 85, icon: "naga_siren_mirror_image",
-      desc: "召唤拥有自身 200% 攻击的冰之双子 18 秒。与本体同步释放冰霜。",
+      desc: "对被自己冻结的敌人造成额外 100% 伤害。转职后额外伤害提高至 300%。",
+      damage: c => {
+        if ((c.s["ice" + c.t.entindex()] ?? -1000) <= c.now) return;
+        c.hit(c.t, c.amount * (c.job ? 3 : 1), "pure");
+        if (c.job) c.mark("job");
+      } },
+    { mode: "self", cd: 26, jobCd: 10, mana: 85, icon: "naga_siren_mirror_image",
+      desc: "召唤拥有自身 200% 攻击的冰之双子 18 秒，与本体同步释放冰霜。转职后冷却降至 10 秒，双子攻击提升至 400%，承伤减半。",
       cast: c => {
-        const twin = c.clone(c.o, 18, 200);
+        const twin = c.clone(c.o, 18, c.job ? 400 : 200, c.job ? 50 : 100);
+        if (c.job) { c.mark("job"); }
+        if (active(c, "twin")) {
+          c.s.previousTwinId = c.s.twinId; c.s.previousTwin = c.s.twin;
+        }
         c.s.twinId = twin.entindex(); c.s.twin = c.now + 18; c.fx(c.o, 220, "ice");
       } },
   ],
@@ -980,10 +1315,21 @@ export const kits: Kits = {
       } },
     { mode: "passive", icon: "centaur_return",
       desc: "每损失 20% 生命，额外每秒回复 1% 生命上限。每次受击有 20% 几率回复 3% 生命上限。",
-      tick: c => { if (every(c, "knight", 1)) c.heal(c.h, c.h.GetMaxHealth() * 0.01 * Math.floor((100 - c.h.GetHealthPercent()) / 20)); },
-      hurt: c => { if (c.chance(20)) c.heal(c.h, c.h.GetMaxHealth() * 0.03); } },
+      tick: c => {
+        if (!every(c, "knight", 1)) return;
+        const tier = Math.floor((100 - c.h.GetHealthPercent()) / 20);
+        if (tier > 0) { c.heal(c.h, c.h.GetMaxHealth() * 0.01 * tier); c.mark("combo"); }
+      },
+      hurt: c => {
+        if (c.chance(20)) { c.heal(c.h, c.h.GetMaxHealth() * 0.03); c.mark("combo"); }
+      } },
     { mode: "passive", icon: "sven_warcry",
-      desc: "每累计承受生命上限 15% 的伤害，为下一次普攻储存一次四倍重击，并对周围敌人造成等量分裂伤害。",
+      desc: "累计承受生命上限 15% 的伤害，下一次普攻打出四倍重击及等量分裂。转职后单次承伤最多为最大生命的 15%，重击无视护甲。",
+      block: c => {
+        const excess = c.amount - c.h.GetMaxHealth() * 0.15;
+        if (!c.job || excess <= 0) return 0;
+        c.fx(c.o, 135, "light"); c.mark("job"); return excess;
+      },
       hurt: c => {
         const value = (c.s.fortitude ?? 0) + c.amount, threshold = c.h.GetMaxHealth() * 0.15;
         c.s.heavy = (c.s.heavy ?? 0) + Math.floor(value / threshold); c.s.fortitude = value % threshold;
@@ -991,7 +1337,12 @@ export const kits: Kits = {
       hit: c => {
         if ((c.s.heavy ?? 0) < 1) return;
         c.s.heavy--; c.fx(c.p, 285, "earth");
-        for (const u of c.enemies(c.p, 285)) c.hit(u, (u === c.t ? 3 : 4) * c.ad, "physical");
+        // 普攻本身已由引擎结算，主目标仅补足至四倍面板攻击。
+        for (const u of c.enemies(c.p, 285)) {
+          if (c.job) c.hit(u, 4 * c.ad - (u === c.t ? c.amount : 0), "pure");
+          else c.hit(u, (u === c.t ? 3 : 4) * c.ad, "physical");
+        }
+        if (c.job) c.mark("job");
       } },
     { mode: "passive", icon: "weaver_geminate_attack",
       desc: "普攻有 15% 基础几率追击一次，每 25 敏捷增加 1% 几率，每 500 力量增加一次追击，最多六次。",
@@ -1004,22 +1355,36 @@ export const kits: Kits = {
   // 28 深渊巨虫
   N015: [
     { mode: "passive", icon: "doom_bringer_devour",
-      desc: "每次击杀吞噬一名敌人，增加 1 攻击、1 攻速与 15 生命上限，最多 40 层。叠满后死亡会清空。",
-      kill: c => { c.s.food = Math.min(40, (c.s.food ?? 0) + 1); },
-      tick: c => { if ((c.s.food ?? 0) > 0) c.buff(c.h, 0.45, { health: 15 * c.s.food, speed: c.s.food, attack: c.s.food }); },
+      desc: "每次击杀吞噬一名敌人，三属性各加 1，每转每层额外加 1，最多 40 层。叠满后死亡清空。",
+      kill: c => {
+        c.s.food = Math.min(40, (c.s.food ?? 0) + 1);
+        c.buff(c.h, -1, all((1 + c.rebirth) * c.s.food), "devour");
+        c.fx(c.o, 115, "dark");
+        if (c.rebirth > 0) c.mark("rebirth");
+      },
+      growth: c => {
+        if ((c.s.food ?? 0) > 0) c.buff(c.h, -1, all((1 + c.rebirth) * c.s.food), "devour");
+      },
       death: c => { if (c.s.food === 40) c.s.food = 0; } },
     { mode: "self", cd: 20, mana: 55, radius: 260, icon: "venomancer_venomous_gale",
-      desc: "9 秒内普攻吸取目标生命上限的 2%，吞噬满层后增至 3%，最高 3 倍攻击。同时对目标周围敌人造成攻击与法强之和 35% 的魔伤。",
+      desc: "9 秒内普攻吸取目标生命上限的 2%，吞噬满层后增至 3%。对周围敌人造成 35% 全属性之和的魔伤。转职后主目标另受最大生命 1% 的伤害。",
       cast: c => { c.s.bile = c.now + 9; c.fx(c.o, 180, "dark"); },
       hit: c => {
         if (!active(c, "bile")) return;
-        const stolen = Math.min(c.ad * 3, c.t.GetMaxHealth() * (c.s.food === 40 ? 0.03 : 0.02));
-        c.heal(c.h, c.hit(c.t, stolen, "pure")); c.fx(c.p, 260, "dark"); c.aoe(c.p, 260, 0.35 * (c.ad + c.sp));
+        const stolen = c.t.GetMaxHealth() * (c.s.food === 40 ? 0.03 : 0.02);
+        c.heal(c.h, stolen);
+        c.hit(c.t, stolen + (c.job ? c.t.GetMaxHealth() * 0.01 : 0));
+        c.fx(c.p, 260, "dark"); c.aoe(c.p, 260, 0.35 * attributes(c));
+        if (c.job) c.mark("job");
       } },
     { mode: "passive", icon: "life_stealer_open_wounds",
-      desc: "普攻吸血，回复实际命中伤害 30% 的生命。", hit: c => c.heal(c.h, c.amount * 0.3) },
-    { mode: "self", cd: 40, mana: 80, icon: "ursa_enrage",
-      desc: "变异外壳，9 秒内提升 150 点攻速与 80 点护甲。",
-      cast: c => { c.buff(c.h, 9, { speed: 150, armor: 80 }); c.fx(c.o, 230, "earth"); } },
+      desc: "普攻吸血，回复实际命中伤害 30% 的生命。",
+      hit: c => { c.heal(c.h, c.amount * 0.3); c.mark("combo"); } },
+    { mode: "self", cd: 40, jobCd: 20, mana: 80, icon: "ursa_enrage",
+      desc: "变异外壳，9 秒内提升 150 点攻速与 9999 点护甲。转职后冷却降至 20 秒。",
+      cast: c => {
+        c.buff(c.h, 9, { speed: 150, armor: 9999 }); c.fx(c.o, 230, "earth");
+        if (c.job) { c.mark("job"); }
+      } },
   ],
 };

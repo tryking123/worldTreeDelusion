@@ -1,6 +1,7 @@
 "AddonInfo"
 {
     "maps"               "wtd_east wtd_west world_tree_delusion wtd_changshan"
+    "DefaultMap"         "wtd_east"
     "PenaltiesEnabled"   "0"
     "IsPlayable"         "1"
     "MinPlayers"         "1"

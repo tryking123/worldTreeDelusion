@@ -2,13 +2,17 @@
 export type U = CDOTA_BaseNPC;
 export type P = Vector;
 export interface Boost {
+  str?: number; agi?: number; int?: number; mana?: number; manaRegenPct?: number; cannotMiss?: boolean;
   attack?: number; speed?: number; move?: number; armor?: number; range?: number;
   regen?: number; manaRegen?: number; health?: number; evasion?: number; miss?: number;
   outgoing?: number; incoming?: number; magicResist?: number; spellAmp?: number;
-  stun?: boolean; root?: boolean; silence?: boolean; disarm?: boolean; invisible?: boolean;
+  stun?: boolean; root?: boolean; silence?: boolean; mute?: boolean; disarm?: boolean; invisible?: boolean;
   immune?: boolean; invulnerable?: boolean; flying?: boolean; taunt?: boolean;
 }
 export interface Ctx {
+  job:boolean; rebirth:number; perm:Record<string,number>;
+  mark(kind:"job"|"combo"|"rebirth", index?:number):void;
+  cooldown(slot:number,seconds:number):void;
   h: CDOTA_BaseNPC_Hero; t: U; p: P; o: P; a: CDOTABaseAbility;
   ad: number; sp: number; now: number; amount: number; dt: number;
   isPhysical?: boolean; isMagical?: boolean;
@@ -30,7 +34,7 @@ export interface Ctx {
   chance(percent: number): boolean;
   alive(u: U): boolean;
   summon(p: P, duration: number, attack: number, hp: number, model?: 'wolf'|'snake'|'spirit'|'dragon'|'golem'|'ward'|'treant'|'spider'): U;
-  clone(p: P, duration: number, attackPct: number): U;
+  clone(p: P, duration: number, attackPct: number, incomingPct?:number): U;
   ready(slot: number): void;
   fx(p: P, radius: number, kind?: 'fire'|'ice'|'light'|'dark'|'blood'|'storm'|'heal'|'earth'): void;
 }
@@ -38,7 +42,12 @@ type Act = (this:void, c:Ctx)=>void;
 export interface Skill {
   mode: 'self'|'point'|'enemy'|'ally'|'both'|'passive'|'auto';
   desc: string;
-  cd?: number; mana?: number; range?: number; radius?: number; icon?: string;
+  cd?: number; jobCd?: number; rebirthCd?: number; mana?: number; range?: number; radius?: number; icon?: string;
+  growth?:Act; damage?:Act; attackStart?:Act;
+  afterCast?:(this:void,c:Ctx,slot:number)=>void;
+  nearbyAttack?:(this:void,c:Ctx,attacker:U)=>void;
+  summonHit?:(this:void,c:Ctx,pet:U)=>void;
+  absorb?:(this:void,c:Ctx)=>boolean;
   cast?: Act; hit?: Act; hurt?: Act; death?: Act; kill?: Act; tick?: Act;
   block?: (this:void, c:Ctx)=>number;
   stats?: Boost;

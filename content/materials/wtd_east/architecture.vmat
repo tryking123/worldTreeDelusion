@@ -1,0 +1,7 @@
+Layer0
+{
+    shader "global_lit_simple.vfx"
+    TextureColor "materials/wtd_east/architecture.png"
+    g_vColorTint "[1.000 1.000 1.000 0.000]"
+    g_vTexCoordScale "[1.000 1.000]"
+}

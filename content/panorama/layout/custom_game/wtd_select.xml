@@ -1,9 +1,11 @@
 <root>
   <styles>
     <include src="file://{resources}/styles/custom_game/wtd_select.css" />
+    <include src="file://{resources}/styles/custom_game/wtd_guide.css" />
   </styles>
   <scripts>
     <include src="file://{resources}/scripts/custom_game/wtd_catalog.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_guide.js" />
     <include src="file://{resources}/scripts/custom_game/wtd_select.js" />
   </scripts>
   <Panel class="Screen" hittest="true">
@@ -15,15 +17,26 @@
           <Label class="Brand" text="#addon_game_name" />
           <Label class="Eyebrow" text="THREE KINGDOMS RPG" />
         </Panel>
-        <Label class="Chapter" text="剧情战役     /     炼狱     /     1–4 人合作" />
+        <Label class="Chapter" text="东卷选将     /     1–4 人合作" />
         <Panel class="Spacer" />
         <Label class="Help" text="全部免费    ·    可与队友同选" />
-        <Label id="Timer" />
+        <Label id="Timer" text="-- 秒" />
       </Panel>
+      <Panel class="Track"><Panel id="TimeLeft" /></Panel>
       <Panel class="Main">
         <Panel class="Browser">
+          <Panel class="SearchRow">
+            <Panel class="Input">
+              <TextEntry id="HeroSearch" />
+              <Label id="HeroSearchHint" hittest="false" text="搜索英雄、编号、职业、技能或载体名" />
+            </Panel>
+            <Button id="ResetSearch"><Label text="重置" /></Button>
+          </Panel>
           <Panel id="Tabs" />
-          <Panel id="Cards" />
+          <Panel class="Grid">
+            <Panel id="Cards" />
+            <Label id="Empty" text="此分组没有匹配的英雄，试试重置筛选。" />
+          </Panel>
           <Panel class="Footer">
             <Label id="Count" />
             <Panel class="Spacer" />
@@ -33,20 +46,33 @@
           </Panel>
         </Panel>
         <Panel id="Detail">
-          <Panel class="Poster">
-            <Image id="Portrait" scaling="stretch-to-cover-preserve-aspect" />
-            <Panel class="Shade" />
-            <Label id="Origin" />
-            <Panel class="Details">
-              <Label id="ChosenName" />
-              <Label id="Type" />
-            </Panel>
+          <Panel id="Stage">
+            <Image id="Portrait" scaling="stretch-to-cover-preserve-aspect" hittest="false" />
+            <Panel id="HeroScene" hittest="false" />
+            <Panel class="Shade" hittest="false" />
+            <Label id="Origin" hittest="false" />
+            <Button id="SwitchView"><Label id="SwitchText" text="查看近景" /></Button>
+            <Label id="SceneHint" hittest="false" />
           </Panel>
-          <Panel id="Skills" />
+          <Panel class="Details">
+            <Label id="ChosenName" />
+            <Label id="Type" />
+            <Label id="Promotion" />
+            <Label id="ModelName" />
+          </Panel>
           <Button id="Confirm"><Label id="ConfirmText" /></Button>
+          <Label id="Tip" />
+        </Panel>
+        <Panel id="Manual">
+          <Panel id="GuideTabs" class="GuideTabs" />
+          <Panel id="Skills" />
+          <Panel id="GuideRows" class="GuideRows" visible="false" />
         </Panel>
       </Panel>
-      <Panel class="StatusRow"><Label id="Tip" /><Panel class="Spacer" /><Label id="Team" /></Panel>
+      <Panel class="StatusRow">
+        <Label class="TeamTitle" text="出战阵容" />
+        <Panel id="Team" />
+      </Panel>
     </Panel>
   </Panel>
 </root>

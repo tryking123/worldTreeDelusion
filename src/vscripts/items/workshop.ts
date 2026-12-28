@@ -22,7 +22,7 @@ export interface WorkshopResult {
 type Slots = (string | undefined)[];
 
 // 按原池位 1 至 171 排列。第 39 位同时属于 +3 和 +4，直出奖励单独判定。
-const prizes = [
+export const prizes = [
   "I005", "I00A", "I008", "I006", "I007", "I009", // 1–6
   "I00L", "I00V", "I00M", "I00U", "I00T", "I00W", "I00P", "I00N", "I00O", "I00Q", "I00S", "I00R", "I00K", "I003", // 7–20
   "I01V", "I01T", "I01O", "I01N", "I01W", "I022", "I01Y", "I023", "I01R", "I01S", // 21–30

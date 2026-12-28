@@ -59,7 +59,7 @@ for(const [raw,tier,en,x,y,model] of [
   ["n00K","稀有","Rare",-1560,640,"ogre_magi"],["n00L","罕见","Exceptional",-1560,1130,"alchemist"],
   ["n00M","极品","Epic",-1560,1600,"rubick"]
 ] as const) place(raw,raw,tier+"装备店",en+" Gear","装备",model,"shop_c05",x,y,"这里是"+tier+"装备铺。主栏同部位只认第一件，买前先看属性要求。");
-place("manager","n00Y","战场管理员","Field Marshal","战场服务","omniknight","hub",0,0,"多人比武尚未开放。合成化宠前请先核对主栏的套装。","shop");
+place("manager","n00Y","战场管理员","Field Marshal","战场服务","omniknight","hub",0,0,"购买邀请函后对附近的队友使用，对方应战即可进入比武场。个人决斗与红蓝团队竞技均为三条命。","shop");
 place("asura","n00X","修罗使者","Asura Envoy","职业继承","terrorblade","hub",-390,20,"修罗一途不可回头。须在第一次转生前，基础力量达到一百，智力达到五十。");
 place("post","n00S","驿站传送员","Station Keeper","驿路","keeper_of_the_light","hub",390,20,"此处只通往你们已经抵达的章节。");
 place("titles","n01H","称号使者","Title Keeper","剧情点换称号","invoker","hub",0,-355,"本局称号与取水岸旁的使者互通。兑换即获得加成，再次选择即可显示。换下称号仍保留加成。");

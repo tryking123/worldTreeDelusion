@@ -3,7 +3,7 @@ export type EastOption={
 };
 export type EastPin={name:string;kind:string;x:number;y:number};
 export type EastState={
-  cityHP:number;cityMax:number;
+  cityHP:number;cityMax:number;saveReady:number;
   near:{id:string;name:string;role:string;entity:number;mark:string;range:number}[];
   track:string;personal:string;message:string;wallet:string;pins?:EastPin[];
   npc:string;name:string;role:string;line:string;portrait:string;token:number;options:EastOption[];

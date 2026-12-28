@@ -1,6 +1,8 @@
 import {live} from "../combat";
 import type {Effect} from "../combat";
 import {city} from "./city";
+import {bearStats,storyHaste,storyMoveFactor} from "./monsters";
+import {warStats} from "../warStats";
 import type {Boss,Unit} from "./storyMagic";
 import {arc,burst,channel,direction,distance,effect,finish,hit,hostile,later,lift,pay,ready,
   sequence,slide,stats,stun,targets,valid} from "./storyMagic";
@@ -145,10 +147,17 @@ export function storyBossTick(raw:string,u:Unit,now:number) {
   } else hammer(s,t);
 }
 
-// ngz4 物编生命 200，攻击 1 + 1d10，ANbh。J28969 加 3×华雄力量−200 生命及 30% 力量攻击。
+/** 战熊不占营地出生位。只有由华雄召唤的真实敌对战熊能消费一次击杀记录。 */
+export function takeBearKill(u:Unit) {
+  if(!IsValidEntity(u) || u.IsNull() || u.IsAlive() || u.GetTeamNumber()!==DotaTeam.BADGUYS || u.IsIllusion()) return false;
+  if(u.wtdStoryBoss?.raw!=="ngz4" || u.wtdStoryBoss.u!==u) return false;
+  u.wtdStoryBoss=undefined;
+  return true;
+}
+
 function bears(s:Boss,t:Unit) {
   if(!pay(s,"A0HL",50,20)) return;
-  const str=stats(s).str,hp=300+3*str-200,bonus=Math.floor(str*.3);
+  const a=bearStats(stats(s).str);
   const p=s.u.GetAbsOrigin();
   burst(s,p,200,"quake");
   for(let i=0;i<5;i++) {
@@ -158,11 +167,14 @@ function bears(s:Boss,t:Unit) {
     const b:Unit & {wtdSummon?:boolean}=CreateUnitByName("npc_wtd_bear",place,true,s.u,s.u,DotaTeam.BADGUYS);
     if(!live(b)) continue;
     b.wtdSummon=true;
-    b.SetBaseMaxHealth(hp);
-    b.SetMaxHealth(hp);
-    b.SetHealth(hp);
-    b.SetBaseDamageMin(2+bonus);
-    b.SetBaseDamageMax(11+bonus);
+    b.SetBaseMaxHealth(a.hp);
+    b.SetMaxHealth(a.hp);
+    b.SetHealth(a.hp);
+    b.SetBaseDamageMin(a.min);
+    b.SetBaseDamageMax(a.max);
+    b.SetPhysicalArmorBaseValue(a.armor);
+    b.SetBaseAttackTime(a.interval);
+    b.SetBaseMoveSpeed(a.speed);
     b.wtdStoryBoss={raw:"ngz4",u:b,defense:false,busy:0,ready:{},bears:[],markers:[]};
     b.AddNewModifier(b,undefined,"modifier_wtd_story_boss",{});
     b.AddNewModifier(s.u,undefined,"modifier_kill",{duration:30});
@@ -175,8 +187,8 @@ function bears(s:Boss,t:Unit) {
 function rage(s:Boss) {
   const lu=s.raw==="O005";
   if(!pay(s,lu?"A02F":"A03P",lu?15:10,lu?50:20)) return;
-  const speed=100/(2+stats(s).agi/1000);
-  effect(s,s.u,lu?6:8,{speed,move:lu?0:20/1.7,incoming:lu?-100:30},"storyRage");
+  const speed=100/(storyHaste()+stats(s).agi/warStats.agilityPerDoubleSpeed);
+  effect(s,s.u,lu?6:8,{speed,move:lu?0:20/storyMoveFactor(),incoming:lu?-100:30},"storyRage");
   burst(s,s.u.GetAbsOrigin(),170,"fire");
   if(lu) {
     s.u.SetRenderColor(25,25,25);

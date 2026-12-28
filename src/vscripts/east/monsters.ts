@@ -1,6 +1,36 @@
-// 原图剧情「诛神」难七。J6855–6902 的内部下标为 6，不从英雄背包或客户端取难度。
+import {warStats} from "../warStats";
+
+// J6819–6902、6925–6931。普通到诛神内部下标为 0–6，离线生成的 KV 保持默认难七。
 export const STORY_DIFFICULTY=6;
-export const STORY_XP=1+STORY_DIFFICULTY/5;
+let difficultyIndex=STORY_DIFFICULTY;
+export function setStoryDifficulty(index:number) {
+  if(index>=0 && index<=6 && Math.floor(index)===index) difficultyIndex=index;
+}
+export function storyDifficulty() {return difficultyIndex;}
+export function storyXpRate() {return 1+storyDifficulty()/5;}
+export const STORY_XP=storyXpRate();
+
+// A10G 的一级继承 AIae，二至七级取物编 Oae1 和 Oae2。
+const attackSpeeds=[105,115,125,135,150,170,200];
+// 弓箭手 A006、赵云心魔银枪、黄盖 A05S、魔神 A02U 与华雄自身的 A07J。
+const extraHaste:Record<string,number>={e001:3,H00G:.66,O008:.5,nlrv:.15,N00R:.15};
+function movePercent(difficulty:number) {return 110+10*difficulty;}
+export function storyHaste(difficulty=storyDifficulty()) {return attackSpeeds[difficulty]/100;}
+export function storyMoveFactor(difficulty=storyDifficulty()) {return movePercent(difficulty)/100;}
+
+// J6863–6865 仅诛神给三支敌军设置 150% 生命让分。
+function healthPercent(difficulty:number) {return difficulty===6?150:100;}
+
+// ngz4 物编 200 生命、1 + 1d10 攻击、3 甲，不受 R005 影响。J28969–71 另计华雄力量。
+export const bearLevel=14;
+export function bearStats(strength:number,difficulty=storyDifficulty()) {
+  const bonus=Math.floor(strength*30/100);
+  return {
+    hp:scaled(200,healthPercent(difficulty))+3*strength-200,
+    min:2+bonus,max:11+bonus,armor:3,
+    interval:1.5/storyHaste(difficulty),speed:Math.min(522,scaled(370,movePercent(difficulty)))
+  };
+}
 type UnitData={
   level:number;hp:number;mana:number;mana0:number;regenHP:number;regenMana:number;
   min:number;max:number;damageUp:number;armor:number;armorUp:number;
@@ -140,11 +170,12 @@ function nianBase(level:number) {
   if(round<=8) return 350+150*(round-4);
   return 950*2**(round-8);
 }
-export function monsterStats(raw:string,players:number,bonusLevels=0,afterLeave=false,leaveLevels=bonusLevels) {
+export function monsterStats(raw:string,players:number,bonusLevels=0,afterLeave=false,leaveLevels=bonusLevels,difficulty=storyDifficulty()) {
   const base=units[raw],hero=growth[raw];
   const n=Math.max(1,Math.min(4,players));
-  const factor=afterLeave?315+25*n:75+(25+10*STORY_DIFFICULTY)*n;
-  const level=base.level+bonusLevels,tech=base.r005?STORY_DIFFICULTY:0;
+  // J6898、38775 初生和重生走乘法，J39508–11 离场仅重算存活中立英雄，人数与难度改为相加。
+  const factor=afterLeave?75+25*n+40*difficulty:75+(25+10*difficulty)*n;
+  const level=base.level+bonusLevels,tech=base.r005?difficulty:0;
   const structure=raw==="hTower" || raw==="hSwitch" || raw==="nshr";
   // J6779、28191、28386、29812、30601。先按等级取整原值，再逐项缩放。
   const grow=(stat:Stat)=>scaled(Math.floor(stat[0]+(level-1-(afterLeave?leaveLevels:0))*stat[1]),factor);
@@ -152,7 +183,7 @@ export function monsterStats(raw:string,players:number,bonusLevels=0,afterLeave=
   const str=hero!==undefined?grow(hero.str):nian,int=hero!==undefined?grow(hero.int):nian;
   // 赵云心魔的 A0GK 与龙胆亮银枪在难度缩放之后获得，银枪附带敏捷也计入普攻和破胆。
   const agi=(hero!==undefined?grow(hero.agi):nian)+(raw==="H00G"?200:0);
-  let damage=tech*base.damageUp+(hero!==undefined?(hero.primary==="str"?str:hero.primary==="agi"?agi:int):nian);
+  let damage=tech*base.damageUp+warStats.damage*(hero!==undefined?(hero.primary==="str"?str:hero.primary==="agi"?agi:int):nian);
   let life=0;
   if(raw==="H00G") {life=30000;damage+=350;}
   // J27500–27506 的额外奖值不参与基础科技。J30407–30426 箭塔只加攻击。
@@ -162,11 +193,10 @@ export function monsterStats(raw:string,players:number,bonusLevels=0,afterLeave=
   }
   if(raw==="hTower") damage+=7*(n-1);
   // R005 只升级具有该科技的类型。DTlv 是可破坏物，既不受让分也不受光环。
-  const hp=scaled(scaled(base.hp,100+40*tech)+10*str,raw==="hSwitch" || raw==="n002"?100:150)+life;
-  const mana=scaled(base.mana,100+40*tech)+int;
-  // A10G 七级，另计弓箭手 A006、魔神 A02U 与华雄自身的 A07J。
-  const haste=structure?1:raw==="e001"?5:raw==="H00G"?2.66:raw==="O008"?2.5:raw==="nlrv" || raw==="N00R"?2.15:2;
-  return {level,hp,mana,str,agi,int,regenHP:base.regenHP+.2*str,regenMana:base.regenMana+.02*int,
-    armor:base.armor+tech*base.armorUp+agi/10,min:base.min+damage,max:base.max+damage,
-    speed:structure?0:Math.min(522,scaled(base.speed,170)),interval:base.cooldown/(haste+agi/1000)};
+  const hp=scaled(scaled(base.hp,100+40*tech)+warStats.hp*str,raw==="hSwitch" || raw==="n002"?100:healthPercent(difficulty))+life;
+  const mana=scaled(base.mana,100+40*tech)+warStats.mana*int;
+  const haste=structure?1:storyHaste(difficulty)+(extraHaste[raw] ?? 0);
+  return {level,hp,mana,str,agi,int,regenHP:base.regenHP+warStats.healthRegen*str,regenMana:base.regenMana+warStats.manaRegen*int,
+    armor:base.armor+tech*base.armorUp+agi/warStats.agilityPerArmor,min:base.min+damage,max:base.max+damage,
+    speed:structure?0:Math.min(522,scaled(base.speed,movePercent(difficulty))),interval:base.cooldown/(haste+agi/warStats.agilityPerDoubleSpeed)};
 }

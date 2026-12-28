@@ -1,4 +1,5 @@
 import {eastUnit} from "./cast";
+import {storyDifficulty,storyHaste,storyMoveFactor} from "./monsters";
 import {valid} from "./storyMagic";
 import {storyAttackLanded,storyAttackStart} from "./storyBoss";
 import type {Unit} from "./storyMagic";
@@ -58,12 +59,13 @@ env.modifier_wtd_story_boss={
 env.modifier_wtd_story_aura={
   IsHidden(){return true;},
   IsPurgable(){return false;},
+  OnCreated(this:Mod){if(IsServer()) this.SetStackCount(storyDifficulty());},
   DeclareFunctions(){return [ModifierFunction.MOVESPEED_BONUS_PERCENTAGE,ModifierFunction.ATTACKSPEED_BONUS_CONSTANT];},
   GetModifierMoveSpeedBonus_Percentage(this:Mod){
     const base=this.GetParent().GetBaseMoveSpeed();
-    return base>0?Math.max(0,Math.min(15/1.7,(522/base-1)*100)):0;
+    return base>0?Math.max(0,Math.min(15/storyMoveFactor(this.GetStackCount()),(522/base-1)*100)):0;
   },
-  GetModifierAttackSpeedBonus_Constant(this:Mod){return this.GetCaster()===this.GetParent()?0:7.5;},
+  GetModifierAttackSpeedBonus_Constant(this:Mod){return this.GetCaster()===this.GetParent()?0:15/storyHaste(this.GetStackCount());},
 };
 env.modifier_wtd_story_hex={
   IsDebuff(){return true;},

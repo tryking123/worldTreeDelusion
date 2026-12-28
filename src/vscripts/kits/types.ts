@@ -1,4 +1,4 @@
-/** 服务端战斗接口。点和位移均使用世界坐标，系数以基础 100 点战力为标尺。 */
+/** 服务端战斗接口。点和位移均使用世界坐标，ad 为当前平均攻击，sp 为法力上限。 */
 export type U = CDOTA_BaseNPC;
 export type P = Vector;
 export interface Boost {
@@ -24,6 +24,7 @@ export interface Ctx {
   dist(x: P, y: P): number;
   toward(x: P, y: P, distance: number, degrees?: number): P;
   move(u: U, p: P): void;
+  pierce():void;
   hit(u: U, damage: number, kind?: 'physical' | 'magic' | 'pure'): number;
   aoe(p: P, radius: number, damage: number, kind?: 'physical' | 'magic' | 'pure'): void;
   heal(u: U, amount: number): void;

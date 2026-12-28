@@ -1,5 +1,8 @@
+import {sameBattle} from "./east/arenaRules";
 import {castVisual} from "./skillVisuals";
-import { afterCast, byAbility, fire } from "./book";
+import { afterCast, byAbility, byUnit, fire } from "./book";
+import {heroStats} from "./heroStats";
+import {warStats} from "./warStats";
 import { Actor, Combat, Effect, live, retainedState } from "./combat";
 import type {Boost} from "./kits/types";
 
@@ -12,7 +15,7 @@ function onCast(this:CDOTABaseAbility) {
   if(!skill?.cast || this.GetLevel()<1 || !live(actor) || actor.IsIllusion()) return;
   const targeted=skill.mode==="enemy" || skill.mode==="ally" || skill.mode==="both";
   const t=targeted?this.GetCursorTarget():actor;
-  if(!live(t) || (targeted && skill.mode==="enemy" && t.GetTeamNumber()===actor.GetTeamNumber()) ||
+  if(!live(t) || !sameBattle(actor,t) || (targeted && skill.mode==="enemy" && t.GetTeamNumber()===actor.GetTeamNumber()) ||
     (skill.mode==="ally" && t.GetTeamNumber()!==actor.GetTeamNumber())) {
     this.EndCooldown(); this.RefundManaCost(); return;
   }
@@ -47,9 +50,11 @@ for (const name in byAbility) {
 env.modifier_wtd_recast={
   IsHidden() {return true;},IsPurgable() {return false;},
 };
-for(const name of ["wtd_e007_q","wtd_h01q_w","wtd_n01l_w"]) {
+// 仅给开启了当前窗口的技能免除二次施法消耗。首段仍由引擎检查并扣除 KV 法力。
+for(const name of ["wtd_e007_q","wtd_h01q_w","wtd_n01l_w","wtd_o00f_r","wtd_h007_r","wtd_h006_r","wtd_e006_r"]) {
   env[name].GetManaCost=function(this:CDOTABaseAbility) {
-    return this.GetCaster()?.HasModifier?.("modifier_wtd_recast")?0:(byAbility[this.GetAbilityName()].mana ?? 35);
+    const recast=this.GetCaster()?.FindModifierByName?.("modifier_wtd_recast");
+    return recast?.GetAbility()===this?0:(byAbility[this.GetAbilityName()].mana ?? 35);
   };
 }
 
@@ -74,8 +79,23 @@ env.modifier_wtd_runtime={
   DeclareFunctions() {
     return [ModifierFunction.ON_ATTACK_LANDED, ModifierFunction.ON_TAKEDAMAGE,
       ModifierFunction.ON_ATTACK_START,ModifierFunction.ABSORB_SPELL,ModifierFunction.CAST_RANGE_BONUS_STACKING,
-      ModifierFunction.ON_DEATH,ModifierFunction.TOTAL_CONSTANT_BLOCK];
+      ModifierFunction.ON_DEATH,ModifierFunction.TOTAL_CONSTANT_BLOCK,ModifierFunction.HEALTH_BONUS,
+      ModifierFunction.BASE_HP_REGEN_PER_STR_BONUS_PERCENTAGE,ModifierFunction.BASE_MP_REGEN_PER_INT_BONUS_PERCENTAGE,
+      ModifierFunction.BASE_MRES_PER_INT_BONUS_PERCENTAGE,ModifierFunction.HEALTH_REGEN_CONSTANT,ModifierFunction.MANA_REGEN_CONSTANT];
   },
+  // 创建时的 1 点占位生命不计入英雄上限。
+  GetModifierHealthBonus(){return -1;},
+  // 引擎的每点力量回血、智力回蓝与魔抗仍会使用内置值。去掉这些派生项后按原图总属性重算。
+  GetModifierBaseHpRegenPerStrBonusPercentage(){return -100;},
+  GetModifierBaseManaRegenPerIntBonusPercentage(){return -100;},
+  GetModifierBaseMagicResistPerIntBonusPercentage(){return -100;},
+  GetModifierConstantHealthRegen(this:Mod) {
+    const h=owner(this),s=heroStats[byUnit[h.GetUnitName()]];
+    const active=s && (s.regenType==="always" || (s.regenType==="day" && GameRules.IsDaytime()) ||
+      (s.regenType==="night" && !GameRules.IsDaytime()));
+    return h.GetStrength()*warStats.healthRegen-(s && !active?s.regenHP:0);
+  },
+  GetModifierConstantManaRegen(this:Mod){return owner(this).GetIntellect(false)*warStats.manaRegen;},
   OnAttackStart(this:Mod,e:ModifierAttackEvent) {
     if(IsServer() && e.attacker===owner(this) && live(e.target) && !e.target.IsBuilding() && e.target.GetTeamNumber()!==e.attacker.GetTeamNumber()) fire(owner(this),"attackStart",e.target);
   },

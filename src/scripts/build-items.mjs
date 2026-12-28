@@ -189,8 +189,16 @@ export async function buildItems(load,write,kv) {
     for(const lang of ["schinese","english"]) {
       const english=lang==="english",t=tokens[lang],code="DOTA_Tooltip_ability_"+key;
       const lines=[];
-      if(g?.slot==="符石") lines.push(english?"One passive applies. An equipped rune takes priority over the first backpack rune. Use active skills from the main inventory.":"随身背包首枚符石自动提供被动。主栏点击启用的符石优先，再次使用可施放主动效果或收回。");
-      else if(toggle) lines.push(english?"Equip one per type. Use again to activate or dismiss.":"点击启用，同类只保留一件。再次使用可施放主动效果或收回。");
+      if(g?.slot==="符石") {
+        lines.push(english?"The first runestone in your backpack takes effect automatically. Use a runestone in your main inventory to give it priority. Use it again to cast or dismiss.":
+          "随身背包首枚符石自动生效。主栏点击启用的符石优先，再次使用可施放主动效果或收回。");
+        if(a) {
+          lines.push(english?"Bind Runestone in Hotkeys to cast from your backpack. Cooldowns tick at half speed in the backpack.":
+            "在「改键」绑定「符石技能」即可从随身背包施放。背包内冷却速度减半。");
+          if(a.mode==="point") lines.push(english?"Aim at the ground when pressing the key.":"按键时将鼠标指向落点。");
+          if(a.mode==="enemy") lines.push(english?"Aim at an enemy when pressing the key.":"按键时将鼠标指向敌人。");
+        }
+      } else if(toggle) lines.push(english?"Equip one per type. Use again to activate or dismiss.":"点击启用，同类只保留一件。再次使用可施放主动效果或收回。");
       if(id==="I0EO") lines.push(english?"Summons a guard while equipped. Move to the backpack to dismiss it.":"装备时召唤灵体护卫，移到背包即可收回。攻击为三属性之和的 80%，生命为召唤时最大生命的 40%（至少 300）。");
       if(g?.slot==="宠物") lines.push(english?"Summon a companion. Every 6s it strikes a nearby foe for 10% current HP and 15x its attack (7x against players).":"召唤宠物跟随。每 6 秒对 666 范围内一个敌人造成当前生命 10% 的纯粹伤害，再造成宠物攻击 ×15 的魔法伤害，对玩家为 ×7。");
       if(g) lines.push(stats(g,english));

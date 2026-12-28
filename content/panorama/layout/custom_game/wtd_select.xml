@@ -17,7 +17,15 @@
           <Label class="Brand" text="#addon_game_name" />
           <Label class="Eyebrow" text="THREE KINGDOMS RPG" />
         </Panel>
-        <Label class="Chapter" text="东卷选将  ·  剧情难七「诛神」" />
+        <Label id="SelectionChapter" class="Chapter" text="选择英雄" />
+        <Panel id="SelectionDifficulty" visible="false">
+          <Button id="DifficultyLower" enabled="false"><Label text="−" /></Button>
+          <Panel class="DifficultySummary">
+            <Label id="DifficultyName" />
+            <Label id="DifficultyHint" />
+          </Panel>
+          <Button id="DifficultyRaise" enabled="false"><Label text="+" /></Button>
+        </Panel>
         <Panel class="Spacer" />
         <Label id="SelectionStatus" class="Help" text="全部免费    ·    可与队友同选" />
         <Button id="SelectionPause" enabled="false">

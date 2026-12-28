@@ -2,7 +2,7 @@ import {monsterStats,units} from "./monsters";
 
 export type Enemy=CDOTA_BaseNPC & {wtdMonsterStats?:ReturnType<typeof monsterStats>};
 
-/** 固定营地与行军队伍使用同一份难七属性，升级或人数变化时按比例保留当前生命。 */
+/** 固定营地、练功房和攻城队伍共用本局属性，升级或人数变化时按比例保留当前生命。 */
 export function applyMonster(u:Enemy,raw:string,stats:ReturnType<typeof monsterStats>,first=true) {
   const ratio=first?1:u.GetHealth()/Math.max(1,u.GetMaxHealth());
   const mana=first?units[raw].mana0:u.GetMana();

@@ -21,7 +21,10 @@ function add(total:Stats,entry:GearBonus) {
   for(const prop in entry) {
     const k=prop as keyof Omit<GearBonus,"procs">;
     const n=entry[k];
-    if(typeof n==="number") total[k]=(total[k] ?? 0)+n;
+    if(typeof n!=="number") continue;
+    const before=total[k] ?? 0;
+    // 原图独立来源按倍率相乘，两项 30% 合计增加 69%。
+    total[k]=before+n+(k==="xpPct"?before*n/100:0);
   }
 }
 function same(s:Stats,t:Stats) {
@@ -45,7 +48,7 @@ function advance(h:Actor,item:Instance,id:string,slot:number) {
 }
 
 // 维持一枚符石生效。手动启用的优先，否则取随身背包第一枚，取出后不保留临时选择。
-function carriedRune(h:Actor) {
+export function carriedRune(h:Actor) {
   const b=inventory(h);
   if(b.rune && (b.rune.IsNull() || locate(h,b.rune,9)<0)) b.rune=undefined;
   if(b.rune) return b.rune;
@@ -348,7 +351,6 @@ function attack(h:Actor,e:ModifierAttackEvent) {
     if(s.bash && chance(s.bash)) {c.buff(t,s.bashTime ?? 0.1,{stun:true},"bash");c.hit(t,s.bashDamage ?? 0,"physical");}
     if(s.slow) c.buff(t,3,{move:-s.slow,speed:-s.slow},"chill");
     if(s.execute && chance(s.execute) && t.IsCreep() && !t.IsAncient() && !t.IsBoss()) t.Kill(a.item,h);
-    if(s.ignoreArmor && chance(s.ignoreArmor)) c.hit(t,Math.max(0,c.ad-e.damage),"pure");
     if(s.cleave || s.arrows) {
       let left=(s.arrows ?? 1)-1;
       for(const secondary of c.enemies(t.GetAbsOrigin(),s.arrows?600:320)) if(secondary!==t) {
@@ -487,24 +489,11 @@ function damage(h:Actor,e:ModifierInstanceEvent) {
 export function installBonuses() {
   installColdStar();
   const mode=GameRules.GetGameModeEntity();
-  mode.SetModifyExperienceFilter(function(e) {
-    if(e.experience>0 && e.player_id_const>=0 && e.reason_const>=ModifyXpReason.HERO_KILL && e.reason_const<=ModifyXpReason.ROSHAN_KILL) {
-      const h=PlayerResource.GetSelectedHeroEntity(e.player_id_const);
-      if(h) {
-        const b=inventory(h);
-        let factor=1+(b.bonuses.xpPct ?? 0)/100;
-        for(const p of b.xpPotions) if(p.end>GameRules.GetGameTime()) factor*=p.multiplier;
-        e.experience=Math.floor(e.experience*factor);
-      }
-    }
-    return true;
-  },mode);
   mode.SetModifyGoldFilter(function(e) {
-    if(e.gold>0 && e.player_id_const>=0 && e.reason_const>=ModifyGoldReason.HERO_KILL && e.reason_const<=ModifyGoldReason.ROSHAN_KILL) {
-      const h=PlayerResource.GetSelectedHeroEntity(e.player_id_const);
-      if(h) e.gold=Math.floor(e.gold*(1+(inventory(h).bonuses.goldPct ?? 0)/100));
-    }
-    return true;
+    // 击杀和分摊由东卷统一发放。装备固定收益、任务、补给、交易及扣款照常结算。
+    const reason=e.reason_const;
+    const nativeKill=reason>=ModifyGoldReason.HERO_KILL && reason<=ModifyGoldReason.ROSHAN_KILL;
+    return e.gold<=0 || (!nativeKill && reason!==ModifyGoldReason.SHARED_GOLD);
   },mode);
 }
 
@@ -539,7 +528,8 @@ export const inventoryModifier={
       ModifierFunction.EXTRA_MANA_PERCENTAGE,ModifierFunction.EVASION_CONSTANT,ModifierFunction.MAGICAL_RESISTANCE_BONUS,
       ModifierFunction.SPELL_AMPLIFY_PERCENTAGE,ModifierFunction.ATTACK_RANGE_BONUS,ModifierFunction.BASEDAMAGEOUTGOING_PERCENTAGE,
       ModifierFunction.TOTALDAMAGEOUTGOING_PERCENTAGE,ModifierFunction.INCOMING_DAMAGE_PERCENTAGE,ModifierFunction.HEAL_AMPLIFY_PERCENTAGE_SOURCE,
-      ModifierFunction.PREATTACK_CRITICALSTRIKE,ModifierFunction.PHYSICAL_CONSTANT_BLOCK,ModifierFunction.TOTAL_CONSTANT_BLOCK,ModifierFunction.ON_ATTACK_LANDED,
+      ModifierFunction.PREATTACK_CRITICALSTRIKE,ModifierFunction.PHYSICAL_CONSTANT_BLOCK,ModifierFunction.TOTAL_CONSTANT_BLOCK,
+      ModifierFunction.ON_ATTACK_START,ModifierFunction.ON_ATTACK_LANDED,
       ModifierFunction.ON_DEATH,ModifierFunction.ON_TAKEDAMAGE,ModifierFunction.ON_ABILITY_EXECUTED,
       ModifierFunction.MIN_HEALTH,ModifierFunction.ABSORB_SPELL,ModifierFunction.BONUS_NIGHT_VISION,ModifierFunction.INVISIBILITY_LEVEL];
   },
@@ -624,6 +614,16 @@ export const inventoryModifier={
     }
     return 0;
   },
+  OnAttackStart(this:Mod,e:ModifierAttackEvent){
+    if(!IsServer() || e.attacker!==hero(this) || !live(e.target) || e.target.IsBuilding() || e.target.GetTeamNumber()===e.attacker.GetTeamNumber()) return;
+    const h=hero(this);
+    // J51808、53134 七彩光神戒和行云流水分别判定，同一目标只挂一次无视防御。
+    for(const a of inventory(h).active) {
+      if(!a.bonus.ignoreArmor || !stillWorn(h,a) || !chance(a.bonus.ignoreArmor)) continue;
+      new Combat(h,a.item,e.target).pierce();
+      break;
+    }
+  },
   OnAttackLanded(this:Mod,e:ModifierAttackEvent){if(IsServer() && e.attacker===hero(this)) attack(hero(this),e);},
   OnTakeDamage(this:Mod,e:ModifierInstanceEvent){
     if(!IsServer()) return;
@@ -634,6 +634,7 @@ export const inventoryModifier={
   OnDeath(this:Mod,e:ModifierInstanceEvent){
     if(!IsServer()) return;
     const h=hero(this);
+    if(inventory(h).counters.sparring===1) return;
     countContractKill(h,e.unit,e.attacker);
     if(e.attacker===h && e.unit!==h && e.unit.GetTeamNumber()!==h.GetTeamNumber()) legacyDeath(h,e.unit,e.inflictor);
     if(e.unit===h) death(h,this);

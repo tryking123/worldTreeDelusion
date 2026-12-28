@@ -10,8 +10,8 @@ import {warIcon} from "./war-art.mjs";
 function moduleURL(file) {
   const source=readFileSync("src/vscripts/"+file+".ts","utf8");
   const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
-  // legacy 的运行时代码使用玩家归属工具。转换为同样的数据模块，不在构建时调用游戏 API。
-  const code=file==="items/legacy"?outputText.replace(/from ["']\.\.\/playerHero["']/g,()=>`from "${moduleURL("playerHero")}"`):outputText;
+  // 数据模块共用的依赖也转为内联模块，构建时不调用游戏 API。
+  const code=outputText.replace(/from ["']\.\.\/(playerHero|warStats)["']/g,(_,name)=>`from "${moduleURL(name)}"`);
   return "data:text/javascript;base64,"+Buffer.from(code).toString("base64");
 }
 async function load(file) {
@@ -28,6 +28,21 @@ function kv(name,obj,pad="") {
   return pad+q(name)+"\n"+pad+"{\n"+rows.join("\n")+"\n"+pad+"}";
 }
 const {roster,asura}=await load("roster");
+const {heroStats}=await load("heroStats");
+const {heroLevelCap,heroXP,killExperience,chapterXpLimit,towerXpLimit}=await load("experience");
+// 用原图触发器校验累计经验和浮点精度，尤其是 75、111、150 级。
+assert.equal(heroLevelCap,150);
+assert.equal(Object.keys(heroXP).length,heroLevelCap);
+assert.deepEqual([1,2,3,20,40,75,101,111,150].map(l=>heroXP[l]),[0,10,40,2362,10762,49517,112289,148523,396359]);
+assert.deepEqual([1,2,3,4,5,6].map(chapterXpLimit),[2362,10762,26975,49517,148523,396359]);
+assert.equal(towerXpLimit,heroXP[101]);
+const xpRows=["等级,升到本级所需经验,累计经验,距下一级所需经验"];
+for(let i=1;i<=heroLevelCap;i++) {
+  const required=heroXP[i]-(heroXP[i-1] ?? 0);
+  assert(Number.isInteger(required) && (i===1 || required>0),"升级经验异常 "+i);
+  xpRows.push([i,required,heroXP[i],i===heroLevelCap?0:heroXP[i+1]-heroXP[i]].join(","));
+}
+write("docs/design/hero-experience.csv","\uFEFF"+xpRows.join("\n"));
 const {startingItems}=await load("items/starting");
 const itemNames=new Map((await load("items/names")).names);
 const {lessons,gates,bookSources}=await load("items/actions");
@@ -51,6 +66,7 @@ for(const part of ["a","b","c","asura"]) {
   }
 }
 assert.equal(roster.length,82);
+assert.equal(Object.keys(heroStats).length,roster.length+1,"英雄属性数量与名册不一致");
 assert.equal(new Set([...roster,asura].map(h=>h[0])).size,roster.length+1);
 assert.equal(new Set([...roster,asura].map(h=>h[2])).size,roster.length+1);
 assert.equal(Object.keys(kits).length,83,"技能组不完整");
@@ -62,6 +78,12 @@ const heroes={},list={},abilities={},preview=[],previews={};
 let passive=0;
 for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roster,asura]) {
   const hero="npc_dota_hero_"+base, custom="npc_dota_hero_wtd_"+id.toLowerCase();
+  const stats=heroStats[id];
+  assert(stats,id+" 缺少英雄属性");
+  assert.equal(stats.primary,stat,id+" 主属性与名册不一致");
+  assert([stats.str,stats.agi,stats.int,stats.strGain,stats.agiGain,stats.intGain,stats.hp,stats.mana,
+    stats.regenHP,stats.regenMana,stats.armor,stats.min,stats.max,stats.interval].every(Number.isFinite)
+    && stats.min>0 && stats.max>=stats.min && stats.interval>0,id+" 英雄属性无效");
   const skills=kits[id];
   assert.equal(skills?.length,4,id);
   const skin=importedModel(id);
@@ -69,11 +91,13 @@ for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roste
   if(skin) previews[scene]={BaseClass:"npc_dota_creature",...skin,StatusHealth:100,MovementCapabilities:"DOTA_UNIT_CAP_MOVE_NONE",AttackCapabilities:"DOTA_UNIT_CAP_NO_ATTACK"};
   const tint=skin?"#ffffff":id==="E009"?"#ff9aff":id==="N015"?"#9b96a4":"#ffffff";
   const info={override_hero:hero,AbilityLayout:4,AttributePrimary:"DOTA_ATTRIBUTE_"+primary[stat],
-    AttributeBaseStrength:20,AttributeBaseIntelligence:20,AttributeBaseAgility:20,
-    AttributeStrengthGain:stat==="力"?3:1.6,AttributeIntelligenceGain:stat==="智"?3:1.6,AttributeAgilityGain:stat==="敏"?3:1.6,
-    AttackDamageMin:80,AttackDamageMax:80,AttackRate:1.2,BaseAttackSpeed:100,
+    AttributeBaseStrength:stats.str,AttributeBaseIntelligence:stats.int,AttributeBaseAgility:stats.agi,
+    AttributeStrengthGain:stats.strGain,AttributeIntelligenceGain:stats.intGain,AttributeAgilityGain:stats.agiGain,
+    AttackDamageMin:stats.min,AttackDamageMax:stats.max,AttackRate:stats.interval,BaseAttackSpeed:100,
     AttackRange:range,AttackAnimationPoint:range>200?0.25:0.32,MovementSpeed:305,
-    ArmorPhysical:1,StatusHealth:600,StatusMana:260,StatusManaRegen:9,StatusHealthRegen:3,
+    // 引擎创建单位时先检查基础生命，英雄初始化后由 modifier_wtd_runtime 扣回占位的 1 点。
+    ArmorPhysical:stats.armor,MagicalResistance:0,StatusHealth:stats.hp+1,StatusMana:stats.mana,
+    StatusManaRegen:stats.regenMana,StatusHealthRegen:stats.regenHP,
     AttackCapabilities:range>200?"DOTA_UNIT_CAP_RANGED_ATTACK":"DOTA_UNIT_CAP_MELEE_ATTACK",
     ...(range>200?{ProjectileSpeed:1500}:{}),
     ...heroVisuals(id,base,range),
@@ -92,6 +116,7 @@ for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roste
     if(always) passive++;
     assert(always? s.stats || s.growth || s.damage || s.afterCast || s.attackStart || s.absorb || s.summonHit || s.nearbyAttack || s.tick || s.kill || s.hit || s.hurt || s.block || s.death : s.cast,key+" 缺少执行函数");
     const cd=s.cd ?? (always?0:8), mana=s.mana ?? (always?0:35);
+    assert(Number.isInteger(mana) && mana>=0 && (!always || mana===0),key+" 法力消耗无效");
     const flags=[modes[s.mode],"NOT_LEARNABLE"];
     if(s.mode==="auto") flags.push("AUTOCAST");
     if(s.mode==="point" && s.radius) flags.push("AOE");
@@ -163,8 +188,30 @@ Object.assign(summons.npc_wtd_bear,{
   AttackAcquisitionRange:500,MovementSpeed:522,VisionDaytimeRange:1400,VisionNighttimeRange:800,
 });
 const {cast,foes,eastUnit}=await load("east/cast");
-const {units:enemyUnits,monsterStats}=await load("east/monsters");
-const {siegeWaves}=await load("east/siegeData");
+const {units:enemyUnits,monsterStats,STORY_XP}=await load("east/monsters");
+const {bountyShare,rollBounty}=await load("east/bounty");
+const baseGold=rollBounty(100,1);
+assert.deepEqual([1,2,3,4].map(n=>bountyShare(baseGold,n)),[100,62,50,43]);
+assert.equal(bountyShare(rollBounty(10,1.25),2,20),9);
+assert.equal(rollBounty(1,1.25),0);
+assert.deepEqual([1,2,3,4].map(n=>killExperience(10,10,n,STORY_XP)),[44,27,22,19]);
+assert.equal(killExperience(10,10,1,STORY_XP*2),88);
+assert.equal(killExperience(1,10,1,STORY_XP),0);
+assert.equal(killExperience(30,30,1,STORY_XP),132);
+// J6150–6320 各段按一基编号共用，检查改名或插入物品时是否丢失了池位。
+const {prizes}=await load("items/workshop");
+assert.equal(prizes.length,171);
+assert.equal(new Set(prizes).size,171);
+for(const id of prizes) assert(itemNames.has(id),"掉落池物品未登记 "+id);
+const {siegeWaves,siegePrizes}=await load("east/siegeData");
+const commanders=siegeWaves.filter(w=>w.boss).map(w=>w.raw);
+assert.deepEqual(Object.keys(siegePrizes),commanders);
+assert.deepEqual(commanders.map(id=>siegePrizes[id].factor),[2,4,8,16,32,64]);
+assert.deepEqual(commanders.map(id=>{
+  const {low,high}=siegePrizes[id];
+  return [prizes[low-1],prizes[high-1],high-low+1];
+}),[["I03G","I037",16],["I03G","I037",16],["I03N","I040",19],["I03N","I040",19],
+    ["I04U","I04N",28],["I04U","I04N",28]]);
 assert.equal(siegeWaves.length,42);
 for(const [i,row] of siegeWaves.entries()) {
   assert(foes[row.raw] && foes[row.raw].boss===row.boss && (!row.extra || foes[row.extra]?.boss),"守城单位未登记 "+row.raw);
@@ -172,11 +219,13 @@ for(const [i,row] of siegeWaves.entries()) {
 }
 assert.equal(siegeWaves.at(-1).raw,"E003");
 assert.deepEqual(Object.keys(enemyUnits).sort(),Object.keys(foes).sort(),"东卷战斗配置与单位名册不一致");
-for(const id of Object.keys(enemyUnits)) for(let n=1;n<=4;n++) {
-  const stats=monsterStats(id,n);
+for(const id of Object.keys(enemyUnits)) for(let d=0;d<=6;d++) for(let n=1;n<=4;n++) {
+  const stats=monsterStats(id,n,0,false,0,d);
   assert(Object.values(stats).every(Number.isFinite) && stats.hp>0 && stats.max>=stats.min &&
-    (enemyUnits[id].range===0 || stats.interval>0 && stats.min>0),"东卷敌人属性异常 "+id+" / "+n);
+    (enemyUnits[id].range===0 || stats.interval>0 && stats.min>0),"东卷敌人属性异常 "+id+" / 难"+(d+1)+" / "+n+" 人");
 }
+assert.deepEqual([1,2,3,4].map(n=>monsterStats("H00D",n,0,false,0,6).hp),[976,1501,2026,2551]);
+assert.deepEqual([0,1,2,3,4,5,6].map(d=>monsterStats("nban",1,0,false,0,d).hp),[10,14,18,22,26,30,51]);
 const {catalogue,prices}=await load("east/shopCatalogue");
 for(const [shop,goods] of Object.entries(catalogue)) {
   assert(cast.some(c=>c.raw===shop),"未放置东卷商人 "+shop);

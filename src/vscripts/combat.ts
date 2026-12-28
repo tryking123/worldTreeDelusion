@@ -1,4 +1,6 @@
+import {sameBattle} from "./east/arenaRules";
 import {playerOf} from "./playerHero";
+import {pierceArmor} from "./armor";
 import {contactVisual,pulseVisual,statusVisual} from "./skillVisuals";
 import type { Boost, Ctx, P, U } from "./kits/types";
 
@@ -28,6 +30,7 @@ export type Actor = Hero & {
   wtdRoll?:number;
   wtdSpawn?:Vector;
   wtdLife?: number;
+  wtdSoulLinkXpUntil?: number;
   wtdState?: Record<string,number>;
   wtdTrace?: Record<string,string>;
 };
@@ -47,6 +50,11 @@ export type Effect = CDOTA_Modifier_Lua & {
 
 export function live(u: U | undefined): u is U {
   return u !== undefined && IsValidEntity(u) && !u.IsNull() && u.IsAlive();
+}
+
+/** 灵魂锁链仅加成打怪经验。重复链接共用到期时间，倍率只取一次。 */
+export function soulLinkXpMultiplier(hero: Hero): number {
+  return live(hero) && ((hero as Actor).wtdSoulLinkXpUntil ?? 0) > GameRules.GetGameTime() ? 1.35 : 1;
 }
 
 function attach(u: U, caster: U, ability: CDOTABaseAbility, seconds: number, key: string) {
@@ -109,7 +117,8 @@ export class Combat implements Ctx {
     this.p = point ?? t.GetAbsOrigin();
     this.s = h.wtdState ?? (h.wtdState = {});
     this.ad = Math.max(1, h.GetAverageTrueAttackDamage(undefined));
-    this.sp = Math.max(1,80 + h.GetIntellect(false));
+    // 原图 SP 取法力上限，施法本身扣蓝不降低本次效果。
+    this.sp = h.GetMaxMana();
   }
   pos(u: U) { return IsValidEntity(u) ? u.GetAbsOrigin() : this.p; }
   alive(u: U) { return live(u); }
@@ -135,7 +144,7 @@ export class Combat implements Ctx {
   }
   enemies(center:P, radius:number) {
     return FindUnitsInRadius(this.h.GetTeamNumber(),center,undefined,radius,UnitTargetTeam.ENEMY,
-      UnitTargetType.HEROES_AND_CREEPS,UnitTargetFlags.NONE,FindOrder.CLOSEST,false);
+      UnitTargetType.HEROES_AND_CREEPS,UnitTargetFlags.NONE,FindOrder.CLOSEST,false).filter(u=>sameBattle(this.h,u));
   }
   allies(center:P, radius:number) {
     return FindUnitsInRadius(this.h.GetTeamNumber(),center,undefined,radius,UnitTargetTeam.FRIENDLY,
@@ -143,11 +152,15 @@ export class Combat implements Ctx {
   }
   line(start:P,end:P,width:number) {
     return FindUnitsInLine(this.h.GetTeamNumber(),start,end,undefined,width,UnitTargetTeam.ENEMY,
-      UnitTargetType.HEROES_AND_CREEPS,UnitTargetFlags.NONE);
+      UnitTargetType.HEROES_AND_CREEPS,UnitTargetFlags.NONE).filter(u=>sameBattle(this.h,u));
+  }
+  pierce() {
+    if(live(this.t) && !this.t.IsBuilding() && this.h.GetTeamNumber()!==this.t.GetTeamNumber())
+      pierceArmor(this.h,this.t,this.a);
   }
   hit(u:U, damage:number, kind:Kind="magic",attacker:U=this.h) {
     if (damage<=0 || !live(u) || !IsValidEntity(attacker) || u.IsInvulnerable() ||
-        attacker.GetTeamNumber()===u.GetTeamNumber() || (kind==="magic" && u.IsMagicImmune())) return 0;
+        !sameBattle(attacker,u) || attacker.GetTeamNumber()===u.GetTeamNumber() || (kind==="magic" && u.IsMagicImmune())) return 0;
     const dealt=ApplyDamage({attacker,victim:u,ability:this.a,damage,
       damage_type:kind==="physical" ? DamageTypes.PHYSICAL : kind==="pure" ? DamageTypes.PURE : DamageTypes.MAGICAL});
     if(dealt>0) contactVisual(this,u,"hit");

@@ -303,6 +303,7 @@
     if (state && Number(next.token) < Number(state.token)) return;
     const changed = !state || state.npc !== next.npc;
     state = next;
+    $("#EastUI").visible = available();
     if (changed || (pending && (pending.token !== next.token || (pending.opening && next.message)))) pending = undefined;
     if (changed) {
       closing = undefined;

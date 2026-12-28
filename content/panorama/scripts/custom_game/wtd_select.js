@@ -151,6 +151,18 @@
     page = hero ? Math.floor(WTD_CATALOG.indexOf(hero)/size) : 0;
     refresh(hero);
   }
+  function updateDifficulty() {
+    const state = table("difficulty"), mine = Game.GetLocalPlayerID();
+    $("#SelectionDifficulty").visible = !!state;
+    $("#SelectionChapter").text = state ? "东卷选将" : "选择英雄";
+    if (!state) return;
+    const level = Number(state.enabled), host = mine >= 0 && mine === Number(state.host);
+    const editable = host && !!table("clock") && !expired;
+    $("#DifficultyName").text = "难" + "一二三四五六七"[level] + " · " + state.id;
+    $("#DifficultyHint").text = expired ? "难度已锁定" : host ? "由你调整" : "由房主调整";
+    $("#DifficultyLower").enabled = editable && level > 0;
+    $("#DifficultyRaise").enabled = editable && level < 6;
+  }
   function updatePause() {
     if (!root.IsValid()) return;
     const state = table("pause"), clock = table("clock");
@@ -184,6 +196,7 @@
         controls();
       }
     }
+    updateDifficulty();
     if (local && heroes[local.id] && !locked) {
       locked = true;
       pending = false;
@@ -252,6 +265,14 @@
   $("#ResetSearch").SetPanelEvent("onactivate",() => { if (!blocked()) reset(); });
   $("#Prev").SetPanelEvent("onactivate",() => { if (!blocked()) { page--; refresh(); } });
   $("#Next").SetPanelEvent("onactivate",() => { if (!blocked()) { page++; refresh(); } });
+  function difficultyButton(id,step) {
+    const button = $(id);
+    button.SetPanelEvent("onactivate",() => {
+      if (button.enabled) GameEvents.SendCustomGameEventToServer("wtd_difficulty",{step});
+    });
+  }
+  difficultyButton("#DifficultyLower",-1);
+  difficultyButton("#DifficultyRaise",1);
   $("#SelectionPause").SetPanelEvent("onactivate",() => {
     const state = table("pause");
     if (!state || pauseRequest || !$("#SelectionPause").enabled || (Number(state.enabled) === 1) !== paused) return;
@@ -265,6 +286,7 @@
   });
   CustomNetTables.SubscribeNetTableListener("wtd_selection", (_,key) => {
     if (key === "pause") updatePause();
+    if (key === "difficulty" && root.IsValid()) updateDifficulty();
   });
   $("#Confirm").SetPanelEvent("onactivate",() => {
     if (blocked() || !rows.length) return;

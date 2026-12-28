@@ -1,11 +1,13 @@
 import {arrange} from "../command_panel";
-import {Actor,Effect,live} from "../combat";
+import {Actor,Combat,Effect,live} from "../combat";
 import {balance} from "../playerHero";
 import {clearScenarios} from "./story";
-import {destinations} from "./actions";
+import {actions,destinations} from "./actions";
+import {runeGrowth} from "./growth";
 import {labEnabled} from "./lab";
 import {names} from "./names";
 import {exchange,idOf,Instance,inventory,key} from "./state";
+import {quickRune} from "./use";
 
 export function itemTrialEnabled() {
   return labEnabled() && !!GlobalSys.CommandLineCheck("-wtd_item_trial");
@@ -19,6 +21,10 @@ export function beginItemTrial() {
   function check(label:string,ok:boolean) {
     if(!ok) errors++;
     print("[WTD-ITEM-TEST]",label,ok?"OK":"FAIL");
+  }
+  // 经验书升级后基础力量含小数。引擎按单精度返回面板值，装备本身的加成仍精确核对。
+  function matches(actual:number|undefined,expected:number) {
+    return actual!==undefined && Math.abs(actual-expected)<.001;
   }
   mode.SetContextThink("wtd_item_trial",()=>{
     const h=PlayerResource.GetSelectedHeroEntity(0 as PlayerID) as Actor|undefined;
@@ -45,10 +51,36 @@ export function beginItemTrial() {
     }
     if(step===0) {
       for(let i=0;i<9;i++) if(item(i)) {print("[WTD-ITEM-TEST] occupied");return undefined;}
+      // 枪客一级裸装。先验证实际属性，再为后续治疗、回蓝和符石施法准备测试容量。
+      check("initial stats",h.GetStrength()===1 && h.GetAgility()===1 && h.GetIntellect(false)===1 &&
+        h.GetMaxHealth()===10 && h.GetMaxMana()===1 && matches(h.GetPhysicalArmorValue(false),.1) &&
+        h.GetBaseDamageMin()===6 && h.GetBaseDamageMax()===8 && matches(h.GetAttackSpeed(false),1.001));
+      h.ModifyStrength(60);h.ModifyIntellect(500);h.CalculateStatBonus(true);
+      check("derived stats",h.GetMaxHealth()===610 && h.GetMaxMana()===501 && matches(h.GetHealthRegen(),12.45) &&
+        matches(h.GetManaRegen(),10.03) && matches(h.GetBaseMagicalResistanceValue(),0));
+      h.SetHealth(h.GetMaxHealth());h.SetMana(h.GetMaxMana());
+      const pos=h.GetAbsOrigin();
+      primary=CreateUnitByName("npc_wtd_golem",Vector(pos.x+400,pos.y,pos.z),true,undefined,undefined,DotaTeam.BADGUYS);
+      primary.SetIdleAcquire(false);primary.SetAcquisitionRange(0);primary.SetBaseMoveSpeed(0);
+      primary.SetBaseMaxHealth(50000);primary.SetMaxHealth(50000);primary.SetHealth(50000);
       base=h.GetStrength();
       check("give",give("I004","I004"));
     } else if(step===1) {
-      check("duplicate",h.GetStrength()===base+1 && id(1)==="I004");
+      check("duplicate",h.GetStrength()===base+1 && h.GetMaxHealth()===620 && id(1)==="I004");
+      // 与引擎真实结算比对，用固定期望值防止面板和实际伤害一起算错。
+      const target=primary!;
+      const hit=(kind=DamageTypes.PHYSICAL,flags=DamageFlag.NONE)=>
+        ApplyDamage({attacker:h,victim:target,damage:1000,damage_type:kind,damage_flags:flags});
+      target.SetPhysicalArmorBaseValue(-20);
+      check("negative armor",matches(hit(),1182.093));
+      target.SetPhysicalArmorBaseValue(100);
+      check("positive armor",matches(hit(),500) && matches(hit(DamageTypes.PHYSICAL,DamageFlag.IGNORES_PHYSICAL_ARMOR),1000));
+      check("nonphysical",matches(hit(DamageTypes.MAGICAL),1000) && matches(hit(DamageTypes.PURE),1000));
+      const c=new Combat(h,h.GetAbilityByIndex(0)!,target);
+      c.pierce();c.pierce();
+      check("pierce once",matches(target.GetPhysicalArmorValue(false),-99899) && matches(hit(),2000) && matches(hit(),500));
+      UTIL_Remove(target);
+      primary=undefined;
       exchange(h,[0],[]);
     } else if(step===2) {
       check("remove one",h.GetStrength()===base+1);
@@ -198,12 +230,12 @@ export function beginItemTrial() {
       clear();give("I0F5","I0F6");h.SetMana(h.GetMaxMana());
     } else if(step===51) use(0);
     else if(step===52) {
-      check("moon snapshot",inventory(h).timed.moon?.bonus.str===h.GetBaseStrength()+150);
+      check("moon snapshot",matches(inventory(h).timed.moon?.bonus.str,h.GetBaseStrength()+150));
       h.SwapItems(0,1);
     } else if(step===53) use(0);
     else if(step===54) {
       check("moon lock",id(0)==="I0F6" && item(0)?.IsCooldownReady()===true &&
-        inventory(h).timed.moon?.bonus.str===h.GetBaseStrength()+150 && h.GetStrength()===2*h.GetBaseStrength()+450);
+        matches(inventory(h).timed.moon?.bonus.str,h.GetBaseStrength()+150) && matches(h.GetStrength(),2*h.GetBaseStrength()+450));
       delete inventory(h).timed.moon;
       clear();give("I0EN");
     } else if(step===55 || step===56 || step===57) {
@@ -212,13 +244,16 @@ export function beginItemTrial() {
         const o=h.GetAbsOrigin();
         h.CastAbilityOnPosition(Vector(o.x+300,o.y,o.z),stone,0 as PlayerID);
       } else {
-        check(step===56?"rune I":"rune II",inventory(h).rune===stone && h.GetStrength()===h.GetBaseStrength()+(step===56?33:88));
+        const bonus=step===56?33:88;
+        check(step===56?"rune I":"rune II",inventory(h).rune===stone && inventory(h).bonuses.str===bonus &&
+          matches(h.GetStrength(),h.GetBaseStrength()+bonus));
         stone.kills=step===56?499:2499;
         const enemy=CreateUnitByName("npc_wtd_golem",h.GetAbsOrigin(),true,undefined,undefined,DotaTeam.BADGUYS);
         enemy.Kill(stone,h);
       }
     } else if(step===58) {
-      check("rune III",h.GetStrength()===h.GetBaseStrength()+150 && inventory(h).bonuses.mana===1000 && !inventory(h).bonuses.xpPct);
+      check("rune III",inventory(h).bonuses.str===150 && matches(h.GetStrength(),h.GetBaseStrength()+150) &&
+        inventory(h).bonuses.mana===1000 && !inventory(h).bonuses.xpPct);
       clear();give("I0D2","I0D2");
     } else if(step===59) use(0);
     else if(step===60) {
@@ -229,9 +264,36 @@ export function beginItemTrial() {
     } else if(step===61) {
       check("contract kill",inventory(h).counters.doneI0D2===1);
       use(1);
-    } else {
+    } else if(step===62) {
       check("contract no duplicate",id(1)==="I0D2" && inventory(h).counters.doneI0D2===1);
       clearScenarios(h);
+      clear();
+      check("backpack runes",exchange(h,[],["I0DN","I0FY"],0 as PlayerID,0,true));
+    } else if(step===63) {
+      const armor=item(6),blink=item(7),o=h.GetAbsOrigin();
+      h.SetMana(h.GetMaxMana());
+      const mana=h.GetMana();
+      if(blink) quickRune(h,7,blink.entindex(),-1,o.x+300,o.y);
+      check("inactive rune",!!blink && blink.IsCooldownReady() && h.GetMana()===mana);
+      if(armor) {
+        quickRune(h,6,armor.entindex(),-1);
+        quickRune(h,6,armor.entindex(),-1);
+      }
+      check("backpack cast once",!!armor && item(6)===armor && !inventory(h).rune && !!effect("holyArmor")?.values?.invulnerable &&
+        !armor.IsCooldownReady() && h.GetMana()===mana-actions.I0DN.mana!);
+      h.SwapItems(6,7);
+    } else {
+      // 同帧能读到修饰器和法力变化，等引擎刷新单位状态后再验证无敌。
+      check("backpack invulnerability",h.IsInvulnerable());
+      const blink=item(6) as Instance|undefined,o=h.GetAbsOrigin(),mana=h.GetMana();
+      if(blink) quickRune(h,6,blink.entindex(),-1,o.x+20,o.y);
+      check("short blink refund",!!blink && inventory(h).active.some(a=>a.item===blink) &&
+        blink.IsCooldownReady() && h.GetMana()===mana);
+      if(blink) {
+        blink.kills=runeGrowth.I0FY[1];
+        quickRune(h,6,blink.entindex(),-1,o.x+300,o.y);
+      }
+      check("stage III no blink",!!blink && blink.IsCooldownReady() && h.GetMana()===mana && !inventory(h).rune);
       clear();
       if(GetMapName()==="wtd_east") for(const code in destinations) {
         const [x,y]=destinations[code];

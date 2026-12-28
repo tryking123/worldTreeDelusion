@@ -10,6 +10,11 @@ type Progress="待完成"|"已完成"|"错过";
 let beauty:Progress="待完成",chain:Progress="待完成",temple:Progress="待完成";
 let snake:Progress="待完成";
 let twins=false;
+
+/** 队伍成就仅保存进度，临时战斗效果由地图自行处理。 */
+export function stratagemSnapshot() {
+  return {retreat,beauty,chain,temple,snake,twins};
+}
 export const feint="modifier_wtd_lu_feint";
 const haste="modifier_wtd_retreat",armor="modifier_wtd_beauty";
 const attack="modifier_wtd_chain";

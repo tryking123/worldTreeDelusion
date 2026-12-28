@@ -48,6 +48,8 @@
     });
   }
 
+  config.wtdItemError = message => { if (root.IsValid()) feedback(message, true, true); };
+
   function armClear(armed) {
     clearArmed = armed;
     $("#LabClear").SetHasClass("LabArmed", armed);

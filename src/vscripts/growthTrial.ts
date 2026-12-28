@@ -3,7 +3,9 @@ import {book,fire,prepare} from "./book";
 import {roster,asura} from "./roster";
 import {balance,playerOf} from "./playerHero";
 import {progress,setTier,trainingKit} from "./ascension";
+import {heroLevelCap,heroXP} from "./experience";
 import {extraSkills} from "./extraSkills";
+import {heroStats} from "./heroStats";
 import {exchange,Instance,inventory,idOf} from "./items/state";
 import {cast} from "./items/use";
 
@@ -58,7 +60,9 @@ function path(i=1) {
     result("inventory-"+i,!!blade && item(hero,"I03R")===blade && !item(hero,"I08C") && !item(hero,"I08B") &&
       balance(hero)===before-5000 && n.seed===seeds-[30,50,100,150,200,300][i-1] && n.wood===wood-50);
     print("[WTD-PATH] base",hero.GetBaseStrength(),hero.GetBaseAgility(),hero.GetBaseIntellect(),balance(hero));
-    result("permanent-"+i,Math.abs(hero.GetBaseStrength()-(27+100*i))<2);
+    const initial=heroStats[hero.wtdId!];
+    result("permanent-"+i,Math.abs(hero.GetBaseStrength()-(initial.str+7+100*i))<.01 &&
+      Math.abs(hero.GetBaseAgility()-(initial.agi+100*i))<.01 && Math.abs(hero.GetBaseIntellect()-(initial.int+100*i))<.01);
     if(i<6) {path(i+1);return;}
     trainingKit(hero,"rebirth");
     use(hero,"I08C");
@@ -116,12 +120,12 @@ export function beginGrowthTrial() {
     if(!live(h)) return;
     if(!!GlobalSys.CommandLineCheck("-wtd_inherit")) {
       exchange(h,[],["I09L"],0 as PlayerID);
-      h.AddExperience(398200,ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
+      h.AddExperience(heroXP[heroLevelCap]-h.GetCurrentXP(),ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
       const xp=h.GetCurrentXP();
       use(h,"I09L");
       later(.55,()=>{
         const next=main();
-        result("inheritance",live(next) && next.wtdId==="U006" && next.GetCurrentXP()===xp && !item(next,"I09L"));
+        result("inheritance",live(next) && next.wtdId==="U006" && next.GetLevel()===heroLevelCap && next.GetCurrentXP()===xp && !item(next,"I09L"));
         path();
       });
     } else path();

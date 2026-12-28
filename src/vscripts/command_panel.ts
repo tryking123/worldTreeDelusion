@@ -5,15 +5,18 @@ import {gear} from "./items/gear";
 import {growth,runeGrowth,runeStage,soulLimit} from "./items/growth";
 import {carriedMedal,medalStatus,upgradeMedal} from "./items/medal";
 import {idOf,Instance,inventory,notify} from "./items/state";
-import {canQuickUse,quickUse} from "./items/use";
+import {canQuickUse,quickRune,quickUse,runeMode} from "./items/use";
 import {killIncome} from "./items/killIncome";
+import {physicalMultiplier} from "./warStats";
+import {chapterXpLimit,heroLevelCap,heroXP} from "./experience";
+import {experienceChapter} from "./east/river";
 
-type Slot={ent:number;state:string;detail:string;medalRank?:number;quick?:number};
+type Slot={ent:number;state:string;detail:string;medalRank?:number;quick?:number;rune?:ReturnType<typeof runeMode>};
 type Data=ReturnType<typeof progress> & {hero:number;gold:number;wood:number;seed:number;fit:number;
   stats:Record<string,number>;slots:Record<string,Slot>};
 declare global {
   interface CustomGameEventDeclarations {
-    wtd_panel:{action:string;from:number;to:number;source:number;target:number};
+    wtd_panel:{action:string;from:number;to:number;source:number;target:number;x?:number;y?:number};
     wtd_panel_info:Data;
     wtd_panel_result:{message:string;reset:number};
   }
@@ -25,21 +28,28 @@ const lastAction:Partial<Record<PlayerID,number>>={};
 function contents(h:Actor) {
   const b=inventory(h),n=b.counters;
   // War3 白字含升级和永久成长。Dota 会把装备带来的主属性攻击、敏捷护甲也算入基础值。
-  const str=h.GetBaseStrength(),agi=h.GetBaseAgility(),int=h.GetBaseIntellect(),primary=h.GetPrimaryAttribute();
+  // 遗忘者每级 -10 敏捷，引擎实际总值最低为 0，溢出的负数不能显示成装备加成。
+  const str=h.GetBaseStrength(),agi=Math.max(0,h.GetBaseAgility()),int=h.GetBaseIntellect(),primary=h.GetPrimaryAttribute();
   const basePrimary=primary===Attributes.STRENGTH?str:primary===Attributes.AGILITY?agi:int;
   const bonusPrimary=h.GetPrimaryStatValue()-basePrimary;
   const baseAttackMin=Math.round(h.GetBaseDamageMin()-bonusPrimary);
   const baseAttackMax=Math.round(h.GetBaseDamageMax()-bonusPrimary);
   const perAgi=GameRules.GetGameModeEntity().GetCustomAttributeDerivedStatValue(AttributeDerivedStats.AGILITY_ARMOR);
   const baseArmor=h.GetPhysicalArmorBaseValue()-(h.GetAgility()-agi)*perAgi;
+  const armor=h.GetPhysicalArmorValue(false);
+  const level=h.GetLevel();
+  const hundredths=(n:number)=>Math.round(n*100)/100;
   const stats={
-    baseStr:Math.floor(str),baseAgi:Math.floor(agi),baseInt:Math.floor(int),
+    xp:h.GetCurrentXP(),xpStart:heroXP[level],xpNext:heroXP[Math.min(level+1,heroLevelCap)],
+    xpLimit:chapterXpLimit(experienceChapter()),levelCap:heroLevelCap,
+    baseStr:hundredths(str),baseAgi:hundredths(agi),baseInt:hundredths(int),
     baseAttackMin,baseAttackMax,baseAttack:Math.round((baseAttackMin+baseAttackMax)/2),
-    baseArmor:Math.round(baseArmor*10)/10,baseSpeed:Math.floor(h.GetBaseMoveSpeed()),
-    str:Math.floor(h.GetStrength()),agi:Math.floor(h.GetAgility()),int:Math.floor(h.GetIntellect(false)),
-    attack:Math.round(h.GetAverageTrueAttackDamage(undefined)),armor:Math.round(h.GetPhysicalArmorValue(false)*10)/10,
+    baseArmor:hundredths(baseArmor),baseSpeed:Math.floor(h.GetBaseMoveSpeed()),
+    str:hundredths(h.GetStrength()),agi:hundredths(h.GetAgility()),int:hundredths(h.GetIntellect(false)),
+    attack:Math.round(h.GetAverageTrueAttackDamage(undefined)),armor:hundredths(armor),
+    armorReduction:hundredths((1-physicalMultiplier(armor))*100),
     speed:Math.floor(h.GetMoveSpeedModifier(h.GetBaseMoveSpeed(),false)),
-    rate:Math.round(h.GetAttacksPerSecond(false)*100)/100,range:h.Script_GetAttackRange()
+    rate:hundredths(h.GetAttacksPerSecond(false)),range:h.Script_GetAttackRange()
   };
   const data:Data={...progress(h),hero:h.entindex(),gold:balance(h),wood:n.wood ?? 0,seed:n.seed ?? 0,
     fit:n.tryOn ?? 0,stats,slots:{}};
@@ -63,7 +73,8 @@ function contents(h:Actor) {
       else state="部位冲突";
       if(g.set) hints.push(g.set+" · 已装备 "+b.active.filter(a=>gear[a.id]?.set===g.set).length+" 件");
     } else if(it.IsPassive()) state="持有";
-    if(g?.slot==="符石") hints.push("随身背包自动生效一枚，优先已启用的符石。主动技能需放入主栏。");
+    const rune=g?.slot==="符石" && worn?runeMode(id,it):undefined;
+    if(g?.slot==="符石") hints.push(!worn?"手动启用优先，否则随身背包首枚生效":rune==="passive"?"仅被动":"可在「改键」绑定符石技能");
     if(killIncome[id]) {
       const earned=killIncome[id].map(([k])=>(n["income_"+k+"_"+id] ?? 0)+({gold:" 金",wood:" 木",seed:" 种子"})[k]);
       hints.push("本局该物品额外获得 "+earned.join("、"));
@@ -78,10 +89,10 @@ function contents(h:Actor) {
     if(it.medal) hints.push(medalStatus(it)+" · 力 "+it.medal.str+" 敏 "+it.medal.agi+" 智 "+it.medal.int);
     if(it.labOwner!==undefined) hints.push("测试品");
     const ent=it.entindex(),detail=hints.join("   ");
-    data.slots[String(i)]={ent,state,detail};
+    data.slots[String(i)]={ent,state,detail,rune};
     if(i>=6 && canQuickUse(id)) data.slots[String(i)].quick=1;
     if(it.medal && worn) data.slots[String(i)].medalRank=it.ranks ?? 0;
-    stamp+="|"+i+","+ent+","+state+","+detail;
+    stamp+="|"+i+","+ent+","+state+","+detail+","+(rune ?? "");
   }
   return {data,stamp};
 }
@@ -149,13 +160,14 @@ export function installPanel() {
       return;
     }
     if((lastAction[id] ?? 0)>Time()) {
-      if(e.action==="quick") notify(h,"请稍后再试",false,0,e.source);
+      if(e.action==="quick" || e.action==="rune") notify(h,"请稍后再试",false,0,e.source);
       return;
     }
     lastAction[id]=Time()+.06;
-    if(e.action==="quick") {
-      if(e.target===h.entindex()) quickUse(h,e.from,e.source,e.to);
-      else notify(h,"英雄已变更，请重新选择物品",false,0,e.source);
+    if(e.action==="quick" || e.action==="rune") {
+      if(e.target!==h.entindex()) notify(h,"英雄已变更，请重新选择物品",false,0,e.source);
+      else if(e.action==="rune") quickRune(h,e.from,e.source,e.to,e.x,e.y);
+      else quickUse(h,e.from,e.source,e.to);
       return;
     }
     if(e.action==="medal") {

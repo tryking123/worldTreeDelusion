@@ -1,14 +1,15 @@
+import {pauseSoldier,siegeBreak,tournament,tournamentPending} from "./arena";
 import {live} from "../combat";
+import {draw} from "../items/workshop";
 import {city,advanceCity,beginDefense,endDefense} from "./city";
 import {eastUnit} from "./cast";
 import {point} from "./locations";
 import {monsterStats,units} from "./monsters";
 import {applyMonster} from "./monsterUnit";
 import {riverState} from "./river";
-import {siegeBatches,siegeInterval,siegeLoot,siegeTick,siegeWaves} from "./siegeData";
-import {drop,dropOwned} from "./wild";
-import {festivalLoot} from "./loot";
-import {lootSpot,siegeGrowth} from "./campaignLoot";
+import {siegeBatches,siegeInterval,siegePrizes,siegeTick,siegeWaves} from "./siegeData";
+import {alliedKiller,drop,festivalLoot} from "./loot";
+import {campaignLoot,siegeGrowth} from "./campaignLoot";
 import {storyBossBusy,storyBossRemove,storyBossSpawn,storyBossTick} from "./storyBoss";
 import {installTroops,troopSpawn,troopTick,troopRemove} from "./siegeTroops";
 import {installCommanders,commandSpawn,commandTick,commandRemove} from "./siegeBoss";
@@ -71,6 +72,7 @@ function queueOrders() {
   }
   if(cycle===0) return;
   const wave=siegeWaves[cycle-1],age=city.clock-cycle*siegeInterval;
+  if(wave.wave===25 && !wave.boss && age>=90 && GameRules.GetDOTATime(false,false)>600) tournament(3);
   const limit=wave.boss?1:siegeBatches;
   while(batch<limit && age>=batch*siegeTick) {
     if(wave.boss) queue.push({raw:wave.raw,lane:"m",levels:0});
@@ -132,6 +134,33 @@ function march(s:Soldier,now:number,regroup:boolean) {
   if(s.next===0 || regroup || (s.next<=now && (!u.IsMoving() || u.IsIdle()))) issue(s,now);
 }
 
+/** J32737–32845。死亡事件去重后留存落点，末关胜利清场不取消已经触发的掉落。 */
+function siegeLoot(raw:string,level:number,pos:Vector,allied:boolean) {
+  // J28554、32125–26。中路追加的骷髅法王与虎牢关同表，按出战等级发放补给。
+  if(raw==="U001") return campaignLoot(raw,level,pos,allied);
+  const prize=siegePrizes[raw];
+  if(!prize) return;
+  GameRules.GetGameModeEntity().SetContextThink(DoUniqueString("wtd_siege_loot"),()=>{
+    if(GameRules.State_Get()!==GameState.GAME_IN_PROGRESS) return undefined;
+    if(GameRules.IsGamePaused()) return .03;
+    // J32745、32777–93。从西北角排四行，每行按第 2、3、4、1 列落地。
+    const offset=116.66/Math.sqrt(2);
+    for(let i=1;i<=16;i++) {
+      const delta=Vector((i%4)*55-offset,offset-Math.floor((i-1)/4)*55,0);
+      const p=GetGroundPosition(pos.__add(delta),undefined);
+      const spot=GridNav.IsTraversable(p) && !GridNav.IsBlocked(p) && GridNav.CanFindPath(pos,p)?p:pos;
+      const roll=RandomInt(1,10);
+      if(roll<=2) drop("I00B",spot,prize.factor*50);
+      else if(roll<=4) drop("I00E",spot,prize.factor*10);
+      else if(roll<=6) drop("I00D",spot,5);
+      else if(roll<=8) drop("I00C",spot,prize.factor);
+      else drop(draw(prize.low,prize.high),spot);
+    }
+    print("[WTD-SIEGE] loot",raw,16,active);
+    return undefined;
+  },.1);
+}
+
 function killed(this:void,e:EntityKilledEvent) {
   if(city.stage!=="defending" || GameRules.State_Get()!==GameState.GAME_IN_PROGRESS) return;
   const victim=EntIndexToHScript(e.entindex_killed);
@@ -144,26 +173,23 @@ function killed(this:void,e:EntityKilledEvent) {
     if(raw==="E003") queue.push({raw,lane:"m",levels:0,retry:GameRules.GetGameTime()+2});
     return;
   }
-  const killer=e.entindex_attacker!==undefined && e.entindex_attacker>0?EntIndexToHScript(e.entindex_attacker):undefined;
-  festivalLoot(units[raw].level+s.levels,pos,killer && IsValidEntity(killer) && killer.IsBaseNPC()?killer:undefined);
-  if(killer && IsValidEntity(killer) && killer.IsBaseNPC() && killer.GetTeamNumber()===DotaTeam.GOODGUYS) {
+  const killer=alliedKiller(e);
+  const level=units[raw].level+s.levels;
+  festivalLoot(level,pos,killer);
+  if(killer) {
     pay(raw,s.levels,pos,killer);
     siegeGrowth(killer);
   }
-  const loot=siegeLoot(raw);
-  for(let i=0;i<loot.length;i++) {
-    const v=loot[i];
-    // 第 6 波骷髅法王与虎牢同一条掉落规则，九格内的装备受保护，额外符石公用。
-    const p=raw==="U001"?lootSpot(pos,i+1):pos.__add(Vector((i%4-1.5)*60,(1.5-Math.floor(i/4))*60,0));
-    if(raw==="U001" && i<9 && v.amount===undefined) dropOwned(v.id,p,pos);
-    else drop(v.id,p,v.amount);
+  siegeLoot(raw,level,pos,!!killer);
+  if(raw==="E003") {
+    endDefense(true);cleanup();
+    if((city.stage as string)==="saved") tournament(4);
   }
-  if(loot.length>0) print("[WTD-SIEGE] loot",raw,loot.length,active);
-  if(raw==="E003") {endDefense(true);cleanup();}
 }
 
 export function siegeThink(now:number,players:number) {
   if(city.stage==="waiting" && riverState().entered) beginDefense(now);
+  if(tournamentPending(3)) city.last=now;
   advanceCity(now);
   if(city.stage!=="defending") {
     if(active>0 || queue.length>0) cleanup();
@@ -172,6 +198,9 @@ export function siegeThink(now:number,players:number) {
     }
     return;
   }
+  const hold=siegeBreak();
+  for(const key in army) if(live(army[key].unit)) pauseSoldier(army[key].unit,hold);
+  if(hold) return;
   queueOrders();
   for(let i=queue.length-1;i>=0;i--) {
     const o=queue[i];

@@ -1,4 +1,6 @@
+import {tournamentPending} from "./arena";
 import {drop} from "./loot";
+import {city} from "./city";
 import type {Camp} from "./camps";
 import {passageProgress} from "./passage";
 import {questStage} from "./quests";
@@ -13,6 +15,11 @@ export const rooms=[
 
 export function chapter() {
   return cao?5:passageProgress().gates>=5?4:flown?3:crossed?2:1;
+}
+/** 击败曹操开放通道，实际进驻荆州后才提高经验上限并翻倍。东卷守城成功后衔接原图比武后的经验档。 */
+export function experienceChapter() {
+  if(city.stage==="saved" && !tournamentPending(4)) return 6;
+  return cao && !entered?4:chapter();
 }
 export function arrived(destination:string) {
   if(destination==="wtd_c02_entry" && questStage()>=3) crossed=true;
@@ -62,6 +69,10 @@ export function riverKill(raw:string,position:Vector,anchor:string) {
   }
   if(raw==="H00V" && !xiahou || raw==="U008" && !cao) {
     if(raw==="H00V") {xiahou=true;closeFleetChallenge();} else cao=true;
-    drop(raw==="H00V"?"I0A1":"I0A0",position);
+    // J31104–14。先记录各自的阵亡，0.1 秒后在死亡点各掉一把剑。
+    GameRules.GetGameModeEntity().SetContextThink(DoUniqueString("wtd_river_sword"),()=>{
+      drop(raw==="H00V"?"I0A1":"I0A0",position);
+      return undefined;
+    },.1);
   }
 }

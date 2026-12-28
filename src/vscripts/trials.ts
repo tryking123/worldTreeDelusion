@@ -76,6 +76,8 @@ export function beginTrial() {
         if(actual!==abilityName(id,i)) {print("[WTD-TEST] KV",id,i,actual);wrong++;}
       }
       prepare(hero,id);
+      // 该场景检查全部技能的引擎回调，额外提供测试属性以满足各招式的法力和受击要求。
+      hero.ModifyStrength(80);hero.ModifyAgility(80);hero.ModifyIntellect(500);hero.CalculateStatBonus(true);
       if(id==="U006") {
         const bonus=hero.FindAllModifiersByName("modifier_wtd_effect").find(m=>(m as Effect).key==="asura") as Effect|undefined;
         const ready=bonus?.values?.str===300 && hero.GetStrength()>=hero.GetBaseStrength()+299.5;

@@ -1,4 +1,5 @@
 import {Actor,live} from "../combat";
+import {orbXpLimit} from "../experience";
 import {Instance,inventory,key,notify} from "../items/state";
 import {award,playerOf} from "../playerHero";
 
@@ -12,11 +13,24 @@ type Loot={
 const supplies:Loot[]=[];
 let installed=false;
 
-function heroes() {
+/** J28497、55067。按人发奖和难度共用参战名单，保留暂时断线的玩家。 */
+export function storyParticipant(pid:PlayerID) {
+  return PlayerResource.IsValidPlayerID(pid) && PlayerResource.GetTeam(pid)===DotaTeam.GOODGUYS &&
+    !PlayerResource.IsFakeClient(pid) && PlayerResource.GetConnectionState(pid)!==ConnectionState.ABANDONED;
+}
+
+/** 仅击杀赏金、任务计数和优先拾取需要击杀来源，实物掉落另查死者。 */
+export function alliedKiller(e:EntityKilledEvent) {
+  const id=e.entindex_attacker;
+  const u=id!==undefined && id>0?EntIndexToHScript(id):undefined;
+  return u && IsValidEntity(u) && u.IsBaseNPC() && u.GetTeamNumber()===DotaTeam.GOODGUYS?u:undefined;
+}
+
+export function onlineHeroes() {
   const team=DotaTeam.GOODGUYS,list:Actor[]=[];
   for(let i=1;i<=PlayerResource.GetPlayerCountForTeam(team);i++) {
     const pid=PlayerResource.GetNthPlayerIDOnTeam(team,i);
-    if(pid<0 || !PlayerResource.IsValidPlayerID(pid) || PlayerResource.GetConnectionState(pid)!==ConnectionState.CONNECTED) continue;
+    if(pid<0 || !storyParticipant(pid) || PlayerResource.GetConnectionState(pid)!==ConnectionState.CONNECTED) continue;
     const h=PlayerResource.GetSelectedHeroEntity(pid);
     if(live(h) && h.IsRealHero() && !h.IsIllusion() && h.GetTeamNumber()===team && playerOf(h)===pid) list.push(h);
   }
@@ -45,14 +59,18 @@ function place(id:string,pos:Vector,owner?:PlayerID,amount?:number) {
   if(amount!==undefined) supplies.push(d);
 }
 
+export function prizeDrop(id:string,h:Actor) {place(id,h.GetAbsOrigin(),playerOf(h));}
+
 export function drop(id:string,pos:Vector,amount?:number) {
   const supply=id==="I00B" || id==="I00C" || id==="I00D" || id==="I00E";
   place(id,pos,undefined,supply?Math.max(0,Math.floor(amount ?? 1)):undefined);
 }
 
 /** J35837–40、28608、29639。每件独立抽取，按死亡点判定资格，不按散落后的物品位置。 */
-export function dropOwned(id:string,pos:Vector,origin=pos) {
-  const near=heroes().filter(h=>h.GetAbsOrigin().__sub(origin).Length2D()<=1200);
+export function dropOwned(id:string,pos:Vector,origin:Vector|undefined) {
+  // 原图按击杀方的盟友选人。没有友方击杀者时保留实物，公开拾取。
+  if(!origin) return place(id,pos);
+  const near=onlineHeroes().filter(h=>h.GetAbsOrigin().__sub(origin).Length2D()<=1200);
   place(id,pos,near.length>0?playerOf(near[RandomInt(0,near.length-1)]):undefined);
 }
 
@@ -61,8 +79,7 @@ export function festivalLoot(level:number,pos:Vector,killer?:CDOTA_BaseNPC) {
   if(level<=5 || RandomInt(1,50)!==1) return false;
   // 原脚本在死亡事件中读了拾取者。这里按击杀者或其所属玩家保护，无有效玩家则公开。
   const pid=killer?playerOf(killer):-1;
-  const owner=pid>=0 && PlayerResource.IsValidPlayerID(pid as PlayerID) &&
-    PlayerResource.GetTeam(pid as PlayerID)===DotaTeam.GOODGUYS?pid as PlayerID:undefined;
+  const owner=pid>=0 && storyParticipant(pid as PlayerID)?pid as PlayerID:undefined;
   place("I09Q",pos,owner);
   return true;
 }
@@ -89,7 +106,7 @@ export function canPickEastLoot(e:ExecuteOrderFilterEvent) {
   const d=target?.eastLoot;
   if(!d) return true;
   if(d.claimed) return false;
-  const h=heroes().find(u=>Object.values(e.units).includes(u.entindex()) &&
+  const h=onlineHeroes().find(u=>Object.values(e.units).includes(u.entindex()) &&
     (e.issuer_player_id_const<0 || playerOf(u)===e.issuer_player_id_const));
   if(!h) return false;
   return d.amount!==undefined || allowed(h,d);
@@ -130,7 +147,7 @@ function share(d:Loot,picker:Actor,team:Actor[]) {
       SendOverheadEventMessage(undefined,OverheadAlert.GOLD,h,n,undefined);
     } else if(d.id==="I00C") c.wood=(c.wood ?? 0)+n;
     else if(d.id==="I00D") c.seed=(c.seed ?? 0)+n;
-    else if(d.id==="I00E" && h.GetCurrentXP()<51490) {
+    else if(d.id==="I00E" && h.GetCurrentXP()<orbXpLimit) {
       h.AddExperience(n,ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
       SendOverheadEventMessage(undefined,OverheadAlert.XP,h,n,undefined);
     }
@@ -144,7 +161,7 @@ function nearby(h:Actor,d:Loot) {
 
 function collectSupplies() {
   if(supplies.length===0 || GameRules.IsGamePaused()) return .15;
-  const team=heroes(),now=GameRules.GetGameTime();
+  const team=onlineHeroes(),now=GameRules.GetGameTime();
   for(let i=supplies.length-1;i>=0;i--) {
     const d=supplies[i];
     if(!d.claimed) {
@@ -180,7 +197,7 @@ export function installEastLoot() {
     const d=item?.eastLoot;
     if(!d) return true;
     if(d.claimed) return false;
-    const team=heroes(),h=team.find(u=>u.entindex()===e.inventory_parent_entindex_const);
+    const team=onlineHeroes(),h=team.find(u=>u.entindex()===e.inventory_parent_entindex_const);
     if(h && d.amount!==undefined && nearby(h,d) && GameRules.GetGameTime()<d.until) {
       // 入包过滤期间不能删除实体。先标记已领取，下次轮询只清理，不再分配。
       d.claimed=true;

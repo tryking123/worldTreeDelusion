@@ -56,8 +56,9 @@ function WtdStatRows(first, second, totals) {
     return lo === undefined || hi === undefined ? fmt(numeric(s.baseAttack)) : lo === hi ? fmt(lo) : fmt(lo)+" – "+fmt(hi);
   }
   function combat() {
-    const s = snapshot || {};
-    return "每秒攻击  " + fmt(numeric(s.rate)) + "      攻击距离  " + fmt(numeric(s.range));
+    const s = snapshot || {}, reduction = numeric(s.armorReduction);
+    const armor = reduction === undefined ? "" : "      " + (reduction < 0 ? "负甲增伤  " : "护甲减伤  ") + fmt(Math.abs(reduction)) + "%";
+    return "每秒攻击  " + fmt(numeric(s.rate)) + "      攻击距离  " + fmt(numeric(s.range)) + armor;
   }
   function summary() {
     if (!snapshot) return "正在同步属性";
@@ -176,9 +177,9 @@ function WtdBattleHud(api) {
     for (let i=0;i<9;i++) {
       const ent = Entities.GetItemInSlot(hero,i), k = ent < 0 ? "" : Abilities.GetAbilityName(ent);
       const item = catalog[k], image = item ? item.icon : k.replace(/^item_/,"");
-      const hot = i < 6 ? Game.GetKeybindForInventorySlot(i) : "";
       const status = info.slots && info.slots[String(i)];
       const state = status && ent >= 0 && Number(status.ent) === ent ? status.state : "";
+      const hot = [i < 6 && Game.GetKeybindForInventorySlot(i),state && api.runeHotkey(status)].filter(Boolean).join("/");
       const title = item ? item.name : k ? $.Localize("#DOTA_Tooltip_ability_"+k) : i < 6 ? "装备空位" : "背包空位";
       const description = title + (state ? "  ·  " + state : "") + (item ? "\n" + item.desc : "") +
         (state && status.detail ? "\n" + status.detail : "") + "\n右键打开行囊，查看详情或换位";
@@ -209,8 +210,8 @@ function WtdBattleHud(api) {
     const alive = Entities.IsAlive(h);
     $("#HudFallen").visible = !alive;
     if (!alive) label("#HudRevive",Math.max(0,Math.ceil(Players.GetRespawnSeconds(Game.GetLocalPlayerID()))));
-    const span = 100 + 32 * (2*level - 1);
-    amount("#HudXP",level >= 111 ? 1 : 1 - Entities.GetNeededXPToLevel(h)/span);
+    const s = info.stats;
+    amount("#HudXP",!s ? 0 : level >= s.levelCap ? 1 : (s.xp-s.xpStart)/Math.max(1,s.xpNext-s.xpStart));
     label("#HudHP",hp + " / " + max);
     label("#HudMP",mana + " / " + limit);
     amount("#HudHealth",hp/Math.max(1,max));
@@ -225,8 +226,14 @@ function WtdBattleHud(api) {
   }
   for (const id of ["#HudSpells","#HudItems"]) $(id).RemoveAndDeleteChildren();
   $("#HudProfile").SetPanelEvent("onactivate", () => { if (api.stats) api.stats(); });
-  tip($("#HudProfile"), () => stats.summary() + "\n" + (Entities.GetLevel(hero) >= 111 ? "已达等级上限" :
-    "距升级还需 " + Entities.GetNeededXPToLevel(hero) + " 经验") + (info.next ? "\n下次转生   " + info.next : "") +
+  function xpSummary() {
+    const s = info.stats;
+    if (!s) return "";
+    if (Entities.GetLevel(hero) >= s.levelCap) return "\n已达 " + s.levelCap + " 级上限";
+    return "\n累计经验 " + s.xp + " / " + s.xpNext + "　距升级还需 " + Math.max(0,s.xpNext-s.xp) +
+      (s.xp >= s.xpLimit ? "\n本章普通击杀经验已达上限" : "\n本章普通击杀经验上限 " + s.xpLimit);
+  }
+  tip($("#HudProfile"), () => stats.summary() + xpSummary() + (info.next ? "\n下次转生   " + info.next : "") +
     "\n点击查看属性明细");
   for(let i=0;i<4;i++) {
     skill.push(cell($("#HudSpells"),i,false));

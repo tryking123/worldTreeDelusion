@@ -3,7 +3,7 @@ import type {Kits} from "./types";
 // 隐藏继承职业只由 I09L 获得，不进入初始选将池。
 export const kits:Kits={
   U006:[
-    {mode:"self",icon:"axe_berserkers_call",cd:13, jobCd: 4.5,mana:0,desc:"将周围敌人拖到前方并眩晕 2 秒，造成当前生命 35% 与当前法力 400% 的伤害。转职后冷却 4.5 秒。",
+    {mode:"self",icon:"axe_berserkers_call",cd:13, jobCd: 4.5,mana:20,desc:"将周围敌人拖到前方并眩晕 2 秒，造成当前生命 35% 与当前法力 400% 的伤害。转职后冷却 4.5 秒。",
       cast:c=>{
         const p=c.toward(c.o,c.o,110);
         for(const t of c.enemies(c.o,600)) {

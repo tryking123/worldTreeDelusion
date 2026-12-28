@@ -14,6 +14,16 @@
 .Brand {font-size:34px;font-weight:bold;color:#fce3ae;}
 .Eyebrow {font-size:14px;letter-spacing:2px;color:#c8a66a;}
 .Chapter {margin-left:44px;font-size:20px;color:#b7d1c7;vertical-align:center;}
+#SelectionDifficulty {flow-children:right;vertical-align:center;margin-left:20px;}
+#SelectionDifficulty Button {
+  width:42px;height:42px;vertical-align:center;background-color:#254543;border:1px solid #749d87;
+}
+#SelectionDifficulty Button Label {align:center center;font-size:29px;color:#fff0c7;}
+#SelectionDifficulty Button:hover:enabled {brightness:1.38;}
+#SelectionDifficulty Button:disabled {opacity:.38;}
+.DifficultySummary {width:140px;flow-children:down;vertical-align:center;}
+#DifficultyName {horizontal-align:center;font-size:21px;font-weight:semi-bold;color:#ffe2a5;}
+#DifficultyHint {horizontal-align:center;font-size:15px;color:#a3c9c0;}
 .Help {font-size:19px;color:#a3c9c0;vertical-align:center;max-width:390px;white-space:nowrap;text-overflow:ellipsis;}
 #SelectionPause {
   width:124px;height:42px;vertical-align:center;margin-left:22px;

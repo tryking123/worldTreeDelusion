@@ -8,6 +8,7 @@ let phase:"ready"|"fighting"|"done"="ready";
 const gift="modifier_wtd_zhao_gift";
 
 export function zhaoFighting() {return phase==="fighting";}
+export function zhaoCompleted() {return phase==="done";}
 export function zhaoRecord() {return "反客为主"+(phase==="done"?"已完成 · 友军每秒回血 +35":phase==="fighting"?"挑战中":"待完成");}
 export function zhaoSpawns() {
   return zhaoFighting()?[{raw:"H00G",anchor:"wtd_c01_guide",count:1}]:[];

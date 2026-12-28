@@ -13,6 +13,14 @@ import {growthTrialEnabled,beginGrowthTrial} from "./growthTrial";
 import {setupLevels} from "./ascension";
 import {installLab} from "./items/lab";
 import {installBonuses} from "./items/passives";
+import {installStorage} from "./items/storage";
+import {startingItems} from "./items/starting";
+import {exchange,inventory,labels,notify} from "./items/state";
+import {eastOrder,installEast} from "./east/interaction";
+import {precacheEast} from "./east/locations";
+import {installSelectionPause} from "./selectionPause";
+import {installCamera} from "./camera";
+import {coldStarParticle} from "./items/coldStar";
 
 declare global {
   interface CustomNetTableDeclarations {
@@ -53,6 +61,7 @@ function setup() {
   const growth=growthTrialEnabled();
   const trial=growth || trialEnabled() || items || sweep;
   const inspect=IsInToolsMode() && !IsDedicatedServer() && !!GlobalSys.CommandLineCheck("-wtd_ui_trial");
+  let started=false;
   if(gallery) {
     installGallery();
     CustomNetTables.SetTableValue("wtd_selection","gallery",{id:"gallery",deadline:0,enabled:1});
@@ -70,16 +79,56 @@ function setup() {
   GameRules.SetPreGameTime(3);
   GameRules.SetStartingGold(0);
   GameRules.SetGoldPerTick(0);
+  // 原生商店货单在 scripts/shops.txt 留空，快捷购买和信使订单仍由服务端拦截。
+  // NPC 交易走 wtd_east_act，正常拾取、换格、存取和脚本发放不经过购买指令。
+  GameRules.SetUseUniversalShopMode(false);
+  mode.SetStashPurchasingDisabled(true);
+  mode.SetRecommendedItemsDisabled(true);
+  mode.SetStickyItemDisabled(true);
+  mode.SetExecuteOrderFilter(function(e) {
+    const order=e.order_type;
+    if(order===UnitOrder.PURCHASE_ITEM || order===UnitOrder.SELL_ITEM ||
+        order===UnitOrder.SET_ITEM_MARK_FOR_SELL || order===UnitOrder.PREGAME_ADJUST_ITEM_ASSIGNMENT) return false;
+    eastOrder(e.issuer_player_id_const);
+    return true;
+  },mode);
   setupLevels(mode);
   installLab();
   installPanel();
+  installSelectionPause(()=>deadline);
+  if(!trial && !gallery && !inspect) installCamera();
   installBonuses();
+  installStorage();
+  if(GetMapName()==="wtd_east" && !trial && !gallery && !inspect) installEast();
   CustomGameEventManager.RegisterListener("wtd_pick",(source,e)=>{
     const player=PlayerResource.GetPlayer(e.PlayerID);
     if(player && player.entindex()===source && typeof e.id==="string") submit(e.PlayerID,e.id);
     else if(IsInToolsMode()) print("[WTD] rejected picker source",source,player?.entindex());
   });
   ListenToGameEvent("game_rules_state_change",()=>{
+    if(GameRules.State_Get()===GameState.GAME_IN_PROGRESS && !started && !trial && !gallery && !inspect) {
+      started=true;
+      // 等待选将后的主英雄交接完成。只在开局执行，复活、转职或重连均不检查缺件。
+      for(let i=0;i<DOTA_MAX_TEAM_PLAYERS;i++) {
+        const pid=i as PlayerID,id=selected[pid];
+        if(!id || !PlayerResource.IsValidPlayerID(pid) || PlayerResource.GetTeam(pid)!==DotaTeam.GOODGUYS) continue;
+        const items=["I0IL",...(startingItems[id] ?? [])];
+        let attempts=0;
+        mode.SetContextThink("wtd_opening_"+pid,()=>{
+          const h=PlayerResource.GetSelectedHeroEntity(pid) as Actor|undefined;
+          if(!h || !IsValidEntity(h) || !h.IsRealHero() || h.IsIllusion() || playerOf(h)!==pid || h.wtdId!==id) {
+            if(++attempts<20) return .15;
+            print("[WTD] missing opening hero",pid,id);
+            return undefined;
+          }
+          if(exchange(h,[],items,undefined,0,true)) {
+            inventory(h).counters.startingGear=1;
+            notify(h,"开局获得 · "+items.map(key=>labels[key]).join("、"));
+          } else notify(h,"开局物品发放失败，请检查背包空间",false);
+          return undefined;
+        },.15);
+      }
+    }
     if(trial && GameRules.State_Get()===GameState.GAME_IN_PROGRESS) {
       if(growth) beginGrowthTrial();else if(sweep) beginSweep();else if(items) beginItemTrial();else beginTrial();
     }
@@ -93,6 +142,7 @@ function setup() {
     CustomNetTables.SetTableValue("wtd_selection","clock",{id:"",deadline});
     mode.SetContextThink("wtd_recommend",()=>{
       if(GameRules.State_Get()!==GameState.HERO_SELECTION) return undefined;
+      if(GameRules.IsGamePaused() || GameRules.GetGameTime()<deadline) return .25;
       for(let i=0;i<DOTA_MAX_TEAM_PLAYERS;i++) {
         const pid=i as PlayerID;
         if(PlayerResource.IsValidPlayerID(pid) && !selected[pid]) submit(pid,"H006");
@@ -148,6 +198,10 @@ function setup() {
 }
 
 env.Precache=function(this:void,context:CScriptPrecacheContext) {
+  precacheEast(context);
+  PrecacheResource("particle",coldStarParticle,context);
+  PrecacheUnitByNameSync("npc_wtd_bear",context);
+  PrecacheResource("model","models/props_gameplay/sheep01.vmdl",context);
   for(const name in visuals) PrecacheResource("particle",particle(visuals[name as keyof typeof visuals]),context);
   for(const skin of localSkins()) PrecacheResource("model",skin.Model,context);
   for(const path of skillParticles) PrecacheResource("particle",path,context);

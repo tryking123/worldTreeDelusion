@@ -1,12 +1,15 @@
 import {progress} from "./ascension";
-import {playerOf} from "./playerHero";
+import {balance,playerOf} from "./playerHero";
 import {abilityName,Actor,live} from "./combat";
 import {gear} from "./items/gear";
 import {growth,runeGrowth,runeStage,soulLimit} from "./items/growth";
-import {idOf,Instance,inventory} from "./items/state";
+import {carriedMedal,medalStatus,upgradeMedal} from "./items/medal";
+import {idOf,Instance,inventory,notify} from "./items/state";
+import {canQuickUse,quickUse} from "./items/use";
 
-type Slot={ent:number;state:string;detail:string};
-type Data=ReturnType<typeof progress> & {wood:number;seed:number;fit:number;slots:Record<string,Slot>};
+type Slot={ent:number;state:string;detail:string;medalRank?:number;quick?:number};
+type Data=ReturnType<typeof progress> & {hero:number;gold:number;wood:number;seed:number;fit:number;
+  stats:Record<string,number>;slots:Record<string,Slot>};
 declare global {
   interface CustomGameEventDeclarations {
     wtd_panel:{action:string;from:number;to:number;source:number;target:number};
@@ -20,15 +23,35 @@ const lastAction:Partial<Record<PlayerID,number>>={};
 
 function contents(h:Actor) {
   const b=inventory(h),n=b.counters;
-  const data:Data={...progress(h),wood:n.wood ?? 0,seed:n.seed ?? 0,fit:n.tryOn ?? 0,slots:{}};
-  let stamp=data.wood+"/"+data.seed+"/"+data.fit+"/"+data.rebirth+"/"+data.job+"/"+data.task;
+  // War3 白字含升级和永久成长。Dota 会把装备带来的主属性攻击、敏捷护甲也算入基础值。
+  const str=h.GetBaseStrength(),agi=h.GetBaseAgility(),int=h.GetBaseIntellect(),primary=h.GetPrimaryAttribute();
+  const basePrimary=primary===Attributes.STRENGTH?str:primary===Attributes.AGILITY?agi:int;
+  const bonusPrimary=h.GetPrimaryStatValue()-basePrimary;
+  const baseAttackMin=Math.round(h.GetBaseDamageMin()-bonusPrimary);
+  const baseAttackMax=Math.round(h.GetBaseDamageMax()-bonusPrimary);
+  const perAgi=GameRules.GetGameModeEntity().GetCustomAttributeDerivedStatValue(AttributeDerivedStats.AGILITY_ARMOR);
+  const baseArmor=h.GetPhysicalArmorBaseValue()-(h.GetAgility()-agi)*perAgi;
+  const stats={
+    baseStr:Math.floor(str),baseAgi:Math.floor(agi),baseInt:Math.floor(int),
+    baseAttackMin,baseAttackMax,baseAttack:Math.round((baseAttackMin+baseAttackMax)/2),
+    baseArmor:Math.round(baseArmor*10)/10,baseSpeed:Math.floor(h.GetBaseMoveSpeed()),
+    str:Math.floor(h.GetStrength()),agi:Math.floor(h.GetAgility()),int:Math.floor(h.GetIntellect(false)),
+    attack:Math.round(h.GetAverageTrueAttackDamage(undefined)),armor:Math.round(h.GetPhysicalArmorValue(false)*10)/10,
+    speed:Math.floor(h.GetMoveSpeedModifier(h.GetBaseMoveSpeed(),false)),
+    rate:Math.round(h.GetAttacksPerSecond(false)*100)/100,range:h.Script_GetAttackRange()
+  };
+  const data:Data={...progress(h),hero:h.entindex(),gold:balance(h),wood:n.wood ?? 0,seed:n.seed ?? 0,
+    fit:n.tryOn ?? 0,stats,slots:{}};
+  let stamp=[data.hero,data.gold,data.wood,data.seed,data.fit,data.rebirth,data.job,data.task,data.difficulty].join("/");
+  for(const key in stats) stamp+="/"+stats[key as keyof typeof stats];
   for(let i=0;i<9;i++) {
     const it=h.GetItemInSlot(i) as Instance|undefined,id=idOf(it);
     if(!it || !id) continue;
     const g=gear[id],worn=b.active.some(v=>v.item===it);
     let state="可使用";
     const hints:string[]=[];
-    if(i>=6) state="背包";
+    if(id==="I0IL") state=!live(h)?"等待复活":worn?"生效中":"部位冲突";
+    else if(i>=6) state="背包";
     else if(!live(h)) state="等待复活";
     else if(it.IsMuted()) state="暂时失效";
     else if(g!==undefined) {
@@ -44,10 +67,12 @@ function contents(h:Actor) {
     if(stage>0) hints.push(stage===3?"三阶 · 已满阶":(stage===2?"二阶":"一阶")+" · 击杀 "+(it.kills ?? 0)+"/"+runeGrowth[id][stage-1]);
     if(soulLimit[id]!==undefined) hints.push("灵魂 "+(it.souls ?? 0)+"/"+soulLimit[id]);
     if(it.seal!==undefined) hints.push("解封 "+it.seal+"/11");
-    if(it.medal) hints.push("强化 +"+(it.ranks ?? 0)+"  力 "+it.medal.str+"  敏 "+it.medal.agi+"  智 "+it.medal.int);
+    if(it.medal) hints.push(medalStatus(it)+" · 力 "+it.medal.str+" 敏 "+it.medal.agi+" 智 "+it.medal.int);
     if(it.labOwner!==undefined) hints.push("测试品");
     const ent=it.entindex(),detail=hints.join("   ");
     data.slots[String(i)]={ent,state,detail};
+    if(i>=6 && canQuickUse(id)) data.slots[String(i)].quick=1;
+    if(it.medal && worn) data.slots[String(i)].medalRank=it.ranks ?? 0;
     stamp+="|"+i+","+ent+","+state+","+detail;
   }
   return {data,stamp};
@@ -84,8 +109,22 @@ export function arrange(h:Actor,from:number,to:number,reset=false) {
   return slots.every((slot,i)=>h.GetAbilityByIndex(slot)?.GetAbilityName()===expected[i]);
 }
 
+function enhance(h:Actor,it?:Instance) {
+  if(!live(h) || GameRules.IsGamePaused()) return "请在英雄存活且游戏进行时强化";
+  if(!it) return "请在主栏或背包中携带纪念勋章";
+  return upgradeMedal(h,it);
+}
+
 export function installPanel() {
-  const env=getfenv() as {wtdCommandListener?:CustomGameEventListenerID};
+  const env=getfenv() as {wtdCommandListener?:CustomGameEventListenerID;wtdMedalListener?:EventListenerID};
+  if(env.wtdMedalListener!==undefined) StopListeningToGameEvent(env.wtdMedalListener);
+  env.wtdMedalListener=ListenToGameEvent("player_chat",e=>{
+    if(e.text.trim().toLowerCase()!=="-xz" || GameRules.State_Get()!==GameState.GAME_IN_PROGRESS) return;
+    const h=PlayerResource.GetSelectedHeroEntity(e.playerid) as Actor|undefined;
+    if(!h || h.IsNull() || playerOf(h)!==e.playerid || !h.IsRealHero() || h.IsIllusion() || !h.wtdId) return;
+    const it=carriedMedal(h),reason=enhance(h,it);
+    notify(h,reason ?? "纪念勋章 "+medalStatus(it!),!reason);
+  },undefined);
   if(env.wtdCommandListener!==undefined) CustomGameEventManager.UnregisterListener(env.wtdCommandListener);
   env.wtdCommandListener=CustomGameEventManager.RegisterListener("wtd_panel",(source,e)=>{
     const id=e.PlayerID;
@@ -101,8 +140,26 @@ export function installPanel() {
       watchers[id]={last:"",until:Time()+30};
       return;
     }
-    if((lastAction[id] ?? 0)>Time()) return;
+    if((lastAction[id] ?? 0)>Time()) {
+      if(e.action==="quick") notify(h,"请稍后再试",false,0,e.source);
+      return;
+    }
     lastAction[id]=Time()+.06;
+    if(e.action==="quick") {
+      if(e.target===h.entindex()) quickUse(h,e.from,e.source,e.to);
+      else notify(h,"英雄已变更，请重新选择物品",false,0,e.source);
+      return;
+    }
+    if(e.action==="medal") {
+      // 仅背包走面板。核对服务器当前槽位、实体与报价等级，防止换位或连点重复扣费。
+      if(typeof e.from!=="number" || ![6,7,8].includes(e.from) || e.target!==h.entindex()) return;
+      const it=h.GetItemInSlot(e.from) as Instance|undefined;
+      const reason=!it || idOf(it)!=="I0IL" || it.entindex()!==e.source || (it.ranks ?? 0)!==e.to
+        ?"勋章位置或等级已变化，请重新确认":enhance(h,it);
+      const message=reason ?? "纪念勋章 "+medalStatus(it!);
+      CustomGameEventManager.Send_ServerToPlayer(p,"wtd_panel_result",{message,reset:0});
+      return;
+    }
     if(e.action!=="swap" && e.action!=="reset") return;
     const valid=(i:number)=>typeof i==="number" && Math.floor(i)===i && i>=0 && i<4;
     if(e.action==="swap" && (!valid(e.from) || !valid(e.to) || h.GetAbilityByIndex(slots[e.from])?.entindex()!==e.source ||

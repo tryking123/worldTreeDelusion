@@ -122,9 +122,9 @@ const recipes: Record<string, Recipe> = {
   I08H: { parts: ["I08N", "I08O"], item: "I055", description: "消耗龟壳和虎爪，合成暮光之翼。" },
   I08J: { parts: ["I08M", "I08O"], item: "I051", description: "消耗凤羽和虎爪，合成天使之翼。" },
   I08K: { parts: ["I08L", "I08O"], item: "I053", description: "消耗龙鳞和虎爪，合成紫炎之翼。" },
-  I0A5: { parts: ["I0A5", "I0A5", "I0A5", "I0A5", "I0A5"], item: "I0BC", description: "主栏放满六颗黯夜寒星，点击任一颗合成增强版。" },
-  I09W: { parts: ["I0BC"], item: "I0BD", description: "与增强版黯夜寒星合成豪华版。" },
-  I08L: { parts: ["I0BD", "I08N", "I08M", "I08O"], item: "I0BE", description: "集齐龙鳞、龟壳、凤羽、虎爪和豪华版黯夜寒星，合成超级版。" },
+  I0A5: { parts: ["I0A5", "I0A5", "I0A5", "I0A5", "I0A5"], item: "I0BC", description: "开启 +1 宝箱有几率获得。主栏集齐六颗黯夜寒星，自动合成增强版。" },
+  I09W: { parts: ["I0BC"], item: "I0BD", description: "与增强版黯夜寒星同放主栏，自动合成豪华版。" },
+  I08L: { parts: ["I0BD", "I08N", "I08M", "I08O"], item: "I0BE", description: "主栏集齐龙鳞、龟壳、凤羽、虎爪和豪华版黯夜寒星，自动合成超级版。" },
   I03C: { parts: ["I0CY"], item: "I0D1", description: "与炎之眷念 +11 合成炎龙无霜。" },
 };
 
@@ -198,7 +198,7 @@ function reject(message: string): WorkshopResult {
   return { consume: [], give: [], message };
 }
 
-function draw(low: number, high: number): string {
+export function draw(low: number, high: number): string {
   return prizes[RandomInt(low, high) - 1];
 }
 
@@ -225,8 +225,8 @@ function openChest(id: string, bonus: boolean): string | undefined {
 }
 
 /** 主栏有空格时 Lua 数组长度不可靠，固定扫描六格。每份材料占用不同的实物。 */
-function selectMaterials(slots: Slots, parts: string[], index: number): number[] | undefined {
-  const used = [index];
+function selectMaterials(slots: Slots, parts: string[], index?: number): number[] | undefined {
+  const used = index === undefined ? [] : [index];
   for (const part of parts) {
     let found = -1;
     for (let slot = 0; slot < 6; slot++) {
@@ -241,7 +241,7 @@ function selectMaterials(slots: Slots, parts: string[], index: number): number[]
   return used;
 }
 
-function combinePet(id: string, slots: Slots, index: number): WorkshopResult {
+function combinePet(id: string, slots: Slots, index?: number): WorkshopResult {
   for (const pet of pets) {
     if (id !== "I0HZ" && id !== pet.armor) continue;
     const parts = pet.armor === id ? pet.parts.filter(part => part !== id) : pet.parts;
@@ -251,23 +251,43 @@ function combinePet(id: string, slots: Slots, index: number): WorkshopResult {
   return reject("主栏缺少完整套装。六件套请集齐后直接点击对应胸甲。");
 }
 
+type ServicePlan = WorkshopResult & { chancesIn30?: number };
+
+/** 柜台操作不占一格卷轴。预览时只找材料、检查顺序，确认提交才抽强化结果。 */
+export function planService(id: string, slots: Slots): ServicePlan {
+  if (id === "I0HZ") return combinePet(id, slots);
+  if (id === "I08P") {
+    for (let slot = 0; slot < 6; slot++) {
+      const target = slots[slot];
+      const next = target ? upgrades[target] : undefined;
+      if (next) return {
+        consume: [slot], give: [next.item], chancesIn30: 20 - next.level,
+        message: "强化成功，装备升至 +" + (next.level + 1) + "。",
+      };
+    }
+    return reject("主栏没有可继续强化的翅膀或斩影千幻。");
+  }
+  const recipe = recipes[id];
+  if (!recipe || !id.startsWith("I08")) return reject("没有对应的工坊服务。");
+  const consume = selectMaterials(slots, recipe.parts);
+  if (!consume) return reject("主栏材料不足。" + recipe.description);
+  return { consume, give: [recipe.item], message: "合成成功。" };
+}
+
 function upgrade(slots: Slots, index: number, output?: string): WorkshopResult {
+  if (!output) {
+    const plan = planService("I08P", slots);
+    if (plan.chancesIn30 === undefined) return reject(plan.message);
+    if (RandomInt(1, 30) > plan.chancesIn30) return { consume: [index], give: [], message: "强化失败，保留原装备。" };
+    return { consume: [index, plan.consume[0]], give: plan.give, message: plan.message };
+  }
   for (let slot = 0; slot < 6; slot++) {
     const target = slots[slot];
-    if (!target) continue;
-    if (output) {
-      if (!finalWings[target]) continue;
-      if (RandomInt(1, 5) > 1) return { consume: [index], give: [], message: "锻造失败，保留原翼。" };
-      return { consume: [index, slot], give: [output], message: "翅膀锻造成功。" };
-    }
-    const next = upgrades[target];
-    if (!next) continue;
-    if (RandomInt(1, 30) > 20 - next.level) {
-      return { consume: [index], give: [], message: "强化失败，保留原装备。" };
-    }
-    return { consume: [index, slot], give: [next.item], message: "强化成功，装备升至 +" + (next.level + 1) + "。" };
+    if (!target || !finalWings[target]) continue;
+    if (RandomInt(1, 5) > 1) return { consume: [index], give: [], message: "锻造失败，保留原翼。" };
+    return { consume: [index, slot], give: [output], message: "翅膀锻造成功。" };
   }
-  return reject(output ? "主栏需要一件 +11 翅膀。" : "主栏没有可继续强化的翅膀或斩影千幻。");
+  return reject("主栏需要一件 +11 翅膀。");
 }
 
 function unlock(slots: Slots, index: number, state?: WorkshopState): WorkshopResult {

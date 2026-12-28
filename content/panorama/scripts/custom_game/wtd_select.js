@@ -10,13 +10,14 @@
   const size = 20, tabs = [], cards = [], skillRows = [], slots = [], heroes = {}, index = {};
   let group = "全部", page = 0, chosen, rows = [], locked = false, pending = false, expired = false;
   let model = "", loaded = false, viewMode = 0, generation = 0, failed = false, actor;
+  let pauseRequest, paused = false;
   const table = key => CustomNetTables.GetTableValue("wtd_selection", String(key));
   const blocked = () => locked || pending || expired;
   const normalize = s => s.toLowerCase().replace(/[\s_·'-]/g,"");
   const reach = h => h.range > 200 ? "远程" : "近战";
   WTD_CATALOG.forEach(h => {
     heroes[h.id] = h;
-    index[h.id] = normalize([h.name,h.id,attr[h.stat],reach(h),h.promotion,h.group,h.skills.map(s=>s[1]).join("|"),h.extras.map(s=>s.name).join("|"),
+    index[h.id] = normalize([h.name,h.id,attr[h.stat],reach(h),h.promotion,h.group,h.starter || "",h.skills.map(s=>s[1]).join("|"),h.extras.map(s=>s.name).join("|"),
       "npc_dota_hero_"+h.base,aliases[h.base] || ""].join("|"));
   });
   function make(tag,parent,cls,text) {
@@ -95,8 +96,9 @@
     $("#ConfirmText").text = empty ? "暂无匹配英雄" :
       (locked ? "已锁定    " : pending ? "正在确认    " : expired ? "选将结束" : "确认出战    ") +
       (expired && !pending && !locked ? "" : chosen.name);
-    $("#Tip").text = locked ? "已确定出战，等待队友。" : pending ? "正在等待服务器确认…" :
-      expired ? "等待服务器分配英雄…" : "确认后锁定，超时默认盾牌守卫。";
+    $("#Tip").text = pending ? "正在等待服务器确认…" :
+      paused ? (locked ? "已锁定，任一队员都可以继续游戏。" : "暂停不限时，仍可浏览和确认出战。") :
+      locked ? "已确定出战，等待队友。" : expired ? "等待服务器分配英雄…" : "确认后锁定，超时默认盾牌守卫。";
   }
   function show(hero) {
     cards.forEach(c => c.el.SetHasClass("Focused",!!hero && c.hero === hero));
@@ -109,7 +111,9 @@
     $("#Origin").text = hero.group+"    /    "+hero.id;
     $("#Type").text = attr[hero.stat]+"    ·    "+reach(hero)+"    ·    攻击距离 "+hero.range;
     $("#Promotion").text = hero.promotion && hero.promotion !== hero.name ? "转职    "+hero.promotion : "基础职业    "+hero.name;
-    $("#ModelName").text = hero.scene && hero.scene.indexOf("npc_wtd_preview_") === 0 ? "原图模型   ·   " + hero.id : "替代模型   ·   " + hero.base.replace(/_/g," ").toUpperCase();
+    $("#ModelName").SetHasClass("HasStarter", !!hero.starter);
+    $("#ModelName").text = hero.starter ? "开局获得    " + hero.starter :
+      hero.scene && hero.scene.indexOf("npc_wtd_preview_") === 0 ? "原图模型   ·   " + hero.id : "替代模型   ·   " + hero.base.replace(/_/g," ").toUpperCase();
     hero.skills.forEach((s,i) => {
       const line = skillRows[i];
       line.pic.SetImage("file://{images}/spellicons/"+s[6]+".png");
@@ -146,14 +150,34 @@
     page = hero ? Math.floor(WTD_CATALOG.indexOf(hero)/size) : 0;
     refresh(hero);
   }
+  function updatePause() {
+    if (!root.IsValid()) return;
+    const state = table("pause"), clock = table("clock");
+    const held = !!state && Number(state.enabled) === 1;
+    const external = !held && Game.IsGamePaused();
+    if (pauseRequest && state && pauseRequest.revision !== Number(state.revision)) pauseRequest = undefined;
+    if (held !== paused) {
+      paused = held;
+      controls();
+    }
+    $("#Window").SetHasClass("Paused", held || external);
+    $("#SelectionStatus").text = held ? "已暂停    ·    " + (state.id || "队友") + " 发起" :
+      external ? "游戏已由其他方式暂停" : "全部免费    ·    可与队友同选";
+    $("#SelectionPauseText").text = pauseRequest ? "正在同步…" : held ? "继续游戏" : "暂停游戏";
+    $("#SelectionPause").enabled = !!state && !pauseRequest && !external && (held || !!clock && !expired) &&
+      Game.GetPlayerIDsOnTeam(DOTATeam_t.DOTA_TEAM_GOODGUYS).indexOf(Game.GetLocalPlayerID()) >= 0;
+    return held ? Number(state.deadline) : undefined;
+  }
   function sync() {
     if (!root.IsValid()) return;
     const mine = Game.GetLocalPlayerID(), clock = table("clock"), local = table(mine);
+    const remaining = updatePause();
     if (clock && clock.deadline !== undefined) {
-      const seconds = Math.max(0,Math.ceil(Number(clock.deadline)-Game.GetGameTime()));
+      const duration = table("gallery") ? 600 : 90;
+      const seconds = Math.min(duration,Math.max(0,Math.ceil(remaining === undefined ? Number(clock.deadline)-Game.GetGameTime() : remaining)));
       $("#Timer").text = seconds+" 秒";
       $("#Window").SetHasClass("Urgent",seconds <= 10 && !locked);
-      $("#TimeLeft").style.width = Math.min(100,100*seconds/90)+"%";
+      $("#TimeLeft").style.width = (100*seconds/duration)+"%";
       if (expired !== (seconds === 0)) {
         expired = seconds === 0;
         controls();
@@ -227,6 +251,20 @@
   $("#ResetSearch").SetPanelEvent("onactivate",() => { if (!blocked()) reset(); });
   $("#Prev").SetPanelEvent("onactivate",() => { if (!blocked()) { page--; refresh(); } });
   $("#Next").SetPanelEvent("onactivate",() => { if (!blocked()) { page++; refresh(); } });
+  $("#SelectionPause").SetPanelEvent("onactivate",() => {
+    const state = table("pause");
+    if (!state || pauseRequest || !$("#SelectionPause").enabled || (Number(state.enabled) === 1) !== paused) return;
+    const request = pauseRequest = {action:paused ? "resume" : "pause", revision:Number(state.revision)};
+    updatePause();
+    GameEvents.SendCustomGameEventToServer("wtd_selection_pause", request);
+    // 网络未回执时只恢复按钮，绝不按真实时间自动继续游戏。
+    $.Schedule(2, () => {
+      if (root.IsValid() && pauseRequest === request) { pauseRequest = undefined; updatePause(); }
+    });
+  });
+  CustomNetTables.SubscribeNetTableListener("wtd_selection", (_,key) => {
+    if (key === "pause") updatePause();
+  });
   $("#Confirm").SetPanelEvent("onactivate",() => {
     if (blocked() || !rows.length) return;
     pending = true;

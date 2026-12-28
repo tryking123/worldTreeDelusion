@@ -859,11 +859,11 @@ export const englishActions = {
   I04D: "Gain 150 attack speed and lose 200 health per second for 10s.",
   I0A0: "Charge for 3s, then strike 3 times in a line. Each strike deals 5 times your combined attributes as damage in a 300 radius.",
   I0A1: "Charge for 3s, then deal 5 times your combined attributes as damage in a 450 radius.",
-  I0BC: "Grant yourself or an ally magic immunity for 6s.",
-  I0BD: "Grant yourself or an ally magic immunity for 6s. Heroes also gain +222 to all attributes.",
+  I0BC: "Grant yourself or an ally magic immunity for 6s. Combine with Something from Nothing in your main inventory to make the Deluxe version. To earn it, equip the Greed set and start farming in the gold room with less than 50 gold. Earn and hold 20,000 gold, then get one more kill.",
+  I0BD: "Grant yourself or an ally magic immunity for 6s. Heroes also gain +222 to all attributes. Add Dragon Scale, Tortoise Shell, Phoenix Feather and Tiger Claw to your main inventory to automatically craft the Super version.",
   I0CY: "Disable the target's abilities and items for 5s.",
   I0EF: "Freeze the target for 2s.",
-  I0IL: "Upgrade for 500 + 1000 gold per existing rank. Gain 1% maximum health per rank, up to +15.",
+  I0IL: "Works in the backpack. Only the first Medal applies. Upgrade from your bag or type -xz for 500 + 1000 gold per existing rank. Gain 1% maximum health per rank, up to +15.",
   I0DN: "Become invulnerable for 1.5s.",
   I0DR: "Deal damage equal to 3 times your max mana.",
   I0DU: "Deal 5 times your Strength as damage to enemies within 300. Reduce movement speed by 40% and attack speed by 40 for 3s.",
@@ -873,9 +873,9 @@ export const englishActions = {
   I00C: "Allied heroes within 1,200 receive the full lumber drop. Test items grant 1.",
   I00D: "Allied heroes within 1,200 receive the full seed drop. Test items grant 1.",
   I00E: "Allied heroes within 1,200 with less than 51,490 XP receive the full XP drop. Test items grant 1.",
-  I00G: "Fill the bottle with seawater at the shore in Changshan.",
-  I00H: "Deliver the seawater to the Changshan supply post for 35 gold and 20 XP.",
-  I00I: "Receive an empty bottle to fill at the shore in Changshan.",
+  I00G: "Approach the Changshan shore to fill your own bottle automatically.",
+  I00H: "Approach Tuska on the west bank to deliver your full bottle for 35 gold and 20 XP.",
+  I00I: "Get an empty bottle from Tuska on the west bank of Changshan and go north along the river.",
   I017: "Spend 3 seeds for +2 maximum attack damage. Limit of 100 fruits per match.",
   I0D6: "Spend 300 seeds to eat 100 fruits for +200 maximum attack damage. Requires no prior attack fruits this match.",
   I01G: "Lose 2 maximum attack damage when used alone.",
@@ -890,7 +890,7 @@ export const englishActions = {
   I026: "Double kill XP for 180s. Requires level 60 or lower.",
   I08V: "Double kill XP for 180s. Requires level 101 or lower.",
   I09X: "Earn 2.5 times the usual kill XP for 180s.",
-  I095: "Gain 1,100 XP plus 100 per difficulty level. Gain 1,000 gold instead if you have reached the chapter XP cap.",
+  I095: "Gain 1,700 XP. Gain 1,000 gold instead if you have reached the chapter XP cap.",
   I09R: "Restore all health.",
   I0IN: "Gain 250 max health for this match.",
   I09Q: "Spend 1 lumber for a chance at a festive item or a permanent stat bonus.",
@@ -921,9 +921,9 @@ export const englishActions = {
   I0CW: "Fuse two sealed drops from +9 chests into a +9 chest. If unavailable, do the same for +10 chests.",
   I0IM: "Recycle the first soul artifact from a +9 chest for one Manual of Health, or two if unsealed.",
   I0HZ: "Craft a pet from the first complete set in recipe order. For six-piece sets, use the chest armor directly.",
-  I0A5: "Fill all six inventory slots with Cold Star of Midnight. Use any one to craft the Enhanced version.",
-  I09W: "Combine with Cold Star of Midnight (Enhanced) to craft the Deluxe version.",
-  I08L: "Combine Dragon Scale, Tortoise Shell, Phoenix Feather, Tiger Claw and Cold Star of Midnight (Deluxe) to craft the Super version.",
+  I0A5: "Found in +1 chests by chance. Six Cold Stars of Midnight in your main inventory automatically combine into the Enhanced version.",
+  I09W: "Automatically combines with Cold Star of Midnight (Enhanced) in your main inventory to craft the Deluxe version.",
+  I08L: "Dragon Scale, Tortoise Shell, Phoenix Feather, Tiger Claw and Cold Star of Midnight (Deluxe) automatically combine in your main inventory to craft the Super version.",
   I03C: "Combine with Ember's Embrace +11 to craft Frostless Fire Dragon.",
 };
 
@@ -931,7 +931,9 @@ function shareAction(ids, description) {
   for (const id of ids.split(" ")) englishActions[id] = description;
 }
 shareAction("I04X I05I", "Create two illusions for 10s. They deal 40% damage and take double damage.");
-shareAction("I0BE I0CZ", "Grant yourself or an ally magic immunity and heroes +222 to all attributes for 6s. After 1s, deal 4 times the target's combined attributes as damage within 550 of its original location.");
+const starShell = "Grant yourself or an ally magic immunity and heroes +222 to all attributes for 6s. After 1s, deal 4 times the target's combined attributes as damage within 550 of its original location.";
+englishActions.I0BE = starShell + " Successfully unseal with Dragon Crystals 11 times for the Ultimate version.";
+englishActions.I0CZ = starShell + " Keep in the main inventory. In chat, type -sd1500 to set speed (1000–2000) or -sd to stop propulsion. Type -gd500 to fly (height 300–1000) or -gd to land. Flight stays in the same area.";
 shareAction("I0D1 I0FV", "Disable the target's abilities and items for 5s and freeze it for 2s.");
 shareAction("I0DY I0FW", "Disable the target's abilities and items for 5s. Freeze it and reduce its armor by 1,000 for 2s.");
 shareAction("I0EO I0FM I0FX I0GE I0GF I0HC", "Blink 100 to 700 units to the target point.");

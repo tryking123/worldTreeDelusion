@@ -1,0 +1,217 @@
+.EastRoot, #EastUI, #EastPlates {
+  width: 100%;
+  height: 100%;
+  font-family: Radiance, "Microsoft YaHei";
+}
+.EastRoot Label { color: #e8efdf; font-size: 18px; }
+.EastRoot .EastTitle, #EastName, #EastOrder {
+  color: #ffe3a1;
+  font-size: 21px;
+  font-weight: semi-bold;
+  vertical-align: center;
+}
+.EastFill { width: fill-parent-flow(1.0); }
+#EastDock {
+  horizontal-align: right;
+  margin-top: 190px;
+  margin-right: 17px;
+  flow-children: down;
+  width: 278px;
+}
+#EastToggle {
+  width: 100%;
+  height: 36px;
+  padding: 0px 13px;
+  background-color: gradient(linear, 0% 0%, 100% 30%, from(#254942f4), to(#10262ce8));
+  border: 1px solid #b49659ad;
+}
+#EastToggle.Folded { horizontal-align: right; width: 183px; }
+#EastToggle.Defending { height: 44px; padding-bottom: 7px; }
+#EastToggle.Critical {
+  border-color: #ef9e72;
+  background-color: gradient(linear, 0% 0%, 100% 30%, from(#6b3129fa), to(#321d22ed));
+}
+#EastToggle.Critical #EastHeading { color: #ffe4cf; }
+#EastFortBar {
+  width: 100%;
+  height: 6px;
+  vertical-align: bottom;
+  margin-bottom: -4px;
+  background-color: #041719;
+}
+#EastFortFill {
+  height: 100%;
+  background-color: gradient(linear, 0% 0%, 100% 0%, from(#299779), to(#9debaf));
+}
+#EastToggle.Critical #EastFortFill {
+  background-color: gradient(linear, 0% 0%, 100% 0%, from(#d14e36), to(#ffb16a));
+}
+#EastDefense {
+  flow-children: down;
+  width: 100%;
+  padding: 7px 12px;
+  background-color: #0b2125f2;
+  border-bottom: 1px solid #bb9e6366;
+}
+#EastDefense Label {
+  width: 100%;
+  height: 24px;
+  white-space: nowrap;
+  text-overflow: shrink;
+}
+#EastFort { color: #f6d59b; }
+#EastNext { color: #9ed9c3; }
+#EastAlarm { color: #ffad85; font-weight: semi-bold; margin-top: 4px; }
+#EastFold, #EastRole, .EastRoot .EastGuide {
+  color: #a8c9ba;
+  font-size: 16px;
+}
+#EastFold { align: right center; }
+#EastTracker, #EastNearby {
+  width: 100%;
+  max-height: 240px;
+  flow-children: down;
+  overflow: squish scroll;
+}
+#EastTracker {
+  background-color: gradient(linear, 0% 0%, 100% 0%, from(#0b1d20c9), to(#0c1b21ec));
+  padding: 2px 13px 10px;
+  border-bottom: 1px solid #bb9e6366;
+}
+.EastRoot .EastSubject { margin-top: 7px; margin-bottom: 2px; color: #f4d79f; font-size: 16px; }
+#EastMine { color: #96d6ba; }
+#EastTeam, #EastPersonal, #EastLine, #EastEffect { width: 100%; line-height: 23px; }
+.EastRoot .EastGuide { margin-top: 9px; }
+#EastNearby { margin-top: 6px; max-height: 160px; }
+.EastChoice, .EastPlate {
+  flow-children: right;
+  height: 36px;
+  padding: 0px 8px;
+  background-color: #0b2226eb;
+  border: 1px solid #9aba997d;
+}
+.EastChoice { width: 100%; margin-bottom: 3px; }
+.EastPlate { width: 148px; height: 31px; box-shadow: #000a 0px 2px 6px 0px; }
+.EastPlate.InReach, .EastChoice.InReach { background-color: #17433ff5; border-color: #c6ac6e; }
+.EastRoot .EastMark {
+  color: #ffcf73;
+  font-size: 20px;
+  margin-right: 5px;
+  vertical-align: center;
+  font-weight: bold;
+}
+.EastRoot .EastWho {
+  width: fill-parent-flow(1.0);
+  vertical-align: center;
+  font-weight: semi-bold;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: shrink;
+  color: #fff0cb;
+}
+.EastChoice .EastWho { text-align: left; }
+.EastRoot .EastJob { color: #add9c4; font-size: 16px; vertical-align: center; }
+#EastDialog {
+  align: center bottom;
+  margin-bottom: 226px;
+  width: 930px;
+  height: 352px;
+  flow-children: right;
+  border: 1px solid #bf9f62;
+  background-color: gradient(linear, 0% 0%, 100% 100%, from(#1b3d39fc), color-stop(0.39,#112c2ffd), to(#0a191ffc));
+  box-shadow: #000a 0px 6px 20px 0px;
+}
+.EastSpeaker {
+  width: 302px;
+  height: 100%;
+  padding: 22px 18px 15px;
+  flow-children: down;
+  border-right: 1px solid #bc995775;
+}
+.EastIdentity, .EastHeader, .EastProduct, .EastActions {
+  flow-children: right;
+  width: 100%;
+}
+.EastIdentity { border-bottom: 1px solid #bc995755; padding-bottom: 14px; }
+#EastPortrait { width: 102px; height: 60px; border: 1px solid #bb9d63; }
+#EastSeal { width: 60px; height: 60px; background-color: #963d2c; border: 2px solid #d6885c; }
+#EastStamp { align: center center; font-size: 36px; color: #ffebc4; }
+.EastNames { width: fill-parent-flow(1.0); flow-children: down; margin-left: 13px; vertical-align: center; }
+#EastName { margin-top: 2px; width: 100%; font-size: 25px; height: 34px; text-overflow: shrink; }
+#EastSpeech, #EastDescription, #EastOptions, #EastJournal {
+  width: 100%;
+  height: fill-parent-flow(1.0);
+  overflow: squish scroll;
+}
+#EastSpeech { margin: 16px 0px; }
+#EastLine { font-size: 20px; line-height: 28px; color: #f3e6cb; padding-right: 6px; }
+#EastWallet {
+  border-top: 1px solid #bc995755;
+  width: 100%;
+  padding-top: 12px;
+  color: #f0cb90;
+  max-height: 60px;
+  text-overflow: shrink;
+}
+.EastMenu { width: fill-parent-flow(1.0); height: 100%; flow-children: down; padding: 9px 14px 14px; }
+.EastHeader { height: 44px; margin-bottom: 9px; border-bottom: 1px solid #b49b6650; }
+.EastTab, #EastClose { width: 94px; height: 100%; border-bottom: 2px solid transparent; }
+.EastTab Label, #EastClose Label, .EastAction Label { align: center center; color: #dacbac; font-size: 19px; }
+.EastTab.Active { border-bottom-color: #f4cd80; background-color: #805d365c; }
+.Active Label, #EastConfirm Label { color: #fff1c2; }
+#EastSection { margin-left: 8px; }
+#EastWait { vertical-align: center; font-size: 16px; color: #a8c9ba; }
+#EastOptions { flow-children: down; }
+#EastJournal { flow-children: down; padding: 9px 15px; background-color: #07191eaa; }
+#EastCurrent, #EastSide { width: 100%; margin-top: 7px; line-height: 24px; }
+#EastSide { color: #a3d6c0; }
+.EastOption {
+  width: 100%;
+  flow-children: right;
+  background-color: #07191eaa;
+  border: 1px solid #54857983;
+  margin-bottom: 5px;
+  padding: 7px 10px;
+}
+.EastRoot .EastTag {
+  vertical-align: center;
+  color: #a7d6c1;
+  width: 69px;
+  height: 27px;
+  text-align: center;
+  text-overflow: shrink;
+  background-color: #235149aa;
+  padding-top: 2px;
+  margin-right: 11px;
+  font-size: 16px;
+}
+.EastRoot .EastTag.Trade { color: #f5d49e; background-color: #62472b99; }
+.EastIcon { width: 53px; height: 40px; vertical-align: center; margin-right: 11px; border: 1px solid #ab935c91; }
+.EastText { width: fill-parent-flow(1.0); flow-children: down; vertical-align: center; }
+.EastRoot .EastLabel { width: 100%; color: #fae9c3; font-size: 19px; }
+.EastRoot .EastDetail, .EastRoot .EastReason { width: 100%; font-size: 16px; color: #aecac2; }
+.EastRoot .EastReason { color: #ffba98; }
+.EastOption.Locked, .EastOption:disabled { background-color: #0e1c205f; border-color: #3a504f82; }
+.EastOption.Locked .EastLabel, .EastOption:disabled .EastLabel { color: #a6bcb2; }
+.EastRoot .EastArrow { vertical-align: center; color: #f2cf97; font-size: 22px; }
+#EastReview { width: 100%; height: fill-parent-flow(1.0); flow-children: down; padding: 8px 12px; background-color: #07191eb5; }
+#EastDescription { flow-children: down; margin: 8px 0px 0px; }
+#EastCost { width: 100%; color: #ffe0a7; margin-bottom: 8px; line-height: 23px; }
+#EastEffect { font-size: 17px; color: #b8d6c9; padding-right: 10px; }
+.EastActions { height: 41px; margin-top: 9px; }
+.EastAction { width: fill-parent-flow(1.0); height: 100%; background-color: #233d3e; border: 1px solid #518173; }
+#EastConfirm { margin-left: 12px; background-color: gradient(linear, 0% 0%, 0% 100%, from(#357561),to(#23504c)); border-color: #c9ae73; }
+.EastAction:disabled { opacity: .5; }
+.EastAction:hover:enabled, .EastTab:hover, #EastClose:hover, #EastToggle:hover,
+.EastChoice:hover, .EastPlate:hover, .EastOption:hover:enabled { background-color: #326961fa; brightness: 1.25; }
+#EastToast {
+  align: center top;
+  margin-top: 215px;
+  max-width: 690px;
+  padding: 9px 20px;
+  font-size: 20px;
+  color: #ffe3a9;
+  background-color: #11282bf2;
+  border-bottom: 2px solid #ba975d;
+  box-shadow: #0008 0px 3px 12px 0px;
+}

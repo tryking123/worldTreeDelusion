@@ -28,9 +28,10 @@ function onCast(this:CDOTABaseAbility) {
 function radius(this:CDOTABaseAbility) { return byAbility[this.GetAbilityName()]?.radius ?? 0; }
 function cooldown(this:CDOTABaseAbility) {
   const name=this.GetAbilityName(),s=byAbility[name];
-  const stage=this.GetCaster()?.FindModifierByName("modifier_wtd_runtime")?.GetStackCount() ?? 0;
+  // 客户端预览技能时，施法者及自动施法接口可能还未就绪。
+  const stage=this.GetCaster()?.FindModifierByName?.("modifier_wtd_runtime")?.GetStackCount() ?? 0;
   if(name==="wtd_h000_q") {
-    const fire=this.GetAutoCastState();
+    const fire=this.GetAutoCastState?.() ?? false;
     return stage===2?(fire?6:7):(fire?17:16);
   }
   if(stage===2 && s.jobCd!==undefined) return s.jobCd;
@@ -48,13 +49,13 @@ env.modifier_wtd_recast={
 };
 for(const name of ["wtd_e007_q","wtd_h01q_w","wtd_n01l_w"]) {
   env[name].GetManaCost=function(this:CDOTABaseAbility) {
-    return this.GetCaster().HasModifier("modifier_wtd_recast")?0:(byAbility[this.GetAbilityName()].mana ?? 35);
+    return this.GetCaster()?.HasModifier?.("modifier_wtd_recast")?0:(byAbility[this.GetAbilityName()].mana ?? 35);
   };
 }
 
 // 毒箭和火箭共用一个按钮，切换箭种时同步原生技能栏。
 env.wtd_h000_q.GetAbilityTextureName=function(this:CDOTABaseAbility) {
-  return this.GetAutoCastState()?"clinkz_searing_arrows":"viper_poison_attack";
+  return this.GetAutoCastState?.()?"clinkz_searing_arrows":"viper_poison_attack";
 };
 
 type Mod=CDOTA_Modifier_Lua;

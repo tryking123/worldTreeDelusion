@@ -17,9 +17,12 @@
           <Label class="Brand" text="#addon_game_name" />
           <Label class="Eyebrow" text="THREE KINGDOMS RPG" />
         </Panel>
-        <Label class="Chapter" text="东卷选将     /     1–4 人合作" />
+        <Label class="Chapter" text="东卷选将  ·  剧情难七「诛神」" />
         <Panel class="Spacer" />
-        <Label class="Help" text="全部免费    ·    可与队友同选" />
+        <Label id="SelectionStatus" class="Help" text="全部免费    ·    可与队友同选" />
+        <Button id="SelectionPause" enabled="false">
+          <Label id="SelectionPauseText" text="暂停游戏" />
+        </Button>
         <Label id="Timer" text="-- 秒" />
       </Panel>
       <Panel class="Track"><Panel id="TimeLeft" /></Panel>
@@ -28,7 +31,7 @@
           <Panel class="SearchRow">
             <Panel class="Input">
               <TextEntry id="HeroSearch" />
-              <Label id="HeroSearchHint" hittest="false" text="搜索英雄、编号、职业、技能或载体名" />
+              <Label id="HeroSearchHint" hittest="false" text="搜索英雄、编号、职业、技能或开局物品" />
             </Panel>
             <Button id="ResetSearch"><Label text="重置" /></Button>
           </Panel>

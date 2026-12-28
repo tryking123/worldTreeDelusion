@@ -2,6 +2,7 @@ import {Actor,Combat,live} from "../combat";
 import {award,playerOf} from "../playerHero";
 import {exchange,idOf,Instance,inventory,labels,notify} from "./state";
 import {invite} from "./invitations";
+import {trialGear} from "./starting";
 import {hunts,storyItems,unlockPrices} from "./contracts";
 export {storyItems} from "./contracts";
 
@@ -12,10 +13,6 @@ let base:CDOTA_BaseNPC|undefined,level=0,stoppedUntil=0,protectedUntil=0;
 const army:Target[]=[];
 const models:Record<string,string>={nban:"treant",nbrg:"spirit",ngno:"wolf",nkob:"spider",nslh:"dragon",
   nskg:"treant",U001:"spirit",n00U:"spirit",n00V:"golem",e00P:"treant",E003:"dragon"};
-// 原图 J56078–56098。这里只保存当前英雄本局的测试选择。
-const trialGear:Record<string,[string,string]>={
-  E00X:["I0E2","I0E3"],H01G:["I0EC","I0EB"],E010:["I0EU","I0ET"],H01H:["I0EY","I0F2"]
-};
 
 function practiceBase(h:Actor) {
   if(live(base)) return base;
@@ -131,8 +128,23 @@ function transport(h:Actor) {
   return controller.SpawnCourierAtPosition(h.GetAbsOrigin());
 }
 
+// 正式称号摊与本地试用品共享加成标记。称号本身不占行囊，转生沿用同一份背包数据。
+export function enableTitle(h:Actor,id:string) {
+  const b=inventory(h),n=b.counters;
+  if(n[id]===1) return "该称号已生效";
+  if(id==="I0DE") {
+    const u=transport(h);
+    if(!u || u.IsNull() || u.GetPlayerOwnerID()!==playerOf(h)) return "未找到自己的信使";
+    if(!u.AddNewModifier(u,undefined,"modifier_wtd_transport",{})) return "信使未获得加速";
+  }
+  if(id==="I0DF") n.seed=(n.seed ?? 0)+50;
+  if(id==="I0DK") award(h,396,ModifyGoldReason.UNSPECIFIED);
+  if(id==="I0HQ") b.permanent.speed=(b.permanent.speed ?? 0)+50;
+  n[id]=1;
+}
+
 export function useStory(h:Participant,item:Instance,id:string,index:number):string|undefined {
-  const test=IsInToolsMode() && !IsDedicatedServer() && item.labOwner===playerOf(h);
+  const test=item.labOwner===playerOf(h) && (GameRules.IsCheatMode() || (IsInToolsMode() && !IsDedicatedServer()));
   if(storyItems[id].test && !test) return "此项仅用于本地模拟";
   if(index<0 || index>=6 || h.GetItemInSlot(index)!==item || idOf(item)!==id) return "物品已变动";
   const b=inventory(h),n=b.counters,now=GameRules.GetGameTime();
@@ -194,6 +206,7 @@ export function useStory(h:Participant,item:Instance,id:string,index:number):str
     const hero=h.wtdId ?? "",gear=trialGear[hero],key="trialGear"+hero;
     if(id==="I0EM") {
       if(!gear) return "仅吉尔加美什、妖精公主、魔枪士和白玉京可启用";
+      if(n.startingGear===1) return "开局已发放专属装备和符石";
       if(n.pack===1) return "本局已领取礼包，请在领取前启用";
       if(n[key]===1) return "本局已启用专属装备";
       if(!use()) return "物品已变动";
@@ -204,7 +217,7 @@ export function useStory(h:Participant,item:Instance,id:string,index:number):str
     if(id==="I0BF" && n.vip===1) return "本局体验资格已启用";
     if(id==="I0BG" && n.vip!==1) return "请先使用 I0BF 启用本局体验资格";
     if(id==="I0BG" && n.pack===1) return "本局已领取";
-    if(id==="I0BG" && gear && n[key]===1) {
+    if(id==="I0BG" && gear && n[key]===1 && n.startingGear!==1) {
       // 沿用凭证的测试归属，不赋予宝箱来源。整批交付后才能结算额外收益。
       if(!exchange(h,[index],["I0BH",gear[0],gear[1]],undefined,0)) return "礼包未领取，请确认主栏和背包还有两个空格";
     } else if(!use(id==="I0BG"?"I0BH":id==="I0HW"?"I09Q":undefined)) return "物品已变动";

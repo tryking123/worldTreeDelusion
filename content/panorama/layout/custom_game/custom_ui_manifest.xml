@@ -1,7 +1,9 @@
 <root>
   <Panel>
     <CustomUIElement type="HeroSelection" layoutfile="file://{resources}/layout/custom_game/wtd_select.xml" />
+    <CustomUIElement type="Hud" layoutfile="file://{resources}/layout/custom_game/wtd_map.xml" />
     <CustomUIElement type="Hud" layoutfile="file://{resources}/layout/custom_game/wtd_item_lab.xml" />
+    <CustomUIElement type="Hud" layoutfile="file://{resources}/layout/custom_game/wtd_east.xml" />
     <CustomUIElement type="Hud" layoutfile="file://{resources}/layout/custom_game/wtd_command.xml" />
   </Panel>
 </root>

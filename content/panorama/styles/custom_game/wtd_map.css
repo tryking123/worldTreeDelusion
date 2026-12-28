@@ -1,0 +1,89 @@
+.AtlasRoot {
+  width: 100%;
+  height: 100%;
+  font-family: Radiance, "Microsoft YaHei";
+}
+#AtlasRestore, #AtlasSheet {
+  align: left bottom;
+  background-color: gradient(linear, 0% 0%, 94% 99%, from(#1c413bfa), to(#0d2227fc));
+  border: 1px solid #bc9c61;
+  box-shadow: #000a 0px 4px 14px 0px;
+}
+#AtlasRestore { margin: 0px 0px 310px 10px; padding: 7px 15px; }
+#AtlasSheet { flow-children: down; padding: 0px 5px 5px; margin: 0px 0px 8px 8px; }
+#AtlasSheet.Expanded { align: center center; margin: 0px; padding: 2px 10px 10px; }
+#AtlasHeader { width: 256px; height: 33px; flow-children: right; }
+.Expanded #AtlasHeader { width: 860px; height: 46px; }
+.AtlasRoot Label { color: #e0d9bd; font-size: 17px; align: center center; }
+#AtlasTitle, #AtlasHeading { color: #ffe1a1; font-size: 19px; font-weight: semi-bold; margin-left: 5px; }
+.Expanded #AtlasTitle { font-size: 23px; }
+.AtlasSpacer { width: fill-parent-flow(1.0); }
+#AtlasStock, #AtlasExpand { height: 100%; padding: 0px 10px; }
+#AtlasStock Label { color: #a5c2b4; font-size: 16px; }
+#AtlasExpand Label { color: #f8d397; }
+#AtlasExpand { background-color: #73604161; }
+.AtlasContent { flow-children: right; }
+#AtlasViewport { width: 256px; height: 256px; background-color: #071416; }
+.Expanded #AtlasViewport { width: 648px; height: 648px; }
+#AtlasMap, #AtlasPins, #AtlasRegions { width: 100%; height: 100%; }
+#AtlasGuide, #AtlasPins, #AtlasRegions { visibility: collapse; }
+.Expanded #AtlasGuide, .Expanded #AtlasPins, .Expanded #AtlasRegions { visibility: visible; }
+#AtlasGuide { width: 212px; height: 648px; flow-children: down; padding: 6px 0px 0px 12px; }
+#AtlasHeading { horizontal-align: left; margin-bottom: 8px; }
+#AtlasPlaces { width: 100%; height: fill-parent-flow(1.0); flow-children: down; overflow: squish scroll; }
+.AtlasPlace {
+  width: 100%;
+  height: 33px;
+  flow-children: right;
+  border-bottom: 1px solid #96bb9522;
+  padding: 0px 5px;
+}
+.AtlasPlace .AtlasName { margin-left: 8px; width: fill-parent-flow(1.0); text-overflow: shrink; white-space: nowrap; }
+.AtlasPlace .AtlasKind { color: #9cbfae; font-size: 15px; }
+#AtlasSelf { width: 100%; height: 38px; background-color: #244a42; border: 1px solid #ad975f; margin: 8px 0px; }
+.AtlasRoot .AtlasNote { color: #a5c5b7; font-size: 15px; width: 100%; }
+#AtlasCamera { width: 100%; flow-children: down; margin-top: 7px; padding-top: 6px; border-top: 1px solid #ac985c70; }
+#AtlasCameraRow { width: 100%; height: 34px; margin-top: 5px; flow-children: right; }
+#AtlasCameraRow Button { width: 37px; height: 100%; background-color: #244a42; border: 1px solid #789e8c; }
+#AtlasCameraRow Button:disabled { opacity: 0.35; }
+#AtlasCameraRow #AtlasDefault { width: 57px; margin-left: 6px; border-color: #ad975f; }
+#AtlasDistance { width: fill-parent-flow(1.0); text-align: center; font-size: 19px; color: #ffe1a1; }
+#AtlasCameraNote {
+  align: center top;
+  margin-top: 120px;
+  padding: 7px 15px;
+  color: #ffe3a9;
+  font-size: 18px;
+  border-bottom: 2px solid #ba975d;
+  background-color: #0d2227f7;
+}
+.AtlasRoot .AtlasNumber {
+  width: 20px;
+  height: 20px;
+  font-size: 15px;
+  text-align: center;
+  border-radius: 50%;
+  border: 1px solid #fff2cf;
+  font-weight: bold;
+  color: #102224;
+  background-color: #ffcd74;
+}
+#AtlasPins .AtlasNumber, #AtlasRegions .AtlasRegion {
+  align: left top;
+  box-shadow: #000c 0px 2px 4px 0px;
+}
+.AtlasRoot .AtlasNumber.board { background-color: #ffa387; }
+.AtlasRoot .AtlasNumber.shop { background-color: #a8e6b8; }
+.AtlasRoot .AtlasNumber.travel { background-color: #92d6f7; }
+#AtlasPins .AtlasNumber.Focus { border-radius: 0px; brightness: 1.4; transform: scale3d(1.3,1.3,1); }
+#AtlasRegions .AtlasRegion {
+  padding: 1px 7px;
+  background-color: #071b20d8;
+  color: #fff0bc;
+  border: 1px solid #e4c98896;
+  font-size: 17px;
+}
+#AtlasStock:hover, #AtlasExpand:hover, #AtlasRestore:hover, #AtlasSelf:hover, .AtlasPlace:hover, #AtlasCameraRow Button:hover:enabled {
+  background-color: #37685ef9;
+  brightness: 1.3;
+}

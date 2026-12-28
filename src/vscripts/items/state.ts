@@ -22,6 +22,7 @@ export interface Active {
   bonus:GearBonus;
 }
 export type Inventory = {
+  storage?:Partial<Record<number,Instance>>;
   pet?:Instance;
   rune?:Instance;
   bonuses:GearBonus;
@@ -52,11 +53,20 @@ for(const [id,name,count] of names) {
 export function idOf(item:Instance|undefined) {
   return item && !item.IsNull() ? byName[item.GetAbilityName()] : undefined;
 }
-export function notify(hero:Actor,message:string,ok=true,seq=0) {
+// 大背包只用于存放。领取唯一凭证时查重，不把它并入装备、施法、交付和合成的槽位。
+export function stored(h:Actor,id:string,accept?:(this:void,item:Instance)=>boolean):boolean {
+  const storage=inventory(h).storage;
+  if(storage) for(let slot=9;slot<45;slot++) {
+    const item=storage[slot];
+    if(item && idOf(item)===id && (!accept || accept(item))) return true;
+  }
+  return false;
+}
+export function notify(hero:Actor,message:string,ok=true,seq=0,quickEnt?:number) {
   const audit=inventory(hero).audit;
   if(audit) {audit.result=ok;audit.message=message;return;}
   const p=PlayerResource.GetPlayer(playerOf(hero));
-  if(p) CustomGameEventManager.Send_ServerToPlayer(p,"wtd_item_result",{seq,ok:ok?1:0,message});
+  if(p) CustomGameEventManager.Send_ServerToPlayer(p,"wtd_item_result",{seq,ok:ok?1:0,message,quickEnt});
   if(IsInToolsMode()) print("[WTD-ITEM]",playerOf(hero),seq,ok?"OK":"NO",message);
 }
 export function locate(h:Actor,item:Instance,limit=6) {
@@ -65,7 +75,7 @@ export function locate(h:Actor,item:Instance,limit=6) {
 }
 
 // 所有产物先创建好，再暂时取出已核对的材料。交付失败时回滚，同一槽位只接受一次。
-export function exchange(h:Actor,indices:number[],give:string[],lab?:PlayerID,tier?:number) {
+export function exchange(h:Actor,indices:number[],give:string[],lab?:PlayerID,tier?:number,preferBackpack=false) {
   const taken:Instance[]=[], created:Instance[]=[];
   let free=0;
   for(let i=0;i<9;i++) if(!h.GetItemInSlot(i)) free++;
@@ -80,7 +90,7 @@ export function exchange(h:Actor,indices:number[],give:string[],lab?:PlayerID,ti
     const a=(labels[id] && CreateItem(key(id),undefined,h)) as Instance|undefined;
     if(!a) {for(const it of created) UTIL_Remove(it);return false;}
     a.labOwner=lab;
-    if(id==="I08B") a.bound=playerOf(h);
+    if(id==="I08B" || id==="I00G" || id==="I00H") a.bound=playerOf(h);
     const direct=taken.length===0 && lab!==undefined;
     a.originTier=created.length===0 && tier!==undefined ? tier : direct?sourceOf(id):0;
     if(charges[id]) a.SetCurrentCharges(charges[id]);
@@ -103,6 +113,16 @@ export function exchange(h:Actor,indices:number[],give:string[],lab?:PlayerID,ti
         if(now>=0 && now!==indices[i]) h.SwapItems(now,indices[i]);
       }
       return false;
+    }
+  }
+  if(preferBackpack) {
+    let dest=6;
+    for(const item of created) {
+      const slot=locate(h,item,9);
+      if(slot<0 || slot>=6) continue;
+      while(dest<9 && h.GetItemInSlot(dest)) dest++;
+      if(dest>=9) break;
+      h.SwapItems(slot,dest++);
     }
   }
   // 单件替换时保持原有快捷键和同部位优先级，哪怕前面有空格。

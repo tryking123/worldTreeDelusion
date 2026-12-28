@@ -2,19 +2,56 @@
   <styles>
     <include src="file://{resources}/styles/custom_game/wtd_command.css" />
     <include src="file://{resources}/styles/custom_game/wtd_guide.css" />
+    <include src="file://{resources}/styles/custom_game/wtd_hud.css" />
   </styles>
   <scripts>
     <include src="file://{resources}/scripts/custom_game/wtd_catalog.js" />
     <include src="file://{resources}/scripts/custom_game/wtd_guide.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_hud.js" />
     <include src="file://{resources}/scripts/custom_game/wtd_command.js" />
     <include src="file://{resources}/scripts/custom_game/wtd_gallery.js" />
   </scripts>
   <Panel class="CmdRoot" hittest="false">
+    <Panel id="BattleBar" visible="false" hittest="false">
+      <Panel class="HudCrest">
+        <Button id="HudFace">
+          <Image id="HudPortrait" scaling="stretch-to-cover-preserve-aspect" />
+          <Panel id="HudFallen"><Label id="HudRevive" /></Panel>
+        </Button>
+        <Label id="HudLevel" />
+      </Panel>
+      <Button id="HudProfile" hittestchildren="false">
+        <Panel class="HudHeader">
+          <Label id="HudName" />
+          <Label id="HudStage" />
+        </Panel>
+        <Panel id="HudNumbers">
+          <Panel id="HudAttributes" />
+          <Panel id="HudCombat" />
+        </Panel>
+        <Panel id="HudExperience"><Panel id="HudXP" /></Panel>
+      </Button>
+      <Panel class="HudCut" />
+      <Panel id="HudSkills">
+        <Panel id="HudSpells" />
+        <Panel class="HudVital"><Panel id="HudHealth" /><Label id="HudHP" /></Panel>
+        <Panel class="HudVital"><Panel id="HudMana" /><Label id="HudMP" /></Panel>
+      </Panel>
+      <Panel class="HudCut" />
+      <Panel id="HudGear">
+        <Panel id="HudBagTop"><Label text="装备" /><Label id="HudStorage" text="背包" /></Panel>
+        <Panel id="HudItems" />
+        <Panel id="HudWealth"><Label id="HudGold" /><Label id="HudWood" /><Label id="HudSeed" /></Panel>
+      </Panel>
+    </Panel>
     <Panel id="Command" visible="false" hittest="false">
       <Panel id="CmdDock">
         <Button id="CmdSkills" class="CmdTab"><Label text="战技" /></Button>
+        <Button id="CmdStats" class="CmdTab"><Label text="属性" /></Button>
         <Button id="CmdBag" class="CmdTab"><Label text="行囊" /></Button>
+        <Button id="CmdStorage" class="CmdTab"><Label text="仓库" /></Button>
         <Button id="CmdKeys" class="CmdTab"><Label text="改键" /></Button>
+        <Button id="CmdHud" class="CmdTab"><Label id="HudStyle" text="原生栏" /></Button>
       </Panel>
       <Panel id="CmdSheet" visible="false">
         <Panel class="CmdHeading">
@@ -37,10 +74,61 @@
         <Panel id="CmdGuideTabs" class="GuideTabs" visible="false" />
         <Panel id="CmdGuideRows" class="GuideRows" visible="false" />
         <Panel id="CmdSpellRows" />
-        <Panel id="CmdBackpack">
-          <Panel id="CmdBelt" />
-          <Label class="CmdPackText" text="背包    /    仅存放，移入主栏后生效" />
-          <Panel id="CmdReserve" />
+        <Panel id="CmdStatsPage" visible="false">
+          <Panel class="StatHeader">
+            <Label class="StatName" text="项目" />
+            <Label class="StatWhite" text="基础" />
+            <Label class="StatExtra" text="加成" />
+            <Label class="StatTotal" text="合计" />
+          </Panel>
+          <Panel id="CmdStatRows" />
+          <Panel id="CmdAttackLine">
+            <Label text="基础攻击区间" />
+            <Label class="StatWhite" id="CmdAttackRange" />
+            <Label class="StatExtra" id="CmdAttackBonus" />
+          </Panel>
+          <Label id="CmdStatCombat" />
+          <Button id="CmdToBag" class="CmdButton"><Label text="查看行囊" /></Button>
+        </Panel>
+        <Panel id="CmdBagPage" visible="false">
+          <Panel id="CmdBackpack">
+            <Panel id="CmdBelt" />
+            <Label class="CmdPackText" text="随身背包    /    可快捷使用部分消耗品，纪念勋章仍可强化" />
+            <Panel id="CmdReserve" />
+          </Panel>
+          <Button id="CmdBagProfile" hittestchildren="false">
+            <Panel class="StatHeader">
+              <Label class="StatName" text="属性" />
+              <Label class="StatWhite" text="基础" />
+              <Label class="StatExtra" text="加成" />
+            </Panel>
+            <Panel id="CmdBagStatRows" />
+            <Label id="CmdMoreStats" text="查看完整属性  ›" />
+          </Button>
+        </Panel>
+        <Panel id="CmdStore" visible="false">
+          <Panel class="CmdStoreBody">
+            <Panel id="CmdVault" />
+            <Panel class="CmdCarry">
+              <Label id="CmdCarryTitle" class="CmdCarryTitle" />
+              <Panel id="CmdCarryMain" />
+              <Label id="CmdPackTitle" class="CmdCarryTitle" />
+              <Panel id="CmdCarryPack" />
+              <Label class="CmdStoreHelp" text="右键快速存取，优先取回主栏" />
+            </Panel>
+          </Panel>
+          <Panel class="CmdStoreFooter">
+            <Panel class="CmdStorePreview">
+              <Label id="CmdStoreName" />
+              <Panel id="CmdStoreScroll"><Label id="CmdStoreDescription" /></Panel>
+            </Panel>
+            <Panel class="CmdStoreActions">
+              <Button id="CmdDeposit" class="CmdButton CmdGold"><Label text="存入仓库" /></Button>
+              <Button id="CmdRelocate" class="CmdButton"><Label id="CmdRelocateText" text="移动或交换" /></Button>
+              <Button id="CmdTakeMain" class="CmdButton CmdGold"><Label text="取到主栏" /></Button>
+              <Button id="CmdTakePack" class="CmdButton"><Label text="取到背包" /></Button>
+            </Panel>
+          </Panel>
         </Panel>
         <Panel id="CmdBindings">
           <Panel id="CmdOrder" />

@@ -1,0 +1,64 @@
+import {key} from "../items/state";
+import {passageProgress} from "./passage";
+import {questStage} from "./quests";
+import {chainFleet} from "./stratagems";
+
+let crossed=false,flown=false,landed=false,opened=false,towers=0,ships=0,xiahou=false,cao=false,entered=false;
+const fallen:Record<string,number>={};
+export const rooms=[
+  ["练功房","nban","wtd_trial_room_01"],["刷钱房","e004","wtd_trial_room_02"],
+  ["木头房","efon","wtd_trial_room_04"],["种子房","e005","wtd_trial_room_03"]
+];
+
+export function chapter() {
+  return cao?5:passageProgress().gates>=5?4:flown?3:crossed?2:1;
+}
+export function arrived(destination:string) {
+  if(destination==="wtd_c02_entry" && questStage()>=3) crossed=true;
+  if(destination==="wtd_c03_entry" && passageProgress().luDead) flown=true;
+  if(destination==="wtd_c04_switch" && chapter()===4) landed=true;
+  if(cao && destination.startsWith("wtd_c05_")) entered=true;
+}
+export function riverState() {return {landed,opened,towers,ships,cao,entered};}
+export function riverTrack() {
+  if(cao) return "荆州 · 前往主城整备，城西市集、城东驿站";
+  if(chapter()<4) return "";
+  if(!landed) return "江东 · 向西北前往船坞，雇船登陆";
+  if(!opened) return "江东 · 击破登陆处的军营开关";
+  if(towers<27) return "江东 · 拆除九处塔阵 "+towers+"/27，找接应使换岸";
+  return ships<40?"水寨 · 击沉战舰 "+ships+"/40":"水寨 · 北上击败曹操，打开荆州通路";
+}
+export function riverSpawns() {
+  const rows:{raw:string;anchor:string;count:number}[]=[];
+  // J30652、31105。舰队覆灭只检查夏侯恩是否在场，两把剑分别在各自阵亡时掉落。
+  if(towers===27 && !xiahou) rows.push({raw:"H00V",anchor:"wtd_c04_xiahou",count:1});
+  if(cao) {
+    for(const [,raw,anchor] of rooms) rows.push({raw,anchor,count:10});
+  } else if(landed && !opened) rows.push({raw:"hSwitch",anchor:"wtd_c04_switch",count:1});
+  else if(opened && towers<27) {
+    for(let i=1;i<=9;i++) {
+      const anchor="wtd_c04_tower_0"+i;
+      rows.push({raw:"hTower",anchor,count:3-(fallen[anchor] ?? 0)});
+    }
+  } else if(towers===27) {
+    for(let i=1;i<=4;i++) {
+      const anchor="wtd_c04_fleet_0"+i;
+      rows.push({raw:"hbsh",anchor,count:10-(fallen[anchor] ?? 0)});
+    }
+    if(ships===40) rows.push({raw:"U008",anchor:"wtd_c04_admiral",count:1});
+  }
+  return rows;
+}
+export function riverKill(raw:string,position:Vector,anchor:string) {
+  if(raw==="hSwitch" && landed) opened=true;
+  if(raw==="hTower" || raw==="hbsh") {
+    fallen[anchor]=(fallen[anchor] ?? 0)+1;
+    if(raw==="hTower") towers++;
+    else if(++ships===40) chainFleet(!xiahou);
+  }
+  if(raw==="H00V" && !xiahou || raw==="U008" && !cao) {
+    if(raw==="H00V") xiahou=true;else cao=true;
+    const item=CreateItem(key(raw==="H00V"?"I0A1":"I0A0"),undefined,undefined);
+    if(item) CreateItemOnPositionSync(position,item);
+  }
+}

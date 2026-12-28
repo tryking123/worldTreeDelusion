@@ -2,8 +2,9 @@ import {abilityName,Actor,Combat,live,retainedState} from "./combat";
 import {prepare,refreshGrowth} from "./book";
 import {award,balance,playerOf,spend} from "./playerHero";
 import {extraSkills} from "./extraSkills";
-import {exchange,idOf,Instance,inventory,Inventory,labels,locate,notify} from "./items/state";
+import {exchange,idOf,Instance,inventory,Inventory,labels,locate,notify,stored} from "./items/state";
 import {transferContracts} from "./items/story";
+import {STORY_DIFFICULTY} from "./east/monsters";
 
 const levels=[100,103,106,109,111,111],seeds=[30,50,100,150,200,300];
 // J 44610 使用原掉落表下标 88–106。每个玩家只抽取一次，重试保留结果。
@@ -28,7 +29,7 @@ export function progress(h:Candidate) {
   const next=r>=6?"已完成六转":levels[r]+" 级 · 证明 ×1 · 5000 金 · 50 木 · "+seeds[r]+" 种子";
   const test=h.trial;
   const task=test?test.kind+"试炼进行中":h.heart===1?"腾出一格后再次使用挑战心魔领取证明":job?"已转职":n.task===3?"再次使用转职令领取专属":n.task===2?"使用转职令，20 秒内击败 8 个幻象":n.task===1?"使用转职令，在木桩 600 范围内坚持 10 秒":h.relic?"提交 "+labels[h.relic]+" "+h.relic+"，再用转职令":"三转 111 级，携带心魔证明使用转职令";
-  return {rebirth:r,job:job?1:0,next,task,difficulty:n.difficulty ?? 2};
+  return {rebirth:r,job:job?1:0,next,task,difficulty:STORY_DIFFICULTY};
 }
 function slotOf(h:Actor,id:string) {
   for(let i=0;i<6;i++) {
@@ -92,6 +93,11 @@ function changeBody(h:Candidate,remove:number[],asura:boolean):Candidate|undefin
   }
   next.wtdPlayer=pid;
   for(const [,it] of items) if(it.GetPurchaser()===h) it.SetPurchaser(next);
+  // 大背包中的原实例随 bag 交接，不经过主栏，避免临时触发装备或合成。
+  if(bag.storage) for(let slot=9;slot<45;slot++) {
+    const it=bag.storage[slot];
+    if(it && !it.IsNull() && it.GetPurchaser()===h) it.SetPurchaser(next);
+  }
   for(const q of bag.guards ?? []) if(live(q.unit)) UTIL_Remove(q.unit);
   bag.guards=[];bag.familiar=undefined;bag.active=[];bag.bonuses={};bag.counters.pulse=-1;
   next.wtdBag=bag;
@@ -234,7 +240,7 @@ export function ascend(h:Candidate,index:number,id:string):string|undefined {
   if(id==="I08C") {
     if(r>=6) return "已达六转";
     if(h.GetLevel()<levels[r]) return "需要 "+levels[r]+" 级";
-    if(!proofOK) return "主栏需要属于自己的心魔证明";
+    if(!proofOK) return stored(h,"I08B")?"请将大背包中的本人心魔证明移到主栏":"主栏需要属于自己的心魔证明";
     if((n.seed ?? 0)<seeds[r] || (n.wood ?? 0)<50 || balance(h)<5000) return "需要 5000 金、50 木和 "+seeds[r]+" 种子";
     const next=changeBody(h,[pi,index],false);
     if(!next) return "转生失败，未扣资源";
@@ -243,11 +249,11 @@ export function ascend(h:Candidate,index:number,id:string):string|undefined {
     notify(next,"第 "+(r+1)+" 转 · 回到 1 级，基础全属性 +100");return;
   }
   if(s.job===1) return "已经完成转职";
-  if((n.difficulty ?? 2)<2 || r<3 || h.GetLevel()<111) return "需要难度 2、至少三转且等级达到 111";
+  if(r<3 || h.GetLevel()<111) return "需要至少三转且等级达到 111";
   if(n.task===3) {promote(h,index);return;}
   if(n.task===1 || n.task===2) return start(h,n.task===1?"木桩":"幻象")?undefined:"无法创建试炼";
   if(!h.relic) {
-    if(!proofOK) return "请再次挑战心魔，携带本人证明寻找华佗";
+    if(!proofOK) return stored(h,"I08B")?"请将大背包中的本人心魔证明移到主栏":"请再次挑战心魔，携带本人证明寻找华佗";
     h.relic=relics[RandomInt(0,relics.length-1)];
   }
   const slot=slotOf(h,h.relic);
@@ -257,9 +263,9 @@ export function ascend(h:Candidate,index:number,id:string):string|undefined {
   notify(h,"已归还 "+labels[h.relic]+"，再次使用转职令进行木桩训练");
 }
 
-// 只从已验证连接的本地物品测试菜单调用。测试包走正常道具入口，速测只影响本局英雄。
+// 作弊房间的发放请求已验证连接。本地命令行验证也会直接使用这些测试包。
 export function trainingKit(h:Candidate,action:string) {
-  if(!IsInToolsMode() || IsDedicatedServer() || h.trial) return "当前无法发放";
+  if((!GameRules.IsCheatMode() && (!IsInToolsMode() || IsDedicatedServer())) || h.trial) return "当前无法发放";
   const n=inventory(h).counters;
   if(action==="maxjob" && (state(h).rebirth ?? 0)===6 && state(h).job===1) return "已经六转并完成转职";
   const give=action==="rebirth"?["I08B","I08C"]:action==="challenge"?["I08A"]:action==="career"?

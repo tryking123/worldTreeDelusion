@@ -150,3 +150,119 @@
 .CmdLetter { width: 43px; height: 39px; margin-right: 4px; margin-bottom: 5px; background-color: #102124; border: 1px solid #4b7672; }
 .CmdLetter Label { font-size: 18px; }
 .CmdLetter.Selected { opacity: 1; }
+
+/* 仓库和主栏同时呈现。36 格按六列排列，窄屏同样保留底部战斗栏。 */
+#CmdSheet.StorageOpen { width: 870px; }
+#CmdStore { width: 100%; flow-children: down; }
+.CmdStoreBody { flow-children: right; width: 100%; height: 342px; }
+#CmdVault, #CmdCarryMain, #CmdCarryPack { flow-children: right-wrap; }
+#CmdVault { width: 460px; height: 342px; }
+.CmdCarry {
+  width: fill-parent-flow(1.0);
+  height: 100%;
+  margin-left: 7px;
+  padding-left: 13px;
+  border-left: 1px solid #b49b6650;
+  flow-children: down;
+}
+.CmdCarryTitle { font-size: 18px; color: #ead3a6; height: 30px; }
+#CmdCarryMain { width: 100%; height: 166px; }
+#CmdCarryPack { width: 100%; height: 83px; }
+#CmdPackTitle { margin-top: 6px; }
+.CmdStoreHelp { color: #a9c3b8; font-size: 16px; margin-top: 2px; }
+.StoreCell {
+  background-color: #091b21c0;
+  width: 71px;
+  height: 52px;
+  margin: 0px 5px 5px 0px;
+  border: 1px solid #668e8380;
+}
+.StoreCell.Carried { width: 111px; height: 78px; background-color: #0c2026df; }
+.StoreCell.Stored { border-color: #b7985bc9; }
+.StoreCell.Empty { background-color: #07171a82; border-color: #557d7659; }
+.StoreCell .StoreImage { width: 64px; height: 48px; align: center center; }
+.Carried .StoreImage { vertical-align: top; margin-top: 3px; }
+.StoreCell .StoreIndex { align: center center; color: #7d9b96; font-size: 17px; }
+.StoreCell .StoreCaption {
+  align: center bottom;
+  width: 100%;
+  height: 22px;
+  padding: 0px 4px;
+  font-size: 16px;
+  color: #f4ead6;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.Carried .CmdCount { margin-bottom: 24px; }
+.StoreCell.Target { border-color: #81b5a3; background-color: #24584566; }
+.StoreCell:hover { border-color: #bad6bc; brightness: 1.35; }
+.StoreCell.Selected { border: 2px solid #ffcf75; background-color: #73513488; box-shadow: #e8c57d44 0px 0px 5px 1px; }
+.CmdStoreFooter {
+  width: 100%;
+  height: 162px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  flow-children: right;
+  background-color: #081b20bb;
+}
+.CmdStorePreview { width: fill-parent-flow(1.0); height: 100%; margin-right: 16px; flow-children: down; }
+#CmdStoreName { height: 30px; width: 100%; color: #ffe2a4; font-size: 21px; text-overflow: shrink; }
+#CmdStoreScroll { margin-top: 5px; width: 100%; height: fill-parent-flow(1.0); overflow: squish scroll; }
+#CmdStoreDescription { width: 100%; color: #cadfd6; font-size: 17px; line-height: 23px; padding-right: 7px; }
+.CmdStoreActions { width: 298px; height: 104px; flow-children: right-wrap; vertical-align: center; }
+.CmdStoreActions .CmdButton { width: 140px; height: 44px; margin: 4px; padding: 0px 7px; }
+
+/* 属性明细与行囊共用基础和加成两列。行囊保留原有三列物品宽度。 */
+#CmdSheet.BagOpen { width: 900px; }
+#CmdSheet.BagOpen #CmdDetail { height: 204px; }
+#CmdBagPage { width: 100%; height: 296px; flow-children: right; }
+#CmdBagPage #CmdBackpack { width: 574px; }
+#CmdBagProfile {
+  width: fill-parent-flow(1.0);
+  margin: 0px 0px 12px 12px;
+  height: 284px;
+  flow-children: down;
+  padding: 4px 12px;
+  background-color: #07191f99;
+  border: 1px solid #54827670;
+}
+#CmdBagProfile:hover { border-color: #caae73; brightness: 1.16; }
+#CmdStatsPage, #CmdStatRows, #CmdBagStatRows { width: 100%; flow-children: down; }
+#CmdStatsPage { padding: 0px 15px 16px; background-color: #07191fb5; }
+#CmdSheet .StatHeader, #CmdSheet .StatLine, #CmdAttackLine {
+  width: 100%;
+  height: 51px;
+  flow-children: right;
+  border-bottom: 1px solid #7ba39436;
+}
+#CmdSheet .StatHeader { height: 43px; border-bottom-color: #c1a66d87; }
+#CmdSheet .StatHeader Label, #CmdSheet .StatLine Label, #CmdAttackLine Label {
+  width: fill-parent-flow(1.0);
+  height: 26px;
+  font-size: 20px;
+  font-weight: semi-bold;
+  color: #c1d4cd;
+  vertical-align: center;
+  text-align: right;
+  text-overflow: shrink;
+  white-space: nowrap;
+  margin-left: 4px;
+}
+#CmdSheet .StatHeader Label { font-size: 17px; }
+#CmdSheet .StatHeader .StatName, #CmdSheet .StatLine .StatName { width: 90px; text-align: left; margin-left: 0px; }
+#CmdSheet .StatLine .StatWhite, #CmdSheet .StatHeader .StatWhite, #CmdAttackLine .StatWhite { color: #fff; }
+#CmdSheet .StatLine .StatExtra, #CmdSheet .StatHeader .StatExtra, #CmdAttackLine .StatExtra { color: #7fe78b; }
+#CmdSheet .StatLine .StatExtra.Loss, #CmdAttackLine .StatExtra.Loss { color: #ff8075; }
+#CmdSheet .StatLine .StatExtra.Zero { color: #79948d; }
+#CmdSheet .StatLine .StatTotal, #CmdSheet .StatHeader .StatTotal { color: #ffe09c; }
+#CmdSheet #CmdBagProfile .StatHeader, #CmdSheet #CmdBagProfile .StatLine { height: 34px; }
+#CmdSheet #CmdBagProfile .StatName { width: 48px; }
+#CmdSheet #CmdBagProfile .StatHeader Label, #CmdSheet #CmdBagProfile .StatLine Label { font-size: 17px; height: 23px; }
+#CmdMoreStats { align: center center; color: #e3c690; font-size: 16px; margin-top: 7px; }
+#CmdAttackLine { border-bottom: 0px; height: 44px; margin-top: 10px; }
+#CmdAttackLine Label { font-size: 18px; text-align: left; margin-left: 0px; }
+#CmdAttackLine #CmdAttackRange { width: 235px; text-align: right; }
+#CmdAttackLine #CmdAttackBonus { text-align: right; }
+#CmdStatCombat { font-size: 17px; color: #b6d3c8; margin: 6px 0px 14px; }
+#CmdToBag { horizontal-align: right; }

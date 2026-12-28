@@ -10,7 +10,10 @@ import {beginItemTrial,itemTrialEnabled} from "./items/trial";
 import {beginSweep,sweepEnabled} from "./items/sweep";
 import {installPanel} from "./command_panel";
 import {growthTrialEnabled,beginGrowthTrial} from "./growthTrial";
-import {setupLevels} from "./ascension";
+import {installDifficulty} from "./difficulty";
+import {arenaOrder,installArena} from "./east/arena";
+import {setupLevels} from "./experience";
+import {attachArmor,setupAttributes} from "./armor";
 import {installLab} from "./items/lab";
 import {installBonuses} from "./items/passives";
 import {installStorage} from "./items/storage";
@@ -25,7 +28,7 @@ import {coldStarParticle} from "./items/coldStar";
 
 declare global {
   interface CustomNetTableDeclarations {
-    wtd_selection: Record<string,{id:string;deadline:number;enabled?:number}>;
+    wtd_selection: Record<string,{id:string;deadline:number;enabled?:number;host?:number}>;
   }
   interface CustomGameEventDeclarations {
     wtd_pick: {id:string};
@@ -57,6 +60,7 @@ function submit(playerId:PlayerID,id:string) {
 
 function setup() {
   const mode=GameRules.GetGameModeEntity();
+  setupAttributes(mode);
   const items=itemTrialEnabled();
   const sweep=sweepEnabled();
   const growth=growthTrialEnabled();
@@ -89,7 +93,7 @@ function setup() {
   mode.SetStickyItemDisabled(true);
   mode.SetExecuteOrderFilter(function(e) {
     const order=e.order_type;
-    if(east && (order===UnitOrder.TRAIN_ABILITY || (order===UnitOrder.PICKUP_ITEM && !canPickEastLoot(e)))) return false;
+    if(east && (!arenaOrder(e) || order===UnitOrder.TRAIN_ABILITY || (order===UnitOrder.PICKUP_ITEM && !canPickEastLoot(e)))) return false;
     if(order===UnitOrder.PURCHASE_ITEM || order===UnitOrder.SELL_ITEM ||
         order===UnitOrder.SET_ITEM_MARK_FOR_SELL || order===UnitOrder.PREGAME_ADJUST_ITEM_ASSIGNMENT) return false;
     eastOrder(e.issuer_player_id_const);
@@ -103,6 +107,7 @@ function setup() {
   installBonuses();
   installStorage();
   if(east) {
+    installDifficulty();installArena();
     installEastLoot();
     installEast();
     CustomNetTables.SetTableValue("wtd_selection","lessons",{id:"east",deadline:0,enabled:1});
@@ -171,7 +176,9 @@ function setup() {
   }
   ListenToGameEvent("npc_spawned",e=>{
     const h=EntIndexToHScript(e.entindex) as Actor | undefined;
-    if(!h || !h.IsRealHero() || h.IsIllusion()) return;
+    if(!h || !IsValidEntity(h)) return;
+    attachArmor(h);
+    if(!h.IsRealHero() || h.IsIllusion()) return;
     const pid=playerOf(h);
     if(pid<0) return;
     const id=byUnit[h.GetUnitName()] ?? byUnit[PlayerResource.GetSelectedHeroName(pid)];
@@ -201,7 +208,10 @@ function setup() {
   },undefined);
   ListenToGameEvent("dota_player_gained_level",e=>{
     const h=PlayerResource.GetSelectedHeroEntity(e.player_id);
-    if(live(h) && (h as Actor).wtdId) h.SetAbilityPoints(0);
+    if(!live(h) || !(h as Actor).wtdId) return;
+    h.SetAbilityPoints(0);
+    // J41020，百级时累计阵亡不足十次，转生后保留且不重复领取。
+    if(h.GetLevel()>=100 && PlayerResource.GetDeaths(e.player_id)<10) inventory(h).counters.centuryXp=1;
   },undefined);
 }
 

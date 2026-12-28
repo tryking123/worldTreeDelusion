@@ -251,7 +251,7 @@ export const kits: Kits = {
   // 赤瞳
   E015: [
     {
-      icon: "venomancer_poison_sting", mode: "point", cd: 11, mana: 35, range: 700, radius: 350,
+      icon: "venomancer_poison_sting", mode: "point", cd: 11, mana: 10, range: 700, radius: 350,
       desc: "斩击指定区域，造成 4 倍攻击的物理伤害。斩击和普攻均使敌人中毒 2 秒，降低移速和攻速，每秒损失 3% 最大生命。转职后普攻可斩杀生命低于自身当前生命两倍的非玩家目标。",
       cast: c => {
         c.fx(c.p, 350, "blood");
@@ -288,7 +288,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "bloodseeker_bloodrage", mode: "self", cd: 35, mana: 90, desc: "魔化 10 秒，魔法免疫。普攻有 50% 几率追加 5 倍攻击伤害，将普攻实伤的 10% 转为攻击速度，最高 150 点。",
+      icon: "bloodseeker_bloodrage", mode: "self", cd: 35, mana: 75, desc: "魔化 10 秒，魔法免疫。普攻有 50% 几率追加 5 倍攻击伤害，将普攻实伤的 10% 转为攻击速度，最高 150 点。",
       cast: c => {
         c.s.demon = c.now + 10;
         c.s.fury = 0;
@@ -314,7 +314,7 @@ export const kits: Kits = {
   // 宇智波·佐助
   H01K: [
     {
-      icon: "zuus_lightning_bolt", mode: "enemy", cd: 7, mana: 35, range: 700, radius: 500,
+      icon: "zuus_lightning_bolt", mode: "enemy", cd: 7, mana: 10, range: 700, radius: 500,
       desc: "千鸟直击目标，造成 3 倍攻击伤害，并对周围敌人造成 4 倍攻击伤害，命中者眩晕 2 秒。",
       cast: c => {
         c.fx(c.p, 500, "storm");
@@ -325,7 +325,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "antimage_counterspell", mode: "self", cd: 15, mana: 45, desc: "无敌 1 秒，随后获得 5 秒魔法免疫。平时有 25% 几率格挡伤害并短暂眩晕攻击者。",
+      icon: "antimage_counterspell", mode: "self", cd: 15, mana: 20, desc: "无敌 1 秒，随后获得 5 秒魔法免疫。平时有 25% 几率格挡伤害并短暂眩晕攻击者。",
       cast: c => {
         const duration = c.job ? 4 : 1;
         if (c.job) c.mark("job");
@@ -340,9 +340,9 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "zuus_thundergods_wrath", mode: "enemy", cd: 20, mana: 75, range: 800, radius: 1000, stats: { magicResist: 25 },
+      icon: "zuus_thundergods_wrath", mode: "enemy", cd: 20, mana: 35, range: 800, radius: 1000, stats: { magicResist: 25 },
       growth: c => c.mark("combo"),
-      desc: "雷兽降临，范围内造成攻击与法强之和 1.5 倍的伤害，主目标眩晕 3 秒。被动增加 25% 魔抗，普攻有 15% 几率追加 4 倍攻击伤害。",
+      desc: "雷兽降临，范围内造成攻击与法力上限之和 1.5 倍的伤害，主目标眩晕 3 秒。被动增加 25% 魔抗，普攻有 15% 几率追加 4 倍攻击伤害。",
       cast: c => {
         c.fx(c.p, 1000, "storm");
         c.aoe(c.p, 1000, (c.sp + c.ad) * 1.5);
@@ -372,7 +372,7 @@ export const kits: Kits = {
   // 辰南
   O00K: [
     {
-      icon: "nevermore_shadowraze2", mode: "point", cd: 12, mana: 35, range: 500, radius: 300,
+      icon: "nevermore_shadowraze2", mode: "point", cd: 12, mana: 10, range: 500, radius: 300,
       desc: "黑掌在 0.35 秒后轰击地面，造成 4 倍攻击伤害和 2 秒眩晕。",
       cast: c => {
         c.fx(c.p, 300, "dark");
@@ -383,7 +383,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "antimage_blink", mode: "point", cd: 15, mana: 30, range: 650, stats: { evasion: 25 }, growth: c => c.mark("combo"),
+      icon: "antimage_blink", mode: "point", cd: 15, mana: 20, range: 650, stats: { evasion: 25 }, growth: c => c.mark("combo"),
       desc: "瞬移到指定地点，增加 70 攻速和 20% 移速，持续 6 秒。常驻 25% 闪避。",
       cast: c => {
         c.move(c.h, c.p);
@@ -443,7 +443,7 @@ export const kits: Kits = {
       hit: c => { if (active(c, "light")) c.hit(c.t, c.s.arrow ?? 0); },
     },
     {
-      icon: "mirana_leap", mode: "point", cd: 15, mana: 30, range: 600, desc: "飞跃后 5 秒内下次攻击标记目标，使其移速与攻速大幅降低 5 秒。期间命中 4 次，引爆标记造成目标 20% 最大生命伤害，上限 6 倍法强。",
+      icon: "mirana_leap", mode: "point", cd: 15, mana: 30, range: 600, desc: "飞跃后 5 秒内下次攻击标记目标，使其移速与攻速大幅降低 5 秒。期间命中 4 次，引爆标记造成目标 20% 最大生命伤害，上限 6 倍法力上限。",
       cast: c => {
         c.move(c.h, c.p);
         c.s.leap = c.now + 5;
@@ -480,8 +480,8 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "mirana_arrow", mode: "enemy", cd: 35, mana: 120, range: 1000, radius: 600, stats: { speed: 100 },
-      desc: "终焉一箭眩晕目标 2 秒，周围每多一名敌人，范围伤害由 3 倍法强增加 0.75 倍，最高 9 倍。被动增加 100 攻速，20% 几率格挡并反弹。",
+      icon: "mirana_arrow", mode: "enemy", cd: 35, mana: 300, range: 1000, radius: 600, stats: { speed: 100 },
+      desc: "终焉一箭眩晕目标 2 秒，周围每多一名敌人，范围伤害由 3 倍法力上限增加 0.75 倍，最高 9 倍。被动增加 100 攻速，20% 几率格挡并反弹。",
       cast: c => {
         const n = c.enemies(c.p, 600).length;
         c.fx(c.p, 600, "light");
@@ -489,12 +489,15 @@ export const kits: Kits = {
         disable(c, c.t, 2);
       },
       growth: c => innate(c, 75, 75, false),
+      attackStart: c => {
+        if (!c.job || !c.chance(20)) return;
+        c.pierce();
+        c.fx(c.p, 130, "ice");
+      },
       hit: c => {
         if (!c.job || !c.alive(c.t)) return;
         c.mark("job");
-        const piercing = c.chance(20);
-        c.hit(c.t, 0.05 * c.t.GetHealth() + (piercing ? Math.max(0, c.ad - c.amount) : 0), "pure");
-        if (piercing) c.fx(c.p, 130, "ice");
+        c.hit(c.t, 0.05 * c.t.GetHealth(), "pure");
       },
       hurt: c => recovery(c, 15, 0.05),
       block: c => {
@@ -509,7 +512,7 @@ export const kits: Kits = {
   // 暴力冰兰喵
   N01V: [
     {
-      icon: "pangolier_swashbuckle", mode: "point", cd: 14, mana: 25, range: 1000, desc: "向前突进，沿途造成 3 倍智力伤害并眩晕 2 秒。战鬼改为披星斩月，击飞周围 400 内敌人 600 距离，减速 5 秒。撞墙额外承伤翻倍。",
+      icon: "pangolier_swashbuckle", mode: "point", cd: 14, mana: 20, range: 1000, desc: "向前突进，沿途造成 3 倍智力伤害并眩晕 2 秒。战鬼改为披星斩月，击飞周围 400 内敌人 600 距离，减速 5 秒。撞墙额外承伤翻倍。",
       cast: c => {
         if (c.s.ghost === 1) {
           c.mark("combo");
@@ -593,7 +596,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "troll_warlord_berserkers_rage", mode: "self", cd: 10, jobCd: 1, mana: 10, desc: "在红颜与战鬼之间转换。进入战鬼后的第一击追加 80 倍智力伤害，持续获得 15 倍智力攻击，降低 100 加 10% 敏捷的攻速与 100% 移速。",
+      icon: "troll_warlord_berserkers_rage", mode: "self", cd: 10, jobCd: 1, mana: 0, desc: "在红颜与战鬼之间转换。进入战鬼后的第一击追加 80 倍智力伤害，持续获得 15 倍智力攻击，降低 100 加 10% 敏捷的攻速与 100% 移速。",
       cast: c => {
         c.s.ghost = c.s.ghost === 1 ? 0 : 1;
         c.s.firstBlow = c.s.ghost;
@@ -615,7 +618,7 @@ export const kits: Kits = {
   // 枪神
   H01T: [
     {
-      icon: "void_spirit_astral_step", mode: "point", cd: 10, jobCd: 3, mana: 20, range: 1000, desc: "真龙闪身穿过敌阵，沿途造成 敏捷与法力上限之和 3 倍物理伤害。转职后额外斩击一次，冷却 3 秒，距离增加 500。",
+      icon: "void_spirit_astral_step", mode: "point", cd: 10, jobCd: 3, mana: 15, range: 1000, desc: "真龙闪身穿过敌阵，沿途造成 敏捷与法力上限之和 3 倍物理伤害。转职后额外斩击一次，冷却 3 秒，距离增加 500。",
       cast: c => {
         const amount = 3 * (c.h.GetAgility() + c.h.GetMaxMana());
         const enemies = c.line(c.o, c.p, 130);
@@ -657,7 +660,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "dragon_knight_elder_dragon_form", mode: "passive", stats: { attack: 100 }, desc: "增加 100 攻击。普攻有 10% 几率召出龙魂贯穿目标及其身后 450 距离，额外造成 6 倍攻击伤害。每 30 点法强增加 1% 几率，上限 35%。",
+      icon: "dragon_knight_elder_dragon_form", mode: "passive", stats: { attack: 100 }, desc: "增加 100 攻击。普攻有 10% 几率召出龙魂贯穿目标及其身后 450 距离，额外造成 6 倍攻击伤害。每 30 点法力上限增加 1% 几率，上限 35%。",
       hit: c => {
         if (!c.chance(Math.min(35, 10 + c.sp / 30))) return;
         const end = c.toward(c.p, c.o, -450);
@@ -670,11 +673,11 @@ export const kits: Kits = {
   // 禁忌人偶
   N01X: [
     {
-      icon: "huskar_life_break", mode: "enemy", cd: 10, mana: 30, range: 800, desc: "将水纹打入目标体内，造成 3 倍力量加其当前生命 15% 的伤害。",
+      icon: "huskar_life_break", mode: "enemy", cd: 10, mana: 10, range: 800, desc: "将水纹打入目标体内，造成 3 倍力量加其当前生命 15% 的伤害。",
       cast: breakWater,
     },
     {
-      icon: "riki_blink_strike", mode: "enemy", cd: 11, mana: 25, range: 600, desc: "以太刀影贯穿目标，在其身后出现，造成 5 倍力量的物理伤害并眩晕 2 秒。",
+      icon: "riki_blink_strike", mode: "enemy", cd: 11, mana: 11, range: 600, desc: "以太刀影贯穿目标，在其身后出现，造成 5 倍力量的物理伤害并眩晕 2 秒。",
       cast: swordShadow,
     },
     {
@@ -704,7 +707,7 @@ export const kits: Kits = {
   // 扫地僧
   O00M: [
     {
-      icon: "invoker_tornado", mode: "enemy", cd: 8, mana: 35, range: 450, radius: 300, desc: "狂风卷起目标周围的敌人，造成 4 倍法强伤害和 2 秒眩晕。自己增加 140 攻速，持续 2 秒。",
+      icon: "invoker_tornado", mode: "enemy", cd: 8, mana: 20, range: 450, radius: 300, desc: "狂风卷起目标周围的敌人，造成 4 倍法力上限伤害和 2 秒眩晕。自己增加 140 攻速，持续 2 秒。",
       cast: c => {
         blast(c, c.p, 300, 4 * c.sp, 2);
         c.fx(c.p, 300, "storm");
@@ -750,7 +753,7 @@ export const kits: Kits = {
   // 宇智波·带土
   H01J: [
     {
-      icon: "juggernaut_omni_slash", mode: "enemy", cd: 8, mana: 30, range: 800,
+      icon: "juggernaut_omni_slash", mode: "enemy", cd: 8, mana: 10, range: 800,
       desc: "瞬移至目标身旁，在附近敌人间连续斩击 4 次，每击造成 1.5 倍敏捷加 3 倍法力上限伤害。每 300 敏捷增加一次，至多 30 次，每 500 智力减少 1 秒冷却，最低 1 秒。转职后每名在线队友（含自己）追加 0.5 倍法力上限伤害。",
       cast: c => {
         const count = Math.min(30, 4 + Math.floor(c.h.GetAgility() / 300));
@@ -799,7 +802,7 @@ export const kits: Kits = {
   // 弗利萨
   H01M: [
     {
-      icon: "invoker_chaos_meteor", mode: "point", cd: 14, mana: 45, range: 700, radius: 450,
+      icon: "invoker_chaos_meteor", mode: "point", cd: 14, mana: 0, range: 700, radius: 450,
       desc: "向目标区域倾泻灭绝弹，造成力量与敏捷之和 3 倍加敌人最大生命 15% 的伤害并眩晕 2 秒。转职后每 13.5 伤害增加 1 攻击，持续 7 秒。",
       cast: c => {
         c.fx(c.p, 450, "dark");
@@ -889,7 +892,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "keeper_of_the_light_illuminate", mode: "passive", desc: "普攻有 20% 几率向目标轰出气功波，沿途敌人受到 3.5 倍攻击加 2 倍法强的伤害。",
+      icon: "keeper_of_the_light_illuminate", mode: "passive", desc: "普攻有 20% 几率向目标轰出气功波，沿途敌人受到 3.5 倍攻击加 2 倍法力上限的伤害。",
       hit: c => {
         if (!c.chance(20)) return;
         const end = c.toward(c.o, c.p, 900);
@@ -934,7 +937,7 @@ export const kits: Kits = {
     },
     {
       icon: "enigma_demonic_conversion", mode: "point", cd: 4, jobCd: 2, mana: 0, range: 600,
-      desc: "消耗当前生命 20%，召唤反叛天使战斗 10 秒。攻击为 0.5 倍法强加已损生命的 10%。",
+      desc: "消耗当前生命 20%，召唤反叛天使战斗 10 秒。攻击为 0.5 倍法力上限加已损生命的 10%。",
       cast: c => {
         sacrifice(c.h, 0.2);
         c.s.paradise = c.now + 5;
@@ -969,7 +972,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "dazzle_shallow_grave", mode: "self", cd: 50, mana: 90, radius: 600,
+      icon: "dazzle_shallow_grave", mode: "self", cd: 50, mana: 0, radius: 600,
       desc: "生命降至 1 点，进入 5 秒不死禁锢，嘲讽周围敌人并召唤 4 名幻影战斗 12 秒。禁锢结束时恢复半血并提高攻击。被动每 80 秒可免除一次致命伤害并无敌 3 秒。",
       cast: c => {
         c.s.paradise = c.now + 10;
@@ -1050,7 +1053,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "crystal_maiden_frostbite", mode: "self", cd: 20, mana: 75, radius: 700,
+      icon: "crystal_maiden_frostbite", mode: "self", cd: 20, mana: 100, radius: 700,
       desc: "神赐令 8 秒内下一个伤害技能威力翻倍。每次施法冻结周围敌人 1 秒，增加 150% 智力并得到相当于施法前智力与法力上限之和 2 倍的护盾，持续 3 秒。每 400 智力减少 1 秒冷却，最低 2 秒。",
       cast: c => {
         c.cooldown(2, Math.max(2, 20 - Math.floor(c.h.GetIntellect(false) / 400)));
@@ -1060,7 +1063,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "crystal_maiden_freezing_field", mode: "point", cd: 40, jobCd: 20, mana: 130, range: 1000, radius: 550, stats: { incoming: -35 }, growth: c => c.mark("combo", 3),
+      icon: "crystal_maiden_freezing_field", mode: "point", cd: 40, jobCd: 20, mana: 300, range: 1000, radius: 550, stats: { incoming: -35 }, growth: c => c.mark("combo", 3),
       desc: "召唤冰结傀儡，1 秒后引爆碎冰造成法力上限与智力之和 8 倍范围伤害。被动减少受到伤害的 35%。",
       cast: c => {
         const power = icePower(c);
@@ -1123,7 +1126,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "ursa_fury_swipes", mode: "self", cd: 35, mana: 75,
+      icon: "ursa_fury_swipes", mode: "self", cd: 35, mana: 50,
       desc: "施展十一连击，魔法免疫并大幅提速。每击附加法力上限乘 1.3 的连击次数次方伤害。常驻每 3 智力转 1 敏捷。换目标、打满 11 击或经过 20 秒结束。",
       cast: c => {
         c.s.hymn = c.now + 20;
@@ -1170,7 +1173,7 @@ export const kits: Kits = {
   // 百夜丶优一郎
   E01M: [
     {
-      icon: "spirit_breaker_charge_of_darkness", mode: "enemy", cd: 12, mana: 30, range: 625, radius: 500,
+      icon: "spirit_breaker_charge_of_darkness", mode: "enemy", cd: 12, mana: 15, range: 625, radius: 500,
       desc: "冲向目标，范围造成 5 倍攻击伤害与 2 秒眩晕。每累计承受 10% 最大生命的普攻伤害，获得一次溅射、吸血、破甲、重击与纯粹追加伤害。",
       cast: c => {
         c.move(c.h, c.toward(c.p, c.o, 95));
@@ -1180,7 +1183,7 @@ export const kits: Kits = {
       hurt: storePain, hit: consumePain,
     },
     {
-      icon: "void_spirit_dissimilate", mode: "point", cd: 15, mana: 35, range: 800, radius: 350, growth: c => {
+      icon: "void_spirit_dissimilate", mode: "point", cd: 15, mana: 25, range: 800, radius: 350, growth: c => {
         c.buff(c.h, -1, { attack: (c.h.GetBaseDamageMin() + c.h.GetBaseDamageMax()) / 2 }, "ambush");
       },
       desc: "瞬移并造成 4.25 倍攻击的范围伤害和 2 秒眩晕。基础攻击翻倍，普攻有 20% 几率召出幽鬼，追加 1.25 倍全属性伤害并眩晕 1 秒。",
@@ -1198,7 +1201,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "life_stealer_rage", mode: "self", cd: 24, mana: 65, radius: 500,
+      icon: "life_stealer_rage", mode: "self", cd: 24, mana: 25, radius: 500,
       desc: "幽鬼化 8 秒，获得 100 攻速与 100% 移速，普攻吸血并追加 3 倍攻击的物理伤害。平时普攻有 25% 几率对身边敌人造成 1.5 倍全属性伤害。每 3 敏捷转 1 力量，转职后每 2 敏捷转 1 力量。",
       cast: c => {
         const duration = c.job ? 12 : 8;
@@ -1224,7 +1227,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "omniknight_guardian_angel", mode: "self", cd: 40, mana: 110,
+      icon: "omniknight_guardian_angel", mode: "self", cd: 40, mana: 40,
       desc: "炽天使形态维持 10 秒，魔法免疫并大幅提速，全属性翻倍，攻击附带 4 倍攻击物理与 2 倍全属性魔法伤害。连续命中每层增加 10% 全属性，最多 10 层。受击有 25% 几率格挡反击，濒危时自动无敌 3 秒。",
       cast: c => {
         const duration = c.job ? 18 : 10;
@@ -1270,7 +1273,7 @@ export const kits: Kits = {
   // 五代目火影
   O00I: [
     {
-      icon: "omniknight_purification", mode: "self", cd: 5, mana: 0, desc: "切换疾风掌与仙掌术。疾风掌增加 30 攻速和 30% 移速。仙掌术使普攻有 25% 几率为附近生命比例最低的队友恢复 2 倍攻击加 1 倍法强的生命。",
+      icon: "omniknight_purification", mode: "self", cd: 5, mana: 0, desc: "切换疾风掌与仙掌术。疾风掌增加 30 攻速和 30% 移速。仙掌术使普攻有 25% 几率为附近生命比例最低的队友恢复 2 倍攻击加 1 倍法力上限的生命。",
       cast: c => {
         c.s.medic = c.s.medic === 1 ? 0 : 1;
         c.fx(c.o, 180, c.s.medic === 1 ? "heal" : "storm");
@@ -1366,7 +1369,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "phoenix_supernova", mode: "self", cd: 33, mana: 75, stats: { armor: 100 },
+      icon: "phoenix_supernova", mode: "self", cd: 33, mana: 50, stats: { armor: 100 },
       desc: "披上羽衣，增加 800 最大生命，立即治疗 800 并魔法免疫 11 秒。常驻 100 护甲，对近战物理伤害减免 30%，受近战普攻时反弹 1 倍自身攻击。",
       cast: c => {
         c.buff(c.h, 11, { health: 800, immune: true });
@@ -1391,7 +1394,7 @@ export const kits: Kits = {
   H014: [
     {
       icon: "dragon_knight_breathe_fire", mode: "point", cd: 8, mana: 20, range: 900,
-      desc: "向正前方喷出火球，直线敌人受到 2 倍法强伤害并眩晕 2 秒。开眼时冷却降至 3 秒。",
+      desc: "向正前方喷出火球，直线敌人受到 2 倍法力上限伤害并眩晕 2 秒。开眼时冷却降至 3 秒。",
       cast: c => {
         eyeCooldown(c, 3);
         const extra = c.job ? (online(c) * 3 + 1) * c.h.GetIntellect(false) : 0;
@@ -1405,7 +1408,7 @@ export const kits: Kits = {
     },
     {
       icon: "jakiro_macropyre", mode: "point", cd: 13, mana: 50, range: 650, radius: 500,
-      desc: "天照灼烧目标区域 8 秒，每秒造成 1 倍法强伤害。开眼时冷却降至 5 秒。",
+      desc: "天照灼烧目标区域 8 秒，每秒造成 1 倍法力上限伤害。开眼时冷却降至 5 秒。",
       cast: c => {
         eyeCooldown(c, 5);
         c.fx(c.p, 500, "dark");
@@ -1416,8 +1419,8 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "silencer_last_word", mode: "enemy", cd: 16, mana: 60, range: 650,
-      desc: "令目标陷入月读，沉默 5 秒并造成 3 倍法强伤害。开眼时冷却降至 6 秒。",
+      icon: "silencer_last_word", mode: "enemy", cd: 16, mana: 100, range: 650,
+      desc: "令目标陷入月读，沉默 5 秒并造成 3 倍法力上限伤害。开眼时冷却降至 6 秒。",
       cast: c => {
         eyeCooldown(c, 6);
         c.buff(c.t, 5, { silence: true });
@@ -1442,7 +1445,7 @@ export const kits: Kits = {
   // 蕾斯蒂亚
   N01J: [
     {
-      icon: "razor_plasma_field", mode: "point", cd: 7, mana: 25, range: 800, radius: 400,
+      icon: "razor_plasma_field", mode: "point", cd: 7, mana: 0, range: 800, radius: 400,
       desc: "雷球轰炸目标区域，造成 3 倍攻击伤害并眩晕 1.5 秒。",
       cast: c => {
         c.fx(c.p, 400, "storm");
@@ -1469,7 +1472,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "silencer_glaives_of_wisdom", mode: "enemy", cd: 10, mana: 40, range: 1200,
+      icon: "silencer_glaives_of_wisdom", mode: "enemy", cd: 10, mana: 0, range: 1200,
       desc: "羽翼化刃，对目标造成 5 倍攻击的纯粹伤害，使其无法攻击或施法 2 秒。",
       cast: c => {
         c.buff(c.t, 2, { disarm: true, silence: true });
@@ -1478,7 +1481,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "sven_gods_strength", mode: "self", cd: 45, jobCd: 25, mana: 100, desc: "释放魔剑之力，敏捷与技能伤害提高 100%，持续 15 秒。转职后两者提高 200%，冷却降为 25 秒。",
+      icon: "sven_gods_strength", mode: "self", cd: 45, jobCd: 25, mana: 0, desc: "释放魔剑之力，敏捷与技能伤害提高 100%，持续 15 秒。转职后两者提高 200%，冷却降为 25 秒。",
       cast: c => {
         if (c.job) { c.mark("job"); }
         const scale = c.job ? 2 : 1;
@@ -1491,8 +1494,8 @@ export const kits: Kits = {
   // 焰魔。燃烧记录按施法者和目标隔离，光燃只能收回自己的火焰。
   N01K: [
     {
-      icon: "ember_spirit_flame_guard", mode: "self", cd: 5, mana: 20, radius: 375,
-      desc: "挥斧造成 2 倍攻击伤害并点燃周围敌人。燃烧每 0.5 秒造成 0.45 倍法强伤害，持续 2 秒，重复施加刷新。",
+      icon: "ember_spirit_flame_guard", mode: "self", cd: 5, mana: 10, radius: 375,
+      desc: "挥斧造成 2 倍攻击伤害并点燃周围敌人。燃烧每 0.5 秒造成 0.45 倍法力上限伤害，持续 2 秒，重复施加刷新。",
       cast: c => {
         c.fx(c.o, 375, "fire");
         for (const u of c.enemies(c.o, 375)) {
@@ -1502,7 +1505,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "jakiro_dual_breath", mode: "point", cd: 12, mana: 35, range: 650,
+      icon: "jakiro_dual_breath", mode: "point", cd: 12, mana: 25, range: 650,
       desc: "向前方劈出焰潮，造成 4 倍攻击伤害，命中者燃烧 2 秒。",
       cast: c => {
         const end = c.toward(c.o, c.p, 650);
@@ -1538,7 +1541,7 @@ export const kits: Kits = {
   // 虚化
   O00J: [
     {
-      icon: "queenofpain_sonic_wave", mode: "point", cd: 7, jobCd: 1.5, mana: 25, range: 850,
+      icon: "queenofpain_sonic_wave", mode: "point", cd: 7, jobCd: 1.5, mana: 10, range: 850,
       desc: "向前喷射灵压，对路径上的敌人造成 4 倍攻击伤害并击退 240 距离。",
       cast: c => {
         if (c.job) { c.mark("job"); }
@@ -1575,7 +1578,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "disruptor_kinetic_field", mode: "self", cd: 40, mana: 85, radius: 300,
+      icon: "disruptor_kinetic_field", mode: "self", cd: 40, mana: 50, radius: 300,
       desc: "灵压环绕自身 6 秒，每秒将身边的敌人震退 400 距离，造成 5 倍攻击伤害与 1 秒眩晕。",
       cast: c => {
         c.repeat(6, 1, () => {
@@ -1594,7 +1597,7 @@ export const kits: Kits = {
   // 半人半灵
   N01L: [
     {
-      icon: "ember_spirit_fire_remnant", mode: "point", cd: 12, mana: 25, range: 625,
+      icon: "ember_spirit_fire_remnant", mode: "point", cd: 12, mana: 15, range: 625,
       desc: "沿直线突进并造成 3 倍攻击伤害，留下持续 3.5 秒的樱色剑痕，每 0.5 秒造成 0.35 倍攻击伤害。",
       cast: c => {
         for (const u of c.line(c.o, c.p, 145)) c.hit(u, 3 * c.ad, "physical");
@@ -1662,7 +1665,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "juggernaut_omni_slash", mode: "enemy", cd: 36, mana: 100, range: 700, radius: 350,
+      icon: "juggernaut_omni_slash", mode: "enemy", cd: 36, mana: 60, range: 700, radius: 350,
       desc: "将目标击晕 1 秒，突进至身后连斩 7 次，每次造成 1 倍敏捷物理伤害，转职后每击追加目标当前生命的 10%。最后引爆剑芒，范围造成 8 倍攻击伤害。",
       cast: c => {
         disable(c, c.t, 1);
@@ -1684,7 +1687,7 @@ export const kits: Kits = {
   // 夜刀神十香
   E00Y: [
     {
-      icon: "earthshaker_echo_slam", mode: "self", cd: 13, mana: 30, radius: 500, desc: "震动空间，对周围造成 4.5 倍攻击伤害，降低敌方 80 攻速和 80% 移速，持续 3 秒。",
+      icon: "earthshaker_echo_slam", mode: "self", cd: 13, mana: 15, radius: 500, desc: "震动空间，对周围造成 4.5 倍攻击伤害，降低敌方 80 攻速和 80% 移速，持续 3 秒。",
       cast: c => {
         c.fx(c.o, 500, "dark");
         for (const u of c.enemies(c.o, 500)) {
@@ -1722,7 +1725,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "magnataur_shockwave", mode: "point", cd: 37, mana: 90, range: 900, desc: "解放终焉之剑，发出一道冲击波，沿途造成 7 倍力量纯粹伤害。自身力量增加 100%，转职后增加 200%，持续 9 秒。",
+      icon: "magnataur_shockwave", mode: "point", cd: 37, mana: 60, range: 900, desc: "解放终焉之剑，发出一道冲击波，沿途造成 7 倍力量纯粹伤害。自身力量增加 100%，转职后增加 200%，持续 9 秒。",
       cast: c => {
         if (c.job) c.mark("job");
         c.buff(c.h, 9, { str: (c.job ? 2 : 1) * c.h.GetStrength() });
@@ -1735,16 +1738,16 @@ export const kits: Kits = {
   // 诱宵美九
   N01M: [
     {
-      icon: "naga_siren_song_of_the_siren", mode: "self", cd: 11, mana: 45, radius: 500,
-      desc: "以歌声控制周围敌人 2 秒，使其无法行动并受到 3.5 倍法强伤害。",
+      icon: "naga_siren_song_of_the_siren", mode: "self", cd: 11, mana: 15, radius: 500,
+      desc: "以歌声控制周围敌人 2 秒，使其无法行动并受到 3.5 倍法力上限伤害。",
       cast: c => {
         blast(c, c.o, 500, c.sp * 3.5, 2);
         c.fx(c.o, 500, "light");
       },
     },
     {
-      icon: "death_prophet_carrion_swarm", mode: "point", cd: 17, mana: 55, range: 700,
-      desc: "释放直线音波，造成 4.5 倍法强伤害，命中者在接下来 5 秒受到的伤害提高 45%。",
+      icon: "death_prophet_carrion_swarm", mode: "point", cd: 17, mana: 30, range: 700,
+      desc: "释放直线音波，造成 4.5 倍法力上限伤害，命中者在接下来 5 秒受到的伤害提高 45%。",
       cast: c => {
         for (const u of c.line(c.o, c.toward(c.o, c.p, 700), 190)) {
           c.hit(u, 4.5 * c.sp);
@@ -1755,7 +1758,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "ogre_magi_bloodlust", mode: "ally", cd: 14, mana: 65, range: 500,
+      icon: "ogre_magi_bloodlust", mode: "ally", cd: 14, mana: 80, range: 500,
       tick: c => {
         c.buff(c.h, 0.55, { mana: c.h.GetIntellect(false) }, "marchMana");
         c.mark("combo");
@@ -1772,8 +1775,8 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "chen_hand_of_god", mode: "self", cd: 30, mana: 120, radius: 1500,
-      desc: "为 1500 内队友增加等于法强的攻击和 5 倍法强护盾，持续 12 秒。对 800 内敌人造成 6 倍法强伤害并眩晕 1.5 秒。",
+      icon: "chen_hand_of_god", mode: "self", cd: 30, mana: 250, radius: 1500,
+      desc: "为 1500 内队友增加等于法力上限的攻击和 5 倍法力上限护盾，持续 12 秒。对 800 内敌人造成 6 倍法力上限伤害并眩晕 1.5 秒。",
       cast: c => {
         for (const u of c.allies(c.o, 1500)) {
           c.buff(u, 12, { attack: c.sp, outgoing: c.job ? 45 : 0 });
@@ -1791,7 +1794,7 @@ export const kits: Kits = {
   N01S: [
     {
       icon: "abaddon_death_coil", mode: "both", cd: 6, mana: 20, range: 1200,
-      desc: "言灵通常治疗友军或伤害敌人，威力等于 2.5 倍攻击加 2.5 倍法强。每六次约有一次失忆，改为恢复敌人少量生命或对友军只施加短暂减速。",
+      desc: "言灵通常治疗友军或伤害敌人，威力等于 2.5 倍攻击加 2.5 倍法力上限。每六次约有一次失忆，改为恢复敌人少量生命或对友军只施加短暂减速。",
       cast: c => {
         const ally = c.t.GetTeamNumber() === c.h.GetTeamNumber();
         const power = 2.5 * (c.ad + c.sp);
@@ -1815,7 +1818,8 @@ export const kits: Kits = {
       desc: "借力持续 5 秒。自身降低 200 护甲，友军增加同量护甲，敌人降低同量护甲。转职后改为 1000。双方增加 7 倍敏捷加 3.5 倍力量、智力之和的攻击。",
       cast: c => {
         const armor = c.job ? 1000 : 200;
-        const attack = 7 * c.h.GetAgility() + 3.5 * (c.h.GetStrength() + c.h.GetIntellect(false));
+        // J23224–23229 遗忘者每级敏捷 -10，借力仅计正敏捷。
+        const attack = Math.floor(7 * Math.max(0,c.h.GetAgility()) + 3.5 * (c.h.GetStrength() + c.h.GetIntellect(false)));
         if (c.job) c.mark("job");
         c.buff(c.h, 5, { armor: -armor, attack }, "borrow");
         const ally = c.t.GetTeamNumber() === c.h.GetTeamNumber();
@@ -1824,7 +1828,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "enchantress_impetus", mode: "passive", desc: "距离目标越近，普攻附加伤害越高。每拉近 100 距离增加 0.25 倍法强，最少 0.25 倍，最多 3 倍。",
+      icon: "enchantress_impetus", mode: "passive", desc: "距离目标越近，普攻附加伤害越高。每拉近 100 距离增加 0.25 倍法力上限，最少 0.25 倍，最多 3 倍。",
       hit: c => c.hit(c.t, c.sp * Math.max(0.25, 3 - c.dist(c.o, c.p) / 400), "physical"),
     },
     {
@@ -1877,7 +1881,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "juggernaut_blade_dance", mode: "self", cd: 45, mana: 80, desc: "开启 15 秒终极时刻，敏捷变为 2.5 倍，转职后增加 60% 魔抗。每次攻击额外造成目标 3% 最大生命伤害，上限 2 倍攻击。",
+      icon: "juggernaut_blade_dance", mode: "self", cd: 45, mana: 70, desc: "开启 15 秒终极时刻，敏捷变为 2.5 倍，转职后增加 60% 魔抗。每次攻击额外造成目标 3% 最大生命伤害，上限 2 倍攻击。",
       cast: c => {
         c.s.finale = c.now + 15;
         c.buff(c.h, 15, { agi: c.h.GetAgility() * 1.5, magicResist: c.job ? 60 : 0 });
@@ -1893,7 +1897,7 @@ export const kits: Kits = {
   // 神之力
   H01E: [
     {
-      icon: "treant_overgrowth", mode: "point", cd: 13, mana: 45, range: 800, radius: 500,
+      icon: "treant_overgrowth", mode: "point", cd: 13, mana: 10, range: 800, radius: 500,
       desc: "布置 4 秒花树结界，每 0.5 秒缠绕敌人并造成 0.35 倍力量与敏捷之和伤害。第 2 秒引燃树界，追加 2 倍力量与敏捷之和，麻痹目标额外承受 1% 最大生命伤害。",
       cast: c => {
         c.fx(c.p, 500, "earth");
@@ -1912,7 +1916,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "invoker_chaos_meteor", mode: "point", cd: 13, mana: 55, range: 1000, radius: 500,
+      icon: "invoker_chaos_meteor", mode: "point", cd: 13, mana: 25, range: 1000, radius: 500,
       desc: "召唤两颗陨石。首颗在 0.5 秒后落下，造成 3 倍力量伤害并眩晕 2 秒。第二颗在 2.5 秒后落下，造成 4 倍力量伤害并眩晕 3 秒。转职后第二颗追加目标 30% 最大生命伤害，每 15 点追加伤害增加 1 力量和敏捷，持续 6 秒。",
       cast: c => {
         c.later(0.5, () => {
@@ -1936,7 +1940,7 @@ export const kits: Kits = {
       },
     },
     {
-      icon: "queenofpain_blink", mode: "point", cd: 9, mana: 30, range: 700, radius: 325, stats: { evasion: 37 }, growth: c => c.mark("combo", 2),
+      icon: "queenofpain_blink", mode: "point", cd: 9, mana: 50, range: 700, radius: 325, stats: { evasion: 37 }, growth: c => c.mark("combo", 2),
       desc: "瞬移并造成 1 倍攻击伤害和 2 秒眩晕。常驻 37% 闪避，每击增加 10 攻击与攻速，最多 5 层。普攻有 20% 几率附加 2 倍伤害并恢复 15% 最大生命。",
       cast: c => {
         c.move(c.h, c.p);

@@ -24,6 +24,13 @@ const colors=[
 type Display={text:string;color:number;hero?:Actor};
 const displays:Partial<Record<PlayerID,Display>>={};
 
+/** 已兑换的加成与头顶当前显示分开记录。 */
+export function titleSnapshot(h:Actor) {
+  const current=displays[playerOf(h)],n=inventory(h).counters,owned:Record<string,boolean>={};
+  for(const id in prices) if(n[id]===1) owned[id]=true;
+  return {owned,text:current?.text ?? "",color:current?.color ?? 5};
+}
+
 function show(h:Actor,text:string,color=5) {
   const rgb=colors[color-1];
   h.SetCustomHealthLabel(text,rgb[0],rgb[1],rgb[2]);

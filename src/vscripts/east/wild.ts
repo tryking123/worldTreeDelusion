@@ -51,30 +51,31 @@ function beside(pos:Vector,offset:number) {
   return GridNav.IsTraversable(side) && !GridNav.IsBlocked(side) && GridNav.CanFindPath(pos,side)?side:pos;
 }
 
-export function beastLoot(raw:string,pos:Vector) {
+export function beastLoot(raw:string,pos:Vector,allied:boolean) {
+  const origin=allied?pos:undefined;
   const chief=chiefs[raw];
   if(chief!==undefined) {
     const [first,last,rune,odds]=chief;
-    dropOwned(draw(first,last),pos);
-    dropOwned(draw(first,last),beside(pos,68),pos);
-    if(RandomInt(1,odds)===1) dropOwned(rune,beside(pos,-68),pos);
+    dropOwned(draw(first,last),pos,origin);
+    dropOwned(draw(first,last),beside(pos,68),origin);
+    if(RandomInt(1,odds)===1) dropOwned(rune,beside(pos,-68),origin);
     return;
   }
   // J36063–71。魔神的符石与装备二选一。
   if(raw==="nlrv") {
-    dropOwned(RandomInt(1,10)===1?"I0HP":draw(107,134),pos);
+    dropOwned(RandomInt(1,10)===1?"I0HP":draw(107,134),pos,origin);
     return;
   }
   const reward=beasts[raw];
   if(!reward) return;
   const [first,last,part,rune]=reward;
-  if(RandomInt(1,3)>=2) dropOwned(draw(first,last),pos);
+  if(RandomInt(1,3)>=2) dropOwned(draw(first,last),pos,origin);
   else {
     const [id,amount]=supplies[RandomInt(0,3)];
     drop(id,pos,amount);
   }
   if(RandomInt(1,2)===1) drop(part,beside(pos,68));
-  else if(RandomInt(1,4)===1) dropOwned(rune,beside(pos,68),pos);
+  else if(RandomInt(1,4)===1) dropOwned(rune,beside(pos,68),origin);
 }
 
 function ground(x:number,y:number) {

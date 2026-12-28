@@ -7,6 +7,8 @@ import {eastAtlas} from "./atlas";
 import {installEncounters} from "./encounters";
 import {defenseTrack} from "./siege";
 import {city} from "./city";
+import {eastCleared,installEastSave} from "./save";
+import {storyParticipant} from "./loot";
 import {questAct,questCancelWater,questLevel,questNear,questOptions,questStage,questTrack,questWaterAuto} from "./quests";
 import {passageAct,passageHidden,passageNear,passageOptions,passageTrack} from "./passage";
 import {chapter,riverTrack} from "./river";
@@ -50,7 +52,7 @@ function offStage(id:string) {
 }
 
 function inRange(h:Actor,c:Character,range:number) {
-  if(!live(h)) return false;
+  if(!live(h) || inventory(h).counters.sparring===1) return false;
   if(c===remote) return true;
   const u=findActor(c.id);
   if(!u || offStage(c.id) || u.GetTeamNumber()!==DotaTeam.GOODGUYS) return false;
@@ -127,14 +129,14 @@ function update(pid:PlayerID,s:Session) {
   const n=inventory(h).counters;
   if(s.chapter!==chapter()) {
     const p=point(home());
-    if(p) {h.wtdSpawn=p;h.SetRespawnPosition(p);s.chapter=chapter();n.chapter=s.chapter;}
+    if(p) {h.wtdSpawn=p;h.SetRespawnPosition(p);s.chapter=chapter();}
   }
   if(!alive) questCancelWater(pid);
   if(s.heading && (GameRules.GetGameTime()>s.until || !alive || offStage(s.heading))) {
     if(alive && GameRules.GetGameTime()>s.until) s.message="尚未走到交谈范围，请靠近后再点名牌。";
     delete s.heading;
   }
-  if(alive) for(const c of cast) {
+  if(alive && n.sparring!==1) for(const c of cast) {
     const u=findActor(c.id);
     if(!u || offStage(c.id)) continue;
     const distance=pos.__sub(u.GetAbsOrigin()).Length2D();
@@ -160,7 +162,8 @@ function update(pid:PlayerID,s:Session) {
   const wallet=s.npc==="titleBank" || s.npc==="titles"?titleWallet(h):
     c!==undefined?balance(h)+" 金    "+(n.wood ?? 0)+" 木    "+(n.seed ?? 0)+" 种子":"";
   const atlas=eastAtlas();
-  const stamp=[s.token,track,tasks.personal,wallet,atlas.version,
+  const saveReady=eastCleared() && storyParticipant(pid)?1:0;
+  const stamp=[s.token,track,tasks.personal,wallet,atlas.version,saveReady,
     near.map(a=>a.id+":"+a.mark+":"+(a.range<=256?0:1)).join(","),
     options.map(o=>o.id+version(o)).join("|")].join(";");
   if(s.last===stamp && s.message==="") return;
@@ -169,7 +172,7 @@ function update(pid:PlayerID,s:Session) {
   const fort=city.stage==="defending" && live(city.fort)?city.fort:undefined;
   const line=s.npc==="zhao" && questStage()>=3?
     "常山之围已解。若你已到百级，可以向我的心魔挑战。"+zhaoRecord()+"。":c?.line ?? "";
-  const data:EastState={near,track,personal:tasks.personal,wallet,npc:s.npc,token:s.token,
+  const data:EastState={saveReady,near,track,personal:tasks.personal,wallet,npc:s.npc,token:s.token,
     cityHP:fort?.GetHealth() ?? 0,cityMax:fort?.GetMaxHealth() ?? 0,
     message:s.message,name:c?.name ?? "",role:c?.role ?? "",portrait:c?.portrait ?? "",line,options};
   if(s.last==="" || s.atlas!==atlas.version) {data.pins=atlas.entries;s.atlas=atlas.version;}
@@ -188,6 +191,7 @@ export function installEast() {
   for(const c of cast) byId[c.id]=c;
   byId.remote=remote;
   LinkLuaModifier("modifier_wtd_npc","east/npc",LuaModifierMotionType.NONE);
+  installEastSave();
   installStratagems();
   installZhao();
   let started=false;

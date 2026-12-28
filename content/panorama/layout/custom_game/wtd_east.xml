@@ -1,9 +1,13 @@
 <root>
   <styles>
     <include src="file://{resources}/styles/custom_game/wtd_east.css" />
+    <include src="file://{resources}/styles/custom_game/wtd_pk.css" />
+    <include src="file://{resources}/styles/custom_game/wtd_save.css" />
   </styles>
   <scripts>
     <include src="file://{resources}/scripts/custom_game/wtd_east.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_pk.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_save.js" />
   </scripts>
   <Panel class="EastRoot" hittest="false">
     <Panel id="EastUI" hittest="false" visible="false">
@@ -19,6 +23,7 @@
           </Button>
           <Button id="EastHelpToggle"><Label id="EastHelpTitle" text="指令" /></Button>
         </Panel>
+        <Button id="EastSaveToggle" visible="false"><Label text="东卷通关　·　保存进度" /></Button>
         <Panel id="EastHelp" visible="false">
           <Label id="EastHelpHint" text="按 Enter 打开聊天，输入指令后发送" />
           <Panel id="EastHelpList" />
@@ -83,6 +88,44 @@
         </Panel>
       </Panel>
       <Label id="EastToast" hittest="false" visible="false" />
+      <Panel id="PkCard" visible="false" hittest="false">
+        <Panel class="PkHeader" hittest="false">
+          <Label id="PkTitle" hittest="false" />
+          <Label id="PkTime" hittest="false" />
+        </Panel>
+        <Label id="PkScore" hittest="false" />
+        <Label id="PkDetail" hittest="false" />
+        <Panel id="PkActions" hittest="false">
+          <Button id="PkAccept" class="PkButton PkPositive"><Label text="接受挑战" /></Button>
+          <Button id="PkDecline" class="PkButton"><Label text="拒绝" /></Button>
+          <Button id="PkCancel" class="PkButton"><Label text="取消邀请" /></Button>
+          <Button id="PkRed" class="PkButton PkDanger"><Label text="加入红队" /></Button>
+          <Button id="PkBlue" class="PkButton"><Label text="加入蓝队" /></Button>
+          <Button id="PkSkip" class="PkButton"><Label text="不参加" /></Button>
+          <Panel id="PkSpacer" hittest="false" />
+          <Button id="PkAsk" class="PkButton"><Label text="认输" /></Button>
+          <Button id="PkForfeit" class="PkButton PkDanger"><Label text="确认认输" /></Button>
+          <Button id="PkContinue" class="PkButton PkPositive"><Label text="继续战斗" /></Button>
+        </Panel>
+      </Panel>
+      <Panel id="SaveCard" visible="false">
+        <Panel class="SaveHead" hittest="false">
+          <Label class="SaveSeal" text="卷  一" />
+          <Label id="SaveTitle" text="荆州守成" />
+          <Panel class="EastFill" />
+          <Label id="SaveTag" text="东卷通关" />
+        </Panel>
+        <Label id="SaveDescription" />
+        <Label id="SaveSummary" visible="false" />
+        <TextEntry id="SaveCode" visible="false" />
+        <Label id="SaveHint" />
+        <Panel class="SaveActions">
+          <Button id="SaveNo"><Label id="SaveNoLabel" text="不保存" /></Button>
+          <Panel class="EastFill" />
+          <Button id="SaveYes"><Label id="SaveYesLabel" text="保存" /></Button>
+          <Button id="SaveCopy" visible="false"><Label text="一键复制" /></Button>
+        </Panel>
+      </Panel>
     </Panel>
   </Panel>
 </root>

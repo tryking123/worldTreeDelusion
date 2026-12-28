@@ -1,0 +1,57 @@
+/* 左上角物品测试入口下方，避开右侧任务栏和中央战斗区域。 */
+#PkCard {
+  width: 352px;
+  margin: 204px 0px 0px 16px;
+  flow-children: down;
+  padding: 9px 11px 12px;
+  background-color: gradient(linear, 0% 0%, 95% 85%, from(#183837fa), to(#0b1b20f5));
+  border: 1px solid #b99b5abf;
+  border-top: 3px solid #d2ad68;
+  box-shadow: #000a 0px 4px 14px 0px;
+}
+.PkHeader {
+  width: 100%;
+  flow-children: right;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #be9c6157;
+}
+#PkTitle {
+  vertical-align: center;
+  width: fill-parent-flow(1.0);
+  font-size: 20px;
+  font-weight: semi-bold;
+  color: #ffe3a1;
+}
+#PkTime {
+  vertical-align: center;
+  margin-left: 6px;
+  padding: 1px 7px;
+  background-color: #07191dc9;
+  font-size: 21px;
+  font-weight: bold;
+  color: #b3efda;
+}
+#PkTime.Urgent { color: #ffb797; background-color: #66332bf2; }
+#PkScore, #PkDetail {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 17px;
+  line-height: 22px;
+}
+#PkScore { color: #a3e2ce; font-weight: semi-bold; }
+#PkCard.Confirming #PkDetail { color: #ffbb95; }
+#PkActions { width: 100%; margin-top: 10px; flow-children: right; }
+#PkSpacer, .PkButton { width: fill-parent-flow(1.0); }
+.PkButton {
+  height: 35px;
+  margin: 0px 3px;
+  border: 1px solid #70918e;
+  background-color: #253d42;
+}
+.PkButton Label { align: center center; color: #fff3cf; font-size: 17px; }
+.PkButton.PkPositive { background-color: #245f51; border-color: #80b99a; }
+.PkButton.PkDanger { background-color: #773831; border-color: #d08a6e; }
+#PkBlue { background-color: #28577b; border-color: #759dbc; }
+#PkAsk { width: 96px; }
+.PkButton:enabled:hover { brightness: 1.45; }
+.PkButton:disabled { opacity: 0.55; }

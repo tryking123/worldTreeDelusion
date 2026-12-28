@@ -2,7 +2,7 @@ import {Actor, live} from "../combat";
 import {hunts} from "../items/contracts";
 import {exchange, inventory, labels} from "../items/state";
 import {award, playerOf} from "../playerHero";
-import {drop} from "./loot";
+import {drop, storyParticipant} from "./loot";
 import {waterAct, waterNear, waterOptions, waterTrack} from "./questWater";
 import type {EastOption} from "./types";
 
@@ -17,6 +17,16 @@ type Counts = Record<string, number>;
 type Journal = {active: Record<string, Counts>; pending: string[]};
 const journals: Partial<Record<PlayerID, Journal>> = {};
 
+/** 仅复制本人的委托和未领取奖励，不因查询创建或结算任务。 */
+export function questSnapshot(pid: PlayerID) {
+  const entry = journals[pid], active: Record<string, Counts> = {}, pending: Counts = {};
+  if (entry) {
+    for (const id in entry.active) active[id] = {...entry.active[id]};
+    for (const id of entry.pending) pending[id] = (pending[id] ?? 0) + 1;
+  }
+  return {stage, shared: {...shared}, side: {...side}, active, pending};
+}
+
 function journal(pid: PlayerID): Journal {
   return journals[pid] ?? (journals[pid] = {active: {}, pending: []});
 }
@@ -25,7 +35,7 @@ function eachPlayer(visit: (this: void, pid: PlayerID, hero?: Actor) => void) {
   const team = DotaTeam.GOODGUYS;
   for (let i = 1; i <= PlayerResource.GetPlayerCountForTeam(team); i++) {
     const pid = PlayerResource.GetNthPlayerIDOnTeam(team, i);
-    if (pid < 0 || !PlayerResource.IsValidPlayerID(pid)) continue;
+    if (pid < 0 || !storyParticipant(pid)) continue;
     const h = PlayerResource.GetSelectedHeroEntity(pid);
     const ready = PlayerResource.GetConnectionState(pid) === ConnectionState.CONNECTED && live(h) &&
       h.IsRealHero() && !h.IsIllusion() && h.GetTeamNumber() === team && playerOf(h) === pid;
@@ -115,19 +125,20 @@ function collect(h: Actor, board: string) {
   return names.join("、") + "已交付 · +" + gold + " 金，+" + xp + " 经验";
 }
 
-/** 调用方已按登记的中立目标实例及盟方击杀去重。骨头每个死亡事件仅判一次。 */
-export function questKill(raw: string, position: Vector): void {
+/** J54101–14、54593 按目标死亡结算。主线计数、骨头和个人委托另要求友方击杀。 */
+export function questKill(raw: string, position: Vector, allied: boolean): void {
+  if (raw === "e00P" && questChallenge("I0D2")) side.I0D2 = 0;
+  if ((raw === "n00U" || raw === "n00V") && questChallenge("I09D")) {
+    side.I09D = side.I09D! - 1;
+    if (side.I09D === 0) dropQuestReward("I09J", position);
+  }
+  if (!allied) return;
   if (stage === 0 && (raw === "nban" || raw === "nbrg")) shared[raw] = Math.min(20, shared[raw] + 1);
   if (stage === 2 && camps[raw]) shared[raw] = 1;
   if (stage === 4 && raw === "ngno") shared.ngno = Math.min(20, shared.ngno + 1);
   if (stage === 6 && raw === "nkob" && shared.nkob < 10 && RandomInt(1, 3) === 1) shared.nkob++;
   if (stage === 8 && raw === "N00J") shared.N00J = 1;
   if (raw === "efon") shared.efon = Math.min(100, shared.efon + 1);
-  if (raw === "e00P" && questChallenge("I0D2")) side.I0D2 = 0;
-  if ((raw === "n00U" || raw === "n00V") && questChallenge("I09D")) {
-    side.I09D = side.I09D! - 1;
-    if (side.I09D === 0) dropQuestReward("I09J", position);
-  }
   if (!targetNames[raw]) return;
   eachPlayer((pid, h) => {
     const active = journals[pid]?.active;

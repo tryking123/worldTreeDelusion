@@ -15,6 +15,9 @@
   let store, quickWait, lastQuick = 0;
   const extra = cfg.wtdExtraKeys || (cfg.wtdExtraKeys = {});
   const registered = cfg.wtdKeyCommands || (cfg.wtdKeyCommands = {});
+  // 符石键跟随生效的物品，不占用英雄的四个技能槽。
+  const runeKey = "wtd_runestone";
+  let editingRune = false;
   let hero = -1, data, info = {}, tab = "", spell = 0, cell = 0, moving, armed;
   cfg.wtdCmdOpen = () => currentPanel() && !!tab;
   $("#Command").visible = false;
@@ -96,6 +99,49 @@
     for (const k in extra) if (extra[k] === name) return k;
     return "";
   }
+  function activeRune() {
+    if (Number(info.hero) !== hero || !info.slots) return;
+    for (let i = 0; i < 9; i++) {
+      const row = info.slots[i];
+      if (!row || !row.rune) continue;
+      const ent = Number(row.ent);
+      if (ent >= 0 && ent === Entities.GetItemInSlot(hero,i)) return {i,ent,mode:row.rune};
+    }
+  }
+  function runeHotkey(row) {
+    return row && row.rune && row.rune !== "passive" ? shortcut(runeKey) : "";
+  }
+  function runeError(message) {
+    if (tab) notify(message);
+    else if (cfg.wtdItemError) cfg.wtdItemError(message);
+  }
+  function castRune(rune) {
+    if (!Entities.IsAlive(hero)) return;
+    if (Players.GetLocalPlayerPortraitUnit() !== hero) return runeError("请先选中自己的英雄");
+    if (!rune) return runeError("请先在随身背包放入符石，或在主栏启用符石");
+    if (rune.mode === "passive") return runeError("当前生效的符石没有主动技能");
+    const wait = cooldown(rune.ent);
+    if (wait) return runeError("符石技能冷却中");
+    const request = {action:"rune", from:rune.i, source:rune.ent, target:hero, to:-1};
+    if (rune.mode === "point") {
+      const p = GameUI.GetScreenWorldPosition(GameUI.GetCursorPosition());
+      if (!p) return runeError("请将鼠标指向战场");
+      request.x = p[0];
+      request.y = p[1];
+    } else if (rune.mode === "enemy") {
+      const targets = GameUI.FindScreenEntities(GameUI.GetCursorPosition()).filter(t =>
+        Entities.IsValidEntity(t.entityIndex) && Entities.IsEnemy(t.entityIndex) && Entities.IsAlive(t.entityIndex));
+      const target = targets.find(t => t.accurateCollision) || targets[0];
+      if (!target) return runeError("请将鼠标指向敌人");
+      request.to = target.entityIndex;
+    }
+    GameEvents.SendCustomGameEventToServer("wtd_panel", request);
+  }
+  function binding() {
+    if (editingRune) return {name:runeKey, title:"符石技能", passive:false};
+    const s = skillAt(spell);
+    return s && {name:s[0], title:s[1], passive:s[3] === "passive"};
+  }
   function mainKey(i) {
     const ent = Entities.GetAbility(hero, slots[i]);
     return (Game.GetKeybindForAbility(slots[i]) || (ent >= 0 && Abilities.GetKeybind(ent)) || "").toUpperCase();
@@ -103,8 +149,10 @@
   function scanKeys() {
     reserved = {};
     // 镜头、英雄指令、聊天、技能、物品、编队等对局内的既有绑定。
-    for (let n = 1; n <= 244; n++) {
-      if (n >= 156 && n <= 238) continue; // 商店与观战专用
+    const commands = typeof DOTAKeybindCommand_t === "undefined" ? {} : DOTAKeybindCommand_t;
+    for (let n = 1; n < (commands.DOTA_KEYBIND_COUNT || 250); n++) {
+      if (n >= (commands.DOTA_KEYBIND_SHOP_CONSUMABLES || 162) &&
+          n <= (commands.DOTA_KEYBIND_SPEC_COACH_VIEWTOGGLE || 243)) continue;
       const key = Game.GetKeybindForCommand(n);
       if (key) reserved[key.toUpperCase()] = true;
     }
@@ -133,21 +181,23 @@
       text:(ready ? "可学习" : "需 " + book.level + " 级") + " · 使用" + book.name + " · " + book.source};
   }
   cfg.wtdDispatchKey = function (k) {
-    if (!currentPanel() || !extra[k] || hero < 0 || !data || (cfg.wtdLabTyping && cfg.wtdLabTyping())) return;
+    if (!currentPanel() || !extra[k] || hero < 0 || !data || (cfg.wtdLabTyping && cfg.wtdLabTyping()) ||
+        (cfg.wtdSaveTyping && cfg.wtdSaveTyping())) return;
     if (hero !== Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID())) return;
     if (slots.some((slot,i) => mainKey(i) === k)) return;
     for (let i = 0; i < 6; i++) if ((Game.GetKeybindForInventorySlot(i) || "").toUpperCase() === k) return;
+    if (extra[k] === runeKey) return castRune(activeRune());
     for (const slot of slots) {
       const ent = Entities.GetAbility(hero, slot);
       if (ent >= 0 && Abilities.GetAbilityName(ent) === extra[k]) { execute(ent); return; }
     }
   };
   function bind(k) {
-    const s = skillAt(spell);
-    if (!s || s[3] === "passive") return;
+    const s = binding();
+    if (!s || s.passive) return;
     scanKeys();
-    if (extra[k] !== s[0] && (reserved[k] || extra[k])) { notify("该键已占用，请选择其他副键"); return; }
-    const old = shortcut(s[0]);
+    if (extra[k] !== s.name && (reserved[k] || extra[k])) { notify("该键已占用，请选择其他副键"); return; }
+    const old = shortcut(s.name);
     if (old) delete extra[old];
     if (old !== k) {
       if (!registered[k]) {
@@ -157,8 +207,8 @@
         Game.AddCommand("-" + cmd, () => {}, "", 1 << 32);
         registered[k] = true;
       }
-      extra[k] = s[0];
-      notify(s[1] + " 已绑定副键 " + k + "，本局有效");
+      extra[k] = s.name;
+      notify(s.title + " 已绑定副键 " + k + "，本局有效");
     } else notify("已移除副键 " + old);
     armed = undefined;
     draw();
@@ -170,6 +220,7 @@
   function chooseOrder(i) {
     const ent = orderRows[i].ent;
     if (ent < 0) return;
+    editingRune = false;
     messageUntil = 0;
     if (!armed) {
       spell = i;
@@ -183,6 +234,11 @@
       } else notify("技能位置发生变化，请重新选择");
     }
     armed = undefined;
+  }
+  function chooseRune() {
+    editingRune = true;
+    armed = undefined;
+    messageUntil = 0;
   }
   function chooseItem(i) {
     messageUntil = 0;
@@ -205,6 +261,7 @@
       sendStore("close");
     }
     tab = next;
+    if (tab !== "Keys") editingRune = false;
     moving = armed = undefined;
     messageUntil = 0;
     detailKey = "";
@@ -270,14 +327,15 @@
       row.quick = i >= 6 && row.medalRank < 0 && !!current && Number(current.quick) === 1;
       const active = current ? current.state : (i >= 6 ? "背包" : item ? "同步中" : passive ? "持有" : "可使用");
       const title = item ? item.name : (key ? $.Localize("#DOTA_Tooltip_ability_" + key) : "空位 " + (i + 1));
-      const hotkey = i < 6 ? Game.GetKeybindForInventorySlot(i) : "";
+      const hotkey = i < 6 ? Game.GetKeybindForInventorySlot(i) : "", alt = runeHotkey(current);
+      const rune = i >= 6 && current && current.rune && current.rune !== "passive";
       const locked = ["部位冲突","属性不足","暂时失效","等待复活"].indexOf(active) >= 0;
       if (i < 6 && key) occupied++;
       row.sub.SetHasClass("Warn", !!key && locked);
       row.sub.SetHasClass("Active", !!key && active === "生效中");
       const texture = item ? item.icon : key.replace(/^item_/, "");
       paint(row, ent, i === cell, texture ? "items/" + texture : "", title,
-        key ? active : (moving ? "移到此处" : i < 6 ? "主栏" : "背包"), ent >= 0 ? Items.GetCurrentCharges(ent) : 0);
+        key ? active + (alt ? " · " + alt : "") : (moving ? "移到此处" : i < 6 ? "主栏" : "背包"), ent >= 0 ? Items.GetCurrentCharges(ent) : 0);
       if (i === cell) {
         if (moving && moving !== ent) moving = undefined;
         const meta = [];
@@ -289,7 +347,10 @@
           item ? item.desc : (key ? $.Localize("#DOTA_Tooltip_ability_" + key + "_Description") :
             "主栏有 6 格，背包有 3 格。选中一件物品，点击「移动到…」后再点目标格，可移动或交换物品。"),
           !moving && (medal ? active === "生效中" && row.medalRank < 15 && (i >= 6 || !Abilities.IsMuted(ent))
-            : row.quick || (i < 6 && !passive && !Abilities.IsMuted(ent))));
+            : rune || row.quick || (i < 6 && !passive && !Abilities.IsMuted(ent))));
+        if (rune && !moving && !cooldown(ent)) {
+          label($("#CmdUseText"), current.rune === "self" ? "施放符石" : (alt ? "调整符石按键" : "绑定符石按键"));
+        }
         if (medal && !cooldown(ent)) label($("#CmdUseText"), row.medalRank >= 15 ? "已满级" : "强化勋章");
         if (row.quick && !moving && !cooldown(ent)) {
           const waiting = quickWait && quickWait.ent === ent;
@@ -437,7 +498,7 @@
     const picked = choice && storeRows[choice.i];
     label($("#CmdStoreName"), picked ? picked.name + "    ·    " + storeName(choice.i) : "存取与整理");
     label($("#CmdStoreDescription"), picked ? picked.desc || "这件物品没有额外说明。" :
-      "选中物品后点击空格，可放到指定位置。要与已有物品换位，请先点「移动或交换」，再点目标格。\n取到主栏后可正常使用。随身背包中的部分消耗品可在行囊中快捷使用。");
+      "选中物品后点击空格，可放到指定位置。要与已有物品换位，请先点「移动或交换」，再点目标格。\n随身背包支持符石快捷键，也可从行囊快捷使用部分消耗品。");
     const key = "Storage/" + (choice ? choice.ent : "");
     if (key !== detailKey) { detailKey = key; $("#CmdStoreScroll").ScrollToTop(); }
     const can = !!choice && store.ready && !store.pending && Entities.IsAlive(hero);
@@ -462,25 +523,35 @@
       const lesson = locked(ent);
       const state = lesson ? lesson.text : mode + costs(ent, passive);
       const keys = key + (alt ? " / " + alt : "");
-      paint(rows[i], ent, spell === i, "spellicons/" + (fire ? "clinkz_searing_arrows" : s[6]), s[1], editing ?
+      paint(rows[i], ent, !editingRune && spell === i, "spellicons/" + (fire ? "clinkz_searing_arrows" : s[6]), s[1], editing ?
         (armed && armed.i === i ? "已选中，点另一行交换位置" : (passive ? "被动  ·  可交换位置" : alt ? "副键 " + alt : "可设置额外快捷键")) :
         state, 0, keys);
       if (spell === i && !editing) detail(ent, s[1], lesson ? "未学习" : passive ? "常驻" : keys, state, s[2], !passive && !lesson);
     }
-    label($("#CmdTitle"), editing ? "技能顺序" : "英雄战技");
-    label($("#CmdNote"), editing ? "依次点击两个技能交换位置" : "点击技能查看详情");
+    label($("#CmdTitle"), editing ? "技能与按键" : "英雄战技");
+    label($("#CmdNote"), editing ? "依次点击两个英雄技能交换位置" : "点击技能查看详情");
     if (!editing) return "施放时请选中英雄，指向型技能需在战场上选取目标";
-    const s = skillAt(spell);
+    indexItems();
+    const rune = activeRune(), item = rune && items[Abilities.GetAbilityName(rune.ent)];
+    const hint = !rune ? "可提前绑定，自动跟随生效的符石" :
+      rune.mode === "passive" ? "当前符石只有被动，换符石后沿用此键" :
+      (rune.i >= 6 ? "随身背包  ·  冷却速度减半" : "主栏") + "  ·  " +
+      (rune.mode === "point" ? "指向地面按键施放" : rune.mode === "enemy" ? "指向敌人按键施放" : "按键直接施放");
+    paint(runeRow, rune ? rune.ent : -1, editingRune, "items/" + (item ? item.icon : "bloodstone"),
+      "符石技能" + (item ? "  ·  " + item.name.replace(/^符石：/, "") : ""), hint, 0, shortcut(runeKey));
+    runeRow.button.SetHasClass("Empty", false);
+    const s = binding();
     if (!s) return "正在同步技能栏";
-    const passive = s[3] === "passive", alt = shortcut(s[0]);
-    label($("#CmdKeyInfo"), s[1] + (passive ? " 为被动技能，仅支持交换位置。" :
+    const passive = s.passive, alt = shortcut(s.name);
+    label($("#CmdKeyInfo"), s.title + (passive ? " 为被动技能，仅支持交换位置。" :
       "  ·  " + (alt ? "当前副键 " + alt : "选择亮起的按键作为副键") + "。灰色键已占用，副键仅本局有效。"));
     for (const row of letters) {
       row.button.enabled = !passive && !reserved[row.k] && (!extra[row.k] || row.k === alt);
       row.button.SetHasClass("Selected", row.k === alt);
     }
     $("#CmdUnbind").enabled = !!alt;
-    return armed ? "点另一行交换位置，再点选中行取消" : "沿用当前 Dota 技能栏键位，恢复默认会清除本局副键";
+    return editingRune ? "符石键跟随当前生效的符石，主栏和随身背包均可使用" :
+      armed ? "点另一个英雄技能交换位置，再点选中行取消" : "沿用当前 Dota 技能栏键位，恢复默认会清除本局副键";
   }
   function drawStats() {
     heroStats.update(info);
@@ -504,7 +575,7 @@
       (info.task || "滚动查看解锁条件与效果。") : drawSkills();
     if (Date.now() >= messageUntil) label($("#CmdMessage"), hint);
   }
-  const hud = WtdBattleHud({execute, picture, skillAt, shortcut, mainKey, costs, locked, toggle:toggleAuto,
+  const hud = WtdBattleHud({execute, picture, skillAt, shortcut, runeHotkey, mainKey, costs, locked, toggle:toggleAuto,
     stats:() => show(tab === "Stats" ? "" : "Stats"),
     bag:i => { cell = i; show("Bag"); }});
   // 换体时选将表、英雄实体、背包消息可能先后到达。操作和接收面板数据前也核对一次。
@@ -529,7 +600,7 @@
     if (!currentPanel()) return;
     syncHero();
     if (data && data.id === "U006" && slots.some((_,i) => !!skillAt(i))) {
-      for (const k in extra) if (!data.skills.some(s => s[0] === extra[k])) delete extra[k];
+      for (const k in extra) if (extra[k] !== runeKey && !data.skills.some(s => s[0] === extra[k])) delete extra[k];
     }
     if (data && Date.now() - lastOpen > 20000) {
       send("open");
@@ -548,6 +619,7 @@
     skillRows.push(makeRow("#CmdSpellRows", false, i, chooseSpell));
     orderRows.push(makeRow("#CmdOrder", false, i, chooseOrder));
   }
+  const runeRow = makeRow("#CmdOrder", false, 4, chooseRune);
   for (let i = 0; i < 9; i++) bagRows.push(makeRow(i < 6 ? "#CmdBelt" : "#CmdReserve", true, i, chooseItem));
   for (let i = 0; i < 45; i++) storeRows.push(makeStoreCell(i));
   for (const k of "1234567890QWERTYUIOPASDFGHJKLZXCVBNM".split("")) {
@@ -592,6 +664,13 @@
       return;
     }
     if (bag && cell >= 6) {
+      const rune = activeRune();
+      if (rune && rune.i === cell && rune.mode !== "passive" && !moving) {
+        if (rune.mode === "self") return castRune(rune);
+        chooseRune();
+        show("Keys");
+        return;
+      }
       if (!bagRows[cell].quick || moving || quickWait || cooldown(ent) || Date.now()-lastQuick < 250 ||
           hero !== Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID())) return;
       const ticket = quickWait = {ent,cell,count:Items.GetCurrentCharges(ent) || 0};
@@ -610,8 +689,8 @@
     execute(ent);
   });
   $("#CmdUnbind").SetPanelEvent("onactivate", () => {
-    const s = skillAt(spell);
-    if (s && shortcut(s[0])) bind(shortcut(s[0]));
+    const s = binding();
+    if (s && shortcut(s.name)) bind(shortcut(s.name));
   });
   $("#CmdReset").SetPanelEvent("onactivate", () => {
     armed = undefined;
@@ -639,7 +718,7 @@
   });
   GameEvents.Subscribe("wtd_panel_result", e => {
     if (!currentPanel()) return;
-    if (Number(e.reset) === 1) { for (const k in extra) delete extra[k]; spell = 0; }
+    if (Number(e.reset) === 1) { for (const k in extra) delete extra[k]; spell = 0; editingRune = false; }
     notify(e.message);
     draw();
   });

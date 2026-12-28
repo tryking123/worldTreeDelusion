@@ -56,46 +56,13 @@ export const siegeWaves:SiegeWave[]=[
   {wave:41,raw:"E003",name:"卢瑟儿",boss:true,skills:["A0G2","A0G1","A09C","A03S","A03R","A05O","A0EE","A0EM"],heroName:"幽鬼之身"},
 ];
 
-type Loot={id:string;amount?:number};
-// J6165–69、6221–6284 原物品表下标 16–20、135–138、72–87、88–106、107–134。
-// 构建单位定义时也读取此模块，不能在模块初始化时加载游戏服务。
-const equipment=[
-  "I00Q I00S I00R I00K I003".split(" "),
-  "I09S I09U I09V I09T".split(" "),
-  "I03G I038 I03F I036 I03E I03L I03C I03K I03J I035 I03I I03H I03A I039 I03D I037".split(" "),
-  "I03N I03P I03O I03M I03T I03U I03R I03V I03S I043 I044 I045 I042 I041 I03Z I03W I03Y I03X I040".split(" "),
-  "I04U I04F I04R I04L I04T I04E I04Q I04M I04P I04A I04H I04B I046 I047 I04D I049 I04J I04O I04V I04X I04G I04S I04K I04W I04C I048 I04I I04N".split(" "),
-];
-const factors:Record<string,number>={N00E:2,O007:4,O008:8,U004:16,N00F:32,E003:64};
-function prize(pool:number) {
-  const choices=equipment[pool];
-  return {id:choices[RandomInt(0,choices.length-1)]};
-}
-
-/** 在登记过的守城单位首次死亡时调用。amount 为补给数额，仅未拾取的补给在 120 秒后回收。 */
-export function siegeLoot(raw:string):Loot[] {
-  const drops:Loot[]=[];
-  if(raw==="U001") {
-    // J28554–28648 骷髅法王走早期首领掉落，35 级，额外符石单独判定。
-    for(let i=0;i<9;i++) {
-      const roll=RandomInt(1,9);
-      if(roll<=3) drops.push({id:"I00B",amount:17});
-      else if(roll<=5) drops.push({id:"I00E",amount:35});
-      else if(roll<=7) drops.push({id:"I00D",amount:1});
-      else if(roll===8) drops.push({id:"I00C",amount:1});
-      else drops.push(prize(RandomInt(1,9)<=5?0:1));
-    }
-    if(RandomInt(1,4)===1) drops.push({id:RandomInt(1,2)===1?"I0DO":"I0DN"});
-  }
-  // J32737–32845 六名攻城首领各掷 16 次，金币、经验、种子、木材、装备各占 20%。
-  const s=factors[raw];
-  if(s!==undefined) for(let i=0;i<16;i++) {
-    const roll=RandomInt(1,10);
-    if(roll<=2) drops.push({id:"I00B",amount:s*50});
-    else if(roll<=4) drops.push({id:"I00E",amount:s*10});
-    else if(roll<=6) drops.push({id:"I00D",amount:5});
-    else if(roll<=8) drops.push({id:"I00C",amount:s});
-    else drops.push(prize(s<=4?2:s<=16?3:4));
-  }
-  return drops;
-}
+// J32746–62、32815–28。补给系数和 udg_Wupin 的闭区间只看首领编号。
+// J32045–56 的人数、难度乘区用于出战三围，不参与死亡掉落。
+export const siegePrizes:Record<string,{factor:number;low:number;high:number}>={
+  N00E:{factor:2,low:72,high:87},
+  O007:{factor:4,low:72,high:87},
+  O008:{factor:8,low:88,high:106},
+  U004:{factor:16,low:88,high:106},
+  N00F:{factor:32,low:107,high:134},
+  E003:{factor:64,low:107,high:134},
+};

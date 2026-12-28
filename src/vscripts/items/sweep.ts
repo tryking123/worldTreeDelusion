@@ -1,5 +1,6 @@
 import {Actor,Combat,Effect,abilityName,live} from "../combat";
 import {award} from "../playerHero";
+import {heroXP} from "../experience";
 import {actions,lessons,scrolls} from "./actions";
 import {unlockPrices} from "./contracts";
 import {legacy} from "./legacy";
@@ -48,6 +49,8 @@ export function beginSweep() {
     if(!home) {
       for(let i=0;i<9;i++) if(h.GetItemInSlot(i)) {print("[WTD-SWEEP] occupied");return undefined;}
       home=h.GetAbsOrigin();
+      // 裸装仅 10 生命和 1 法力。给自动验收的英雄留足受伤与施法空间。
+      h.ModifyStrength(60);h.ModifyIntellect(500);h.CalculateStatBonus(true);
       award(h,5000,ModifyGoldReason.UNSPECIFIED);
       h.SetIdleAcquire(false);h.SetAcquisitionRange(0);
       b.counters.tryOn=1;
@@ -187,7 +190,7 @@ export function beginSweep() {
         // 物品测试场预开四招。单独暂时降为零级验证四本技能书真正学习的效果。
         const id=["I001","I002","I003","I000"][pos++-names.length-tiers.length];
         current="lesson "+id;
-        if(h.GetLevel()<60) h.AddExperience(400000,ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
+        if(h.GetLevel()<60) h.AddExperience(heroXP[60]-h.GetCurrentXP(),ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
         const a=h.FindAbilityByName(abilityName(h.wtdId!,lessons[id]));
         if(!a || !exchange(h,[],[id],0 as PlayerID)) throw "lesson preparation";
         const it=h.GetItemInSlot(0) as Instance;

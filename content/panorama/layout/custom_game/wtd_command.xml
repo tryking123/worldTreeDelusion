@@ -93,7 +93,7 @@
         <Panel id="CmdBagPage" visible="false">
           <Panel id="CmdBackpack">
             <Panel id="CmdBelt" />
-            <Label class="CmdPackText" text="随身背包    /    可快捷使用部分消耗品，纪念勋章仍可强化" />
+            <Label class="CmdPackText" text="随身背包    /    支持符石快捷键、勋章强化和部分快捷消耗品" />
             <Panel id="CmdReserve" />
           </Panel>
           <Button id="CmdBagProfile" hittestchildren="false">

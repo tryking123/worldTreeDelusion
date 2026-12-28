@@ -1,5 +1,7 @@
 import {ascend,challengeHeart} from "../ascension";
-import {STORY_DIFFICULTY} from "../east/monsters";
+import {storyDifficulty} from "../east/monsters";
+import {experienceChapter} from "../east/river";
+import {chapterXpLimit,orbXpLimit} from "../experience";
 import {healingWave} from "./procExtras";
 import {Actor,Combat,live} from "../combat";
 import {learnSkill} from "../book";
@@ -9,6 +11,7 @@ import {addBaseStats,eatFruit,isFruit} from "./fruit";
 import {gear,GearBonus} from "./gear";
 import {runeStage} from "./growth";
 import {medalStatus,upgradeMedal} from "./medal";
+import {carriedRune} from "./passives";
 import {starfall} from "./coldStar";
 import {breakLegacyInvisibility,legacy,legacySource,useLegacy} from "./legacy";
 import {processItem,workshop} from "./workshop";
@@ -76,7 +79,6 @@ function destination(id:string,h:Actor) {
   }
 }
 
-const chapterXP=[2362,10762,26975,49517,148523,396359];
 function consume(id:string,c:Combat,item:Instance):string|undefined {
   const h=c.h,b=inventory(h),n=b.counters;
   if(legacy[id]) return useLegacy(id,c,b);
@@ -116,7 +118,7 @@ function consume(id:string,c:Combat,item:Instance):string|undefined {
       if(id==="I00B") gold(u,amount);
       if(id==="I00C") resources.wood=(resources.wood ?? 0)+amount;
       if(id==="I00D") resources.seed=(resources.seed ?? 0)+amount;
-      if(id==="I00E" && u.GetCurrentXP()<51490) xp(u,amount);
+      if(id==="I00E" && u.GetCurrentXP()<orbXpLimit) xp(u,amount);
     }
   } else if(id==="I01H" || id==="I01I" || id==="I0BJ") {
     const qty=id==="I01H"?1:id==="I01I"?10:100;
@@ -127,8 +129,7 @@ function consume(id:string,c:Combat,item:Instance):string|undefined {
     if(balance(h)<qty*110) return "需要 "+qty*110+" 金币";
     spend(h,qty*110,ModifyGoldReason.ABILITY_COST);n.wood=(n.wood ?? 0)+qty;
   } else if(id==="I095") {
-    const chapter=Math.max(1,Math.min(chapterXP.length,n.chapter ?? 1));
-    if(h.GetCurrentXP()<chapterXP[chapter-1]) xp(h,1100+100*STORY_DIFFICULTY);
+    if(h.GetCurrentXP()<chapterXpLimit(experienceChapter())) xp(h,1100+100*storyDifficulty());
     else gold(h,1000);
   }
   else if(id==="I09R") h.SetHealth(h.GetMaxHealth());
@@ -218,7 +219,7 @@ function special(id:string,c:Combat,it:Instance):string|undefined {
   }
 }
 
-// 背包仅开放无需选目标的即时消耗品。装备、合成、交付及需要瞄准的道具仍走主栏。
+// 快捷消耗只开放无需选目标的即时消耗品，符石有独立的施法校验。
 export function canQuickUse(id:string) {
   const a=actions[id] ?? legacy[id];
   return a!==undefined && !a.keep && a.mode===undefined && (a.castPoint ?? 0)===0 &&
@@ -226,32 +227,74 @@ export function canQuickUse(id:string) {
     !["I00G","I00H","I00I","I08A","I08C","I0BK","I09L","I09Q"].includes(id);
 }
 
+function canUseCarried(h:Actor) {
+  return live(h) && !GameRules.IsGamePaused() && !h.IsStunned() && !h.IsMuted() &&
+    !h.IsChanneling() && !h.HasModifier("modifier_wtd_recast");
+}
+
+function ownedBy(h:Actor,item:Instance) {
+  return item.GetCaster()===h && (item.bound===undefined || item.bound===playerOf(h)) &&
+    (item.labOwner===undefined || item.labOwner===playerOf(h));
+}
+
 export function quickUse(h:Actor,index:number,ent:number,count:number) {
   const reject=(message:string)=>notify(h,message,false,0,ent);
-  if(![6,7,8].includes(index) || !live(h) || GameRules.IsGamePaused() || h.IsStunned() || h.IsMuted() ||
-    h.IsChanneling() || h.HasModifier("modifier_wtd_recast")) return reject("当前无法快捷使用");
+  if(![6,7,8].includes(index) || !canUseCarried(h)) return reject("当前无法快捷使用");
   const item=h.GetItemInSlot(index) as Instance|undefined,id=idOf(item);
   if(!item || !id || item.entindex()!==ent || item.GetCurrentCharges()!==count || !canQuickUse(id) ||
-    item.GetCaster()!==h || (item.bound!==undefined && item.bound!==playerOf(h)) ||
-    (item.labOwner!==undefined && item.labOwner!==playerOf(h))) return reject("请重新选择随身消耗品");
+    !ownedBy(h,item)) return reject("请重新选择随身消耗品");
   if(!item.IsCooldownReady() || item.IsInAbilityPhase()) return reject("物品正在冷却");
-  const cd=(actions[id] ?? legacy[id]).cd ?? 0;
-  if(cd>0) item.StartCooldown(cd);
-  useItem(item,index);
+  useItem(item,{slot:index});
+}
+
+export function runeMode(id:string,item:Instance) {
+  const a=actions[id];
+  if(gear[id]?.slot!=="符石" || !a?.keep || runeStage(id,item.kills)===3) return "passive";
+  return a.mode ?? "self";
+}
+
+// 快捷键只施放当前生效的一枚。自动生效的背包符石不写入手动选择，也不移动物品。
+export function quickRune(h:Actor,index:number,ent:number,aim:number,x?:number,y?:number) {
+  const reject=(message:string)=>notify(h,message,false,0,ent);
+  if(!canUseCarried(h) || h.IsHexed() || h.IsOutOfGame() || h.IsCommandRestricted() ||
+      h.GetCurrentActiveAbility()?.IsInAbilityPhase()) return reject("当前无法施放符石技能");
+  if(typeof index!=="number" || index<0 || index>=9 || Math.floor(index)!==index) return reject("符石位置无效");
+  const item=h.GetItemInSlot(index) as Instance|undefined,id=idOf(item);
+  if(!item || !id || item.entindex()!==ent || !ownedBy(h,item) || item!==carriedRune(h) ||
+      (index<6 && item.IsMuted()) || !inventory(h).active.some(a=>a.item===item)) return reject("生效的符石已变化");
+  const mode=runeMode(id,item);
+  if(mode==="passive") return reject("当前符石没有主动技能");
+  if(!item.IsCooldownReady() || item.IsInAbilityPhase()) return reject("符石技能冷却中");
+  if(mode==="point") {
+    if(h.IsRooted()) return reject("缠绕时无法闪烁");
+    if(typeof x!=="number" || typeof y!=="number" || !(Math.abs(x)<=32768 && Math.abs(y)<=32768))
+      return reject("请将鼠标指向战场");
+    return useItem(item,{slot:index,point:Vector(x,y,h.GetAbsOrigin().z)});
+  }
+  if(mode==="enemy") {
+    const range=actions[id].range!;
+    const target=FindUnitsInRadius(h.GetTeamNumber(),h.GetAbsOrigin(),undefined,range,UnitTargetTeam.ENEMY,
+      UnitTargetType.HEROES_AND_CREEPS,UnitTargetFlags.FOW_VISIBLE+UnitTargetFlags.NO_INVIS,FindOrder.ANY,false)
+      .find(u=>u.entindex()===aim);
+    if(!target) return reject("请指向 "+range+" 范围内可见的敌人");
+    return useItem(item,{slot:index,target});
+  }
+  if(mode==="self") return useItem(item,{slot:index});
 }
 
 export function cast(this:Instance) {
   useItem(this);
 }
 
-function useItem(item:Instance,quickSlot?:number) {
+function useItem(item:Instance,quick?:{slot:number;target?:CDOTA_BaseNPC;point?:Vector}) {
   if(!IsServer()) return;
   const h=item.GetCaster() as Actor,id=byName[item.GetAbilityName()];
   if(!id || !live(h) || !h.IsRealHero() || h.IsIllusion() || PlayerResource.GetSelectedHeroEntity(playerOf(h))!==h) return;
-  const index=quickSlot ?? locate(h,item),b=inventory(h),g=gear[id],action=actions[id] ?? legacy[id];
-  const quickEnt=quickSlot===undefined?undefined:item.entindex();
+  const index=quick?.slot ?? locate(h,item),b=inventory(h),g=gear[id],action=actions[id] ?? legacy[id];
+  const quickEnt=quick?item.entindex():undefined;
   const deny=(message:string)=>{item.EndCooldown();notify(h,message,false,0,quickEnt);};
   if(index<0) return deny("请放入主物品栏");
+  if(b.counters.sparring===1 && (destinations[id] || storyItems[id])) return deny("比武期间不能传送或使用任务道具");
   if(id==="I08C" || id==="I0BK" || id==="I09L") {
     const reason=ascend(h,index,id);
     if(reason) deny(reason);
@@ -267,7 +310,7 @@ function useItem(item:Instance,quickSlot?:number) {
     if(reason) deny(reason);
     return;
   }
-  if(g?.slot==="宠物" || g?.slot==="符石") {
+  if(!quick && (g?.slot==="宠物" || g?.slot==="符石")) {
     const slot=g.slot==="宠物"?"pet":"rune";
     const hasAction=action!==undefined && runeStage(id,item.kills)!==3;
     if(b[slot]!==item || !hasAction) {
@@ -296,11 +339,11 @@ function useItem(item:Instance,quickSlot?:number) {
     notify(h,"收到 "+labels[prize]);return;
   }
   if(g && !b.active.some(a=>a.item===item)) return deny("同部位仅首件生效，请检查基础属性要求");
-  const target=action?.mode && action.mode!=="point"?item.GetCursorTarget():h;
+  const target=action?.mode && action.mode!=="point"?(quick?quick.target:item.GetCursorTarget()):h;
   if(!live(target) || (action?.mode!=="both" && (target.GetTeamNumber()===h.GetTeamNumber())!==(action?.mode!=="enemy"))) return deny("无效目标");
   // 末次使用会销毁物品。持续效果、定时伤害和召唤物使用英雄常驻技能作为来源。
   const source=legacy[id] && !action.keep ? legacySource(h) ?? item : item;
-  const c=new Combat(h,source,target,0,action?.mode==="point"?item.GetCursorPosition():target.GetAbsOrigin());
+  const c=new Combat(h,source,target,0,action?.mode==="point"?(quick?quick.point:item.GetCursorPosition()):target.GetAbsOrigin());
   if(id==="I09Q") {
     const reason=firecracker(c,index);
     if(reason) deny(reason);
@@ -309,6 +352,8 @@ function useItem(item:Instance,quickSlot?:number) {
   // 主动符石首次只切换装备，不消耗法力。失败返还本次施法消耗。
   const mana=actions[id]?.mana ?? 0;
   if(h.GetMana()<mana) return deny("法力不足，需要 "+mana+" 点法力");
+  const cd=action?.cd ?? 0;
+  if(quick && cd>0) item.StartCooldown(cd);
   if(mana>0) h.SpendMana(mana,item);
   const reason=action?.keep?special(id,c,item):consume(id,c,item);
   if(reason) {
@@ -317,7 +362,7 @@ function useItem(item:Instance,quickSlot?:number) {
   }
   // 随身格不触发引擎的 OnAbilityExecuted，成功使用时同步主栏的破隐规则。
   if(quickEnt!==undefined && id!=="pinv" && id!=="pgin") breakLegacyInvisibility(h);
-  c.fx(c.p,135,action?.mode==="enemy"?"storm":"heal");
+  c.fx(quick?.point?h.GetAbsOrigin():c.p,135,action?.mode==="enemy"?"storm":"heal");
   if(!action?.keep) {
     const left=item.GetCurrentCharges();
     if(left>1) item.SetCurrentCharges(left-1);

@@ -39,9 +39,15 @@ local("I0HW","领取 1 木材和 1 爆竹。不扣平台积分。","Receive 1 wo
 storyItems.I08C={category:"任务",desc:"消耗心魔证明、5000金、50木和30/50/100/150/200/300种子。需100/103/106/109/111/111级。回到1级，永久全属性+100。",english:"Rebirth at level 100/103/106/109/111/111. Costs a personal proof, 5000 gold, 50 wood and 30/50/100/150/200/300 seeds. Return to level 1 with +100 all stats."};
 storyItems.I0BK={category:"任务",desc:"至少三转且111级。携带本人心魔证明，依次点击接受任务、归还装备、承受木桩攻击10秒、20秒内消灭8个幻象。",english:"At level 111 after three rebirths, present your proof, return a relic, endure attacks for 10s and defeat eight copies in 20s. Use again for each step."};
 storyItems.I09L={category:"任务",desc:"转生前需基础力量100、智力50。继承修罗的四个技能，保留经验、道具和永久成长。",english:"Before rebirth, with 100 base strength and 50 base intellect, become Asura. Keeps XP, inventory and permanent growth."};
-for(const id of ["I09Y","I09Z","I0DL"]) storyItems[id]={category:"任务",mode:"ally",range:1200,
-  desc:"向一名队友发出"+(id==="I0DL"?"结缘":id==="I09Y"?"单人切磋":"组队切磋")+"邀请。对方在30秒内用同一道具回选你时生效。切磋比拼20秒内的木桩伤害。",
-  english:"Target an ally. They can accept within 30s by using the same item on you. Sparring compares damage over 20s."};
+storyItems.I09Y={category:"任务",mode:"ally",range:1200,
+  desc:"指定一名队友发起个人决斗。对方在30秒内点击接受即可，无需自备邀请函。双方进入比武场，每人3条命。开战时只消耗发起人的1封邀请函。",
+  english:"Target an ally to challenge them to a duel. They have 30s to click Accept and need no invitation of their own. Each fighter has 3 lives. Only the challenger spends one invitation when the duel starts."};
+storyItems.I09Z={category:"任务",mode:"ally",range:1200,
+  desc:"指定一名队友发起团队竞技。对方在30秒内点击接受，双方分任红蓝队长。其他玩家有10秒选队。每人3条命。开战时只消耗发起人的1封邀请函，其他人无需自备。",
+  english:"Target an ally for a team match. They have 30s to click Accept. You lead red and they lead blue. Other players have 10s to choose a side. Each fighter has 3 lives. Only the challenger needs an invitation and spends one when the match starts."};
+storyItems.I0DL={category:"任务",mode:"ally",range:1200,
+  desc:"向一名队友发出结缘邀请。对方在30秒内用同一道具回选你即可接受，结缘成功后双方各消耗1件。",
+  english:"Invite an ally to form a bond. They have 30s to use the same item on you. Each player spends one item when the bond is formed."};
 local("I0DE","消耗30模拟剧情点，使自己的信使移动速度增加200。本局没有信使时会在身边创建一只。","Spend 30 trial story points to grant your courier +200 speed. Creates one if needed.",true);
 local("I0E1","解除结缘的角色限制，消耗100模拟剧情点。","Spend 100 trial story points to remove the pairing restriction.",true);
 local("I0CV","消耗10模拟剧情点清空本局逃跑记录。","Clear local abandonment records for 10 trial story points.");

@@ -1,5 +1,6 @@
 import {live,particle,visuals} from "../combat";
 import {eastUnit} from "./cast";
+import {arenaBoundary} from "./arenaRules";
 import {city} from "./city";
 import {applyMonster,Enemy} from "./monsterUnit";
 
@@ -118,6 +119,7 @@ export function installCommanders() {
   // 过滤器只处理这一本体，阻止高额单击抢在补血触发之前击杀。
   const mode=GameRules.GetGameModeEntity();
   mode.SetDamageFilter(function(e) {
+    if(!arenaBoundary(e.entindex_attacker_const,e.entindex_victim_const)) return false;
     if(city.stage!=="defending" || e.damage<=.2) return true;
     const v=EntIndexToHScript(e.entindex_victim_const) as General|undefined;
     if(v?.wtdCommand?.raw==="O008") e.damage=2;

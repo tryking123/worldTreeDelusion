@@ -2,26 +2,17 @@ import {abilityName,Actor,Combat,live,retainedState} from "./combat";
 import {prepare,refreshGrowth} from "./book";
 import {award,balance,playerOf,spend} from "./playerHero";
 import {extraSkills} from "./extraSkills";
+import {heroStats} from "./heroStats";
+import {heroXP} from "./experience";
 import {exchange,idOf,Instance,inventory,Inventory,labels,locate,notify,stored} from "./items/state";
 import {transferContracts} from "./items/story";
-import {STORY_DIFFICULTY} from "./east/monsters";
+import {storyDifficulty} from "./east/monsters";
 
 const levels=[100,103,106,109,111,111],seeds=[30,50,100,150,200,300];
 // J 44610 使用原掉落表下标 88–106。每个玩家只抽取一次，重试保留结果。
 const relics="I03N I03P I03O I03M I03T I03U I03R I03V I03S I043 I044 I045 I042 I041 I03Z I03W I03Y I03X I040".split(" ");
 type Candidate=Actor & {wtdBag?:Inventory;wtdPlayer?:PlayerID;trial?:Challenge;relic?:string;heart?:number};
 type Challenge={kind:"心魔"|"木桩"|"幻象";units:CDOTA_BaseNPC[];life:number;start:number;origin:Vector;hits:number};
-export function levelTable() {
-  // 累计经验。与原图章节经验数量级一致，Dota 的默认满级不足以进行转生。
-  const xp:Record<number,number>={};
-  for(let i=1;i<=111;i++) xp[i]=Math.floor((i-1)*100+(i-1)**2*32);
-  return xp;
-}
-export function setupLevels(mode:CDOTABaseGameMode) {
-  mode.SetUseCustomHeroLevels(true);
-  mode.SetCustomHeroMaxLevel(111);
-  mode.SetCustomXPRequiredToReachNextLevel(levelTable());
-}
 function state(h:Actor) {return h.wtdPerm ?? (h.wtdPerm={});}
 export function progress(h:Candidate) {
   const n=inventory(h).counters,r=state(h).rebirth ?? 0;
@@ -29,7 +20,7 @@ export function progress(h:Candidate) {
   const next=r>=6?"已完成六转":levels[r]+" 级 · 证明 ×1 · 5000 金 · 50 木 · "+seeds[r]+" 种子";
   const test=h.trial;
   const task=test?test.kind+"试炼进行中":h.heart===1?"腾出一格后再次使用挑战心魔领取证明":job?"已转职":n.task===3?"再次使用转职令领取专属":n.task===2?"使用转职令，20 秒内击败 8 个幻象":n.task===1?"使用转职令，在木桩 600 范围内坚持 10 秒":h.relic?"提交 "+labels[h.relic]+" "+h.relic+"，再用转职令":"三转 111 级，携带心魔证明使用转职令";
-  return {rebirth:r,job:job?1:0,next,task,difficulty:STORY_DIFFICULTY};
+  return {rebirth:r,job:job?1:0,next,task,difficulty:storyDifficulty()};
 }
 function slotOf(h:Actor,id:string) {
   for(let i=0;i<6;i++) {
@@ -103,15 +94,16 @@ function changeBody(h:Candidate,remove:number[],asura:boolean):Candidate|undefin
   next.wtdBag=bag;
   transferContracts(h,next);
   next.wtdPerm=asura?{}:state(h);next.relic=h.relic;next.heart=h.heart;
-  const level=h.GetLevel()-1;
+  const level=h.GetLevel()-1,initial=heroStats[h.wtdId];
   // 剔除升级本身的增长，保留果实、击杀等永久收益。
-  const inherited=(base:number,gain:number)=>Math.round(base-level*gain-20);
-  next.ModifyStrength(inherited(h.GetBaseStrength(),h.GetStrengthGain()));
-  next.ModifyAgility(inherited(h.GetBaseAgility(),h.GetAgilityGain()));
-  next.ModifyIntellect(inherited(h.GetBaseIntellect(),h.GetIntellectGain()));
+  const inherited=(base:number,gain:number,start:number)=>Math.round(base-level*gain-start);
+  next.ModifyStrength(inherited(h.GetBaseStrength(),h.GetStrengthGain(),initial.str));
+  next.ModifyAgility(inherited(h.GetBaseAgility(),h.GetAgilityGain(),initial.agi));
+  next.ModifyIntellect(inherited(h.GetBaseIntellect(),h.GetIntellectGain(),initial.int));
   if(asura) next.AddExperience(h.GetCurrentXP(),ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
   prepare(next,target,h.wtdLessons!==undefined);
   if(!asura) next.wtdState=retainedState(h);
+  if(bag.counters.championArmor===1) next.AddNewModifier(next,undefined,"modifier_wtd_champion",{});
   if(!asura) {
     for(const i of [0,1,2,5]) {
       const a=h.GetAbilityByIndex(i),b=next.GetAbilityByIndex(i);
@@ -216,7 +208,7 @@ function start(h:Candidate,kind:Challenge["kind"]) {
   return true;
 }
 export function challengeHeart(h:Candidate):string|undefined {
-  if(h.trial) return "请先完成当前挑战";
+  if(h.trial || inventory(h).counters.sparring===1) return "请先完成当前挑战或切磋";
   if(h.heart===1) return proof(h)?undefined:"请先腾出一格，证明已保留";
   if(h.GetLevel()<100) return "心魔挑战需要 100 级";
   if(!start(h,"心魔")) return "无法生成心魔";
@@ -277,7 +269,7 @@ export function trainingKit(h:Candidate,action:string) {
     return;
   }
   if(action==="career" || action==="rebirth" || action==="challenge") {
-    if(h.GetLevel()<111) h.AddExperience(levelTable()[111]-h.GetCurrentXP(),ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
+    if(h.GetLevel()<111) h.AddExperience(heroXP[111]-h.GetCurrentXP(),ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
     if(action==="career" && (state(h).rebirth ?? 0)<3) setTier(h,3,false);
     if(action==="rebirth") {
       award(h,5000,ModifyGoldReason.UNSPECIFIED);n.wood=(n.wood ?? 0)+50;n.seed=(n.seed ?? 0)+300;

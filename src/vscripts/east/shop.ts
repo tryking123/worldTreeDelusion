@@ -29,6 +29,15 @@ export function shopRequirement(gate:string):string|undefined {
   return unlocked[gate]?undefined:"需击败"+targets[gate];
 }
 
+/** 华佗可能要求两种同名白虎短剑之一，显示主副手和原物编号。 */
+export function relicHint(h:Hero) {
+  const id=(h as Hero & {relic?:string}).relic;
+  if(!id || (inventory(h).counters.task ?? 0)>0) return;
+  const item=gear[id];
+  if(!item?.set) return;
+  return "转职需"+labels[id]+"（"+item.slot+" "+id+"），可挑战"+item.set;
+}
+
 function bag(h:Hero) {
   const slots:(string|undefined)[]=[];
   let full=true;
@@ -54,6 +63,11 @@ function quote(h:Hero,wallet:ReturnType<typeof bag>,merchant:string,instance:str
     detail:pay+" · "+stock,
     confirm:"支付 "+pay+"，余 "+(gold>0?(wallet.gold-gold)+" 金":(wallet.wood-wood)+" 木")+"。"
   };
+  if(id==="I03Q") {
+    const hint=relicHint(h);
+    option.detail+=hint?" · 含转职目标（1/19）":" · 四圣兽装备随机一件";
+    option.confirm+="随机获得一件四圣兽装备。"+(hint?hint+"，本箱开出概率为 1/19。":"");
+  }
   if(gate) option.disabled=shopRequirement(gate);
   if(wait>0) option.disabled="售罄，"+wait+" 秒后补货";
   else if(gold>wallet.gold) option.disabled=option.disabled ?? "缺 "+(gold-wallet.gold)+" 金";

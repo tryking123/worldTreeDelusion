@@ -11,7 +11,9 @@ type UnitData={
 // v2.04z4 UnitBalance、UnitWeapons、UnitUI。使用 HP 与出战等级，骰子已折算到上下限。
 // hTower 为 n00C，hSwitch 为 DTlv。箭塔的经验奖励等级另算。
 export const units:Record<string,UnitData>={
+  H00G:{level:111,hp:0,mana:0,mana0:0,regenHP:0.25,regenMana:0.01,min:5,max:100,damageUp:0,armor:0,armorUp:0,speed:300,range:100,acquire:500,cooldown:1.22,attackPoint:0.35,missileSpeed:0,sight:1800,nightSight:800,r005:false},
   n002:{level:1,hp:60,mana:0,mana0:0,regenHP:0,regenMana:0,min:0,max:0,damageUp:0,armor:0,armorUp:0,speed:0,range:0,acquire:0,cooldown:0,attackPoint:0,missileSpeed:0,sight:0,nightSight:0,r005:false},
+  nshr:{level:1,hp:1200,mana:0,mana0:0,regenHP:0,regenMana:0,min:0,max:0,damageUp:0,armor:0,armorUp:2,speed:0,range:0,acquire:0,cooldown:0,attackPoint:0,missileSpeed:0,sight:900,nightSight:800,r005:false},
   nban:{level:2,hp:10,mana:0,mana0:0,regenHP:0.1,regenMana:0,min:2,max:2,damageUp:1,armor:0,armorUp:1,speed:270,range:100,acquire:200,cooldown:1.35,attackPoint:0.3,missileSpeed:0,sight:1400,nightSight:800,r005:true},
   nbrg:{level:5,hp:25,mana:0,mana0:0,regenHP:0.5,regenMana:0,min:5,max:8,damageUp:2,armor:5,armorUp:2,speed:270,range:500,acquire:600,cooldown:1.6,attackPoint:0.3,missileSpeed:900,sight:1400,nightSight:800,r005:true},
   H00D:{level:10,hp:1,mana:0,mana0:100,regenHP:0.25,regenMana:0.01,min:1,max:3,damageUp:0,armor:1,armorUp:0,speed:270,range:100,acquire:500,cooldown:2.22,attackPoint:0.35,missileSpeed:0,sight:1800,nightSight:800,r005:false},
@@ -104,6 +106,8 @@ export const units:Record<string,UnitData>={
 type Stat=[number,number];
 type Growth={primary:"str"|"agi"|"int";str:Stat;agi:Stat;int:Stat};
 const growth:Record<string,Growth>={
+  // J39793–39801 手动覆盖三围，物编的每级成长不再参与。
+  H00G:{primary:"agi",str:[2000,0],agi:[2000,0],int:[500,0]},
   H00D:{primary:"str",str:[1,4.5],agi:[1,1.5],int:[1,1.5]},
   H00E:{primary:"agi",str:[1,3.5],agi:[1,4],int:[1,1]},
   E000:{primary:"int",str:[1,4.5],agi:[1,1],int:[1,3]},
@@ -141,13 +145,16 @@ export function monsterStats(raw:string,players:number,bonusLevels=0,afterLeave=
   const n=Math.max(1,Math.min(4,players));
   const factor=afterLeave?315+25*n:75+(25+10*STORY_DIFFICULTY)*n;
   const level=base.level+bonusLevels,tech=base.r005?STORY_DIFFICULTY:0;
-  const structure=raw==="hTower" || raw==="hSwitch";
+  const structure=raw==="hTower" || raw==="hSwitch" || raw==="nshr";
   // J6779、28191、28386、29812、30601。先按等级取整原值，再逐项缩放。
   const grow=(stat:Stat)=>scaled(Math.floor(stat[0]+(level-1-(afterLeave?leaveLevels:0))*stat[1]),factor);
   const nian=raw==="N01W"?scaled(nianBase(level),factor):0;
-  const str=hero!==undefined?grow(hero.str):nian,agi=hero!==undefined?grow(hero.agi):nian,int=hero!==undefined?grow(hero.int):nian;
+  const str=hero!==undefined?grow(hero.str):nian,int=hero!==undefined?grow(hero.int):nian;
+  // 赵云心魔的 A0GK 与龙胆亮银枪在难度缩放之后获得，银枪附带敏捷也计入普攻和破胆。
+  const agi=(hero!==undefined?grow(hero.agi):nian)+(raw==="H00G"?200:0);
   let damage=tech*base.damageUp+(hero!==undefined?(hero.primary==="str"?str:hero.primary==="agi"?agi:int):nian);
   let life=0;
+  if(raw==="H00G") {life=30000;damage+=350;}
   // J27500–27506 的额外奖值不参与基础科技。J30407–30426 箭塔只加攻击。
   if(raw==="n00U" || raw==="n00V") {
     life=scaled(raw==="n00U"?1500:1200,factor);
@@ -158,7 +165,7 @@ export function monsterStats(raw:string,players:number,bonusLevels=0,afterLeave=
   const hp=scaled(scaled(base.hp,100+40*tech)+10*str,raw==="hSwitch" || raw==="n002"?100:150)+life;
   const mana=scaled(base.mana,100+40*tech)+int;
   // A10G 七级，另计弓箭手 A006、魔神 A02U 与华雄自身的 A07J。
-  const haste=structure?1:raw==="e001"?5:raw==="O008"?2.5:raw==="nlrv" || raw==="N00R"?2.15:2;
+  const haste=structure?1:raw==="e001"?5:raw==="H00G"?2.66:raw==="O008"?2.5:raw==="nlrv" || raw==="N00R"?2.15:2;
   return {level,hp,mana,str,agi,int,regenHP:base.regenHP+.2*str,regenMana:base.regenMana+.02*int,
     armor:base.armor+tech*base.armorUp+agi/10,min:base.min+damage,max:base.max+damage,
     speed:structure?0:Math.min(522,scaled(base.speed,170)),interval:base.cooldown/(haste+agi/1000)};

@@ -11,6 +11,58 @@
   cfg.wtdEastOpen = () => current() && !!(state && state.npc && !closing);
   const list = data => Object.keys(data || {}).map(k => data[k]);
   const goods = o => o.id.indexOf("buy_") === 0;
+  let helping = false;
+
+  // 仅供查阅。聊天指令由玩家自行输入，展开分类不会触发传送或扣款。
+  function initHelp() {
+    const panel = $("#EastHelpList");
+    panel.RemoveAndDeleteChildren();
+    function group(name, lines, expanded) {
+      const header = create("Button", panel, "EastGroup");
+      label(create("Label", header, "EastGroupName"), name);
+      const sign = create("Label", header, "EastGroupSign");
+      const entries = lines.map(line => {
+        const row = create("Panel", panel, "EastHelpRow");
+        label(create("Label", row, "EastKey"), line[0]);
+        label(create("Label", row, "EastMeaning"), line[1]);
+        return row;
+      });
+      function show(on) {
+        expanded = on;
+        label(sign, on ? "−" : "+");
+        entries.forEach(row => { row.visible = on; });
+      }
+      header.SetPanelEvent("onactivate", () => show(!expanded));
+      show(expanded);
+    }
+    group("回城与驿路", [
+      ["-hc", "回当前章节入口，仅移动自己。也可输入 hg。"],
+      ["-tp", "查看已开放驿路。五关分站需付路费。"],
+      ["-hc2", "荆州开放后回主城。也可用 -tp 1，冷却 10 秒。"]
+    ], true);
+    group("荆州 · 练级与资源", [
+      ["-tp 2", "前往练功房"], ["-tp 3", "前往刷钱房"],
+      ["-tp 4", "前往木头房"], ["-tp 5", "前往种子房"]
+    ], false);
+    group("任务与成就", [
+      ["zdss", "在西岸图斯卡旁自动送水。再输一次或手动下令可停止。"],
+      ["-36", "查看队伍和个人的三十六计进度。"]
+    ], false);
+    group("勋章与称号", [
+      ["-xz", "花金币强化主栏或随身背包中的首枚纪念勋章。"],
+      ["-CH1常山客", "兑换自定义称号后，用 1 至 16 选颜色。称号最多 24 字节。"]
+    ], false);
+    group("镜头距离", [
+      ["JT2600", "只调整自己的镜头。数字可选 500 至 3500。"],
+      ["JT0", "恢复默认距离 2000。"]
+    ], false);
+    group("飞行 · 黯夜寒星究极版 +11", [
+      ["-gd 600", "装备在主栏生效后，从平地起飞，高度 300 至 1000。"],
+      ["-gd", "落地。推进需单独关闭。"],
+      ["-sd 1500", "设置推进速度，最低 1000。"],
+      ["-sd", "关闭推进，保留飞行高度。"]
+    ], false);
+  }
 
   function create(type, parent, cls) {
     const p = $.CreatePanel(type, parent, "");
@@ -33,7 +85,7 @@
     const box = $("#EastToast");
     label(box, message);
     if (toast) $.CancelScheduled(toast);
-    toast = $.Schedule(4, () => {
+    toast = $.Schedule(message.length > 80 ? 10 : 4, () => {
       if (current()) box.visible = false;
       toast = undefined;
     });
@@ -219,14 +271,19 @@
     const hp = Math.max(0, Math.min(max, Number(next.cityHP) || 0));
     const defending = max > 0, critical = defending && hp <= max * 0.35;
     const pct = defending ? hp * 100 / max : 0;
-    const expanded = !folded && !next.npc;
+    if (next.npc) helping = false;
+    const expanded = !folded && !next.npc && !helping;
     $("#EastDock").visible = defending || !next.npc;
+    $("#EastRibbon").SetHasClass("InDialog", !!next.npc);
+    $("#EastHelpToggle").visible = !next.npc;
+    $("#EastHelpToggle").SetHasClass("Active", helping);
+    label($("#EastHelpTitle"), helping ? "关闭 ×" : "指令");
+    $("#EastHelp").visible = helping;
     $("#EastTracker").visible = $("#EastNearby").visible = expanded;
-    $("#EastToggle").SetHasClass("Folded", !expanded);
     $("#EastToggle").SetHasClass("Defending", defending);
     $("#EastToggle").SetHasClass("Critical", critical);
     $("#EastToggle").enabled = !next.npc;
-    label($("#EastFold"), next.npc ? "" : folded ? "展开" : "收起");
+    label($("#EastFold"), next.npc ? "" : helping ? "返回" : folded ? "展开" : "收起");
     label($("#EastHeading"), defending ? (critical ? "告急 " : "荆州 ") + Math.ceil(pct) + "%" : "东卷 · 任务");
     $("#EastFortBar").visible = defending;
     $("#EastDefense").visible = defending && expanded;
@@ -301,9 +358,17 @@
     if (current() && playing() && !state) send("sync");
   }
   for (const id of ["#EastOptions", "#EastPlates", "#EastNearby"]) $(id).RemoveAndDeleteChildren();
+  initHelp();
+  $("#EastHelpToggle").SetPanelEvent("onactivate", () => {
+    if (!available() || state.npc) return;
+    helping = !helping;
+    track(state);
+    if (helping) $("#EastHelpList").ScrollToTop();
+  });
   $("#EastToggle").SetPanelEvent("onactivate", () => {
     if (!state || state.npc) return;
-    folded = !folded;
+    folded = helping ? false : !folded;
+    helping = false;
     track(state);
   });
   $("#EastTalk").SetPanelEvent("onactivate", () => tab(false));

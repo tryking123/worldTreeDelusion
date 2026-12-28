@@ -9,7 +9,7 @@ function onCast(this:CDOTABaseAbility) {
   if(!IsServer()) return;
   const actor=this.GetCaster() as Actor;
   const skill=byAbility[this.GetAbilityName()];
-  if(!skill?.cast || !live(actor) || actor.IsIllusion()) return;
+  if(!skill?.cast || this.GetLevel()<1 || !live(actor) || actor.IsIllusion()) return;
   const targeted=skill.mode==="enemy" || skill.mode==="ally" || skill.mode==="both";
   const t=targeted?this.GetCursorTarget():actor;
   if(!live(t) || (targeted && skill.mode==="enemy" && t.GetTeamNumber()===actor.GetTeamNumber()) ||

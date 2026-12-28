@@ -17,6 +17,7 @@ import {installStorage} from "./items/storage";
 import {startingItems} from "./items/starting";
 import {exchange,inventory,labels,notify} from "./items/state";
 import {eastOrder,installEast} from "./east/interaction";
+import {canPickEastLoot,installEastLoot} from "./east/loot";
 import {precacheEast} from "./east/locations";
 import {installSelectionPause} from "./selectionPause";
 import {installCamera} from "./camera";
@@ -61,6 +62,7 @@ function setup() {
   const growth=growthTrialEnabled();
   const trial=growth || trialEnabled() || items || sweep;
   const inspect=IsInToolsMode() && !IsDedicatedServer() && !!GlobalSys.CommandLineCheck("-wtd_ui_trial");
+  const east=GetMapName()==="wtd_east" && !trial && !gallery && !inspect;
   let started=false;
   if(gallery) {
     installGallery();
@@ -87,6 +89,7 @@ function setup() {
   mode.SetStickyItemDisabled(true);
   mode.SetExecuteOrderFilter(function(e) {
     const order=e.order_type;
+    if(east && (order===UnitOrder.TRAIN_ABILITY || (order===UnitOrder.PICKUP_ITEM && !canPickEastLoot(e)))) return false;
     if(order===UnitOrder.PURCHASE_ITEM || order===UnitOrder.SELL_ITEM ||
         order===UnitOrder.SET_ITEM_MARK_FOR_SELL || order===UnitOrder.PREGAME_ADJUST_ITEM_ASSIGNMENT) return false;
     eastOrder(e.issuer_player_id_const);
@@ -99,7 +102,11 @@ function setup() {
   if(!trial && !gallery && !inspect) installCamera();
   installBonuses();
   installStorage();
-  if(GetMapName()==="wtd_east" && !trial && !gallery && !inspect) installEast();
+  if(east) {
+    installEastLoot();
+    installEast();
+    CustomNetTables.SetTableValue("wtd_selection","lessons",{id:"east",deadline:0,enabled:1});
+  }
   CustomGameEventManager.RegisterListener("wtd_pick",(source,e)=>{
     const player=PlayerResource.GetPlayer(e.PlayerID);
     if(player && player.entindex()===source && typeof e.id==="string") submit(e.PlayerID,e.id);
@@ -123,7 +130,8 @@ function setup() {
           }
           if(exchange(h,[],items,undefined,0,true)) {
             inventory(h).counters.startingGear=1;
-            notify(h,"开局获得 · "+items.map(key=>labels[key]).join("、"));
+            notify(h,"开局获得 · "+items.map(key=>labels[key]).join("、")+
+              (items.length>1?"。武器移到主栏生效，勋章和符石放随身背包也生效":""));
           } else notify(h,"开局物品发放失败，请检查背包空间",false);
           return undefined;
         },.15);
@@ -154,7 +162,7 @@ function setup() {
     if(e.text==="-dummy") practice(e.playerid);
   },undefined);
   function equip(h:Actor,id:string,pid:PlayerID) {
-    prepare(h,id);
+    prepare(h,id,east);
     if(!h.HasModifier("modifier_wtd_inventory")) h.AddNewModifier(h,undefined,"modifier_wtd_inventory",{});
     selected[pid]=id;
     CustomNetTables.SetTableValue("wtd_selection",String(pid),{id,deadline});

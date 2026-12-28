@@ -2,23 +2,29 @@ import {Actor,live,particle,visuals} from "../combat";
 import {inventory,notify} from "../items/state";
 import {playerOf} from "../playerHero";
 import {eastUnit} from "./cast";
+import type {Enemy} from "./monsterUnit";
 
 // 战斗状态只跟随这次出生的实体。删除、招降或回营后，旧施法不能继续伤人。
-type Unit=CDOTA_BaseNPC & {wtdWild?:Fight};
+type Unit=Enemy & {wtdWild?:Fight};
 type Fight={
   raw:string;
   ready:number;
   blink:number;
   fireUntil:number;
+  pierce?:boolean;
   home?:Vector;
 };
 type Mod=CDOTA_Modifier_Lua;
 const core="modifier_wtd_wild_boss",root="modifier_wtd_wild_ensnare",slow="modifier_wtd_wild_slow";
 const poison="modifier_wtd_wild_poison",howl="modifier_wtd_wild_howl",frenzy="modifier_wtd_wild_frenzy";
 const magic="modifier_wtd_wild_shell",armor="modifier_wtd_wild_armor",casting="modifier_wtd_wild_cast";
-const wild=["ngrk","nssp","otbr","ninf","nsbm","nbld","ntrd","nbzd","nwwd","hphx","nlrv","N01W"];
+const wild=["ngrk","nssp","otbr","ninf","nsbm","nbld","ntrd","nbzd","nwwd","hphx","nlrv","N01W","H00G"];
 const radius:Record<string,number>={ngrk:600,otbr:800,ninf:600,nsbm:700,nbld:800,nwwd:800};
 let installed=false;
+let nian:Unit|undefined;
+export function nianCamp() {
+  return live(nian) && nian.GetTeamNumber()===DotaTeam.BADGUYS?nian.wtdWild?.home:undefined;
+}
 export function installWildBoss() {
   if(installed) return;
   installed=true;
@@ -29,6 +35,7 @@ export function installWildBoss() {
 export function wildBossSpawn(raw:string,u:Unit) {
   if(!wild.includes(raw) || !live(u) || u.IsIllusion()) return;
   u.wtdWild={raw,ready:0,blink:0,fireUntil:0};
+  if(raw==="N01W") {nian=u;u.wtdWild.home=u.GetAbsOrigin();}
   if(!u.HasModifier(core)) u.AddNewModifier(u,undefined,core,{});
 }
 
@@ -37,6 +44,7 @@ export function wildBossHome(u:Unit) {
 }
 
 export function wildBossRemove(raw:string,u:Unit,attacker?:CDOTA_BaseNPC) {
+  if(nian===u) nian=undefined;
   if(!IsValidEntity(u) || u.IsNull()) return;
   const state=u.wtdWild;
   if(!state || state.raw!==raw) return;
@@ -234,7 +242,10 @@ function tigerReward(u:Unit,v:Unit) {
 
 function attack(u:Unit,s:Fight,v:Unit) {
   const now=GameRules.GetGameTime();
-  if(s.raw==="nbzd") {
+  if(s.raw==="H00G") {
+    // J46669–46722 银枪出手时掷骰，命中后延迟 0.1 秒触发破胆。
+    s.pierce=RandomInt(1,4)===1;
+  } else if(s.raw==="nbzd") {
     dragonReward(u,v);
     if(RandomInt(1,10)<=3) {
       ground(u,v.GetAbsOrigin(),visuals.storm,100);
@@ -272,7 +283,8 @@ env[core]={
   IsPurgable(){return false;},
   DeclareFunctions(){return [
     ModifierFunction.ON_ATTACK_START,ModifierFunction.ON_ATTACK_LANDED,ModifierFunction.ON_TAKEDAMAGE,
-    ModifierFunction.TOTAL_CONSTANT_BLOCK,ModifierFunction.PREATTACK_CRITICALSTRIKE,ModifierFunction.EVASION_CONSTANT
+    ModifierFunction.TOTAL_CONSTANT_BLOCK,ModifierFunction.PREATTACK_CRITICALSTRIKE,
+    ModifierFunction.EVASION_CONSTANT,ModifierFunction.MAGICAL_RESISTANCE_BONUS
   ];},
   OnAttackStart(this:Mod,e:ModifierAttackEvent) {
     if(!IsServer()) return;
@@ -293,9 +305,19 @@ env[core]={
     if(!s) return;
     if(s.raw==="nsbm" || s.raw==="nssp") {
       if(foe(u,e.target) && !e.target.IsMagicImmune()) e.target.AddNewModifier(u,undefined,poison,{duration:3.05});
-    } else if(s.raw==="nwwd" && e.original_damage>0) {
+    } else if((s.raw==="nwwd" || s.raw==="H00G") && e.original_damage>0) {
+      const zhao=s.raw==="H00G",damage=e.original_damage*(zhao ? .55 : .4);
+      if(zhao && s.pierce) {
+        s.pierce=false;
+        const target=e.target;
+        later(u,.1,()=>{
+          if(!foe(u,target) || target.IsMagicImmune() || !u.wtdMonsterStats) return;
+          ground(u,target.GetAbsOrigin(),visuals.earth,130);
+          ApplyDamage({attacker:u,victim:target,damage:u.wtdMonsterStats.agi*2.8,damage_type:DamageTypes.MAGICAL});
+        });
+      }
       for(const v of around(u,e.target.GetAbsOrigin(),350,UnitTargetFlags.MAGIC_IMMUNE_ENEMIES))
-        if(v!==e.target && foe(u,v)) ApplyDamage({attacker:u,victim:v,damage:e.original_damage*.4,damage_type:DamageTypes.PHYSICAL});
+        if(v!==e.target && foe(u,v)) ApplyDamage({attacker:u,victim:v,damage,damage_type:DamageTypes.PHYSICAL});
     }
   },
   OnTakeDamage(this:Mod,e:ModifierInstanceEvent) {
@@ -331,7 +353,8 @@ env[core]={
     if(raw==="nwwd" && RandomInt(1,100)<=20) return 200;
     if(raw==="nlrv" && RandomInt(1,100)<=15) return 300;
   },
-  GetModifierEvasion_Constant(this:Mod) {return this.GetParent().GetUnitName()===eastUnit("nlrv",true)?25:0;}
+  GetModifierEvasion_Constant(this:Mod) {return this.GetParent().GetUnitName()===eastUnit("nlrv",true)?25:0;},
+  GetModifierMagicalResistanceBonus(this:Mod) {return this.GetParent().GetUnitName()===eastUnit("H00G",true)?40:0;}
 };
 
 // J32198–32224 ACvs 不叠加。连续命中刷新覆盖时间，保留一秒一次的伤害节奏。

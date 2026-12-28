@@ -33,7 +33,7 @@ function stats(g,english=false) {
   for(const p of g.procs??[]) {
     const event={attack:["攻击","On hit"],damage:["造成伤害","On damage dealt"],spell:["施法","On cast"],hurt:["受击","On damage"],tick:["周期","Pulse"]}[p.on];
     const effects=[];
-    for(const [k,txt] of Object.entries({damage:"伤害 Damage",str:"力量 STR",agi:"敏捷 AGI",int:"智力 INT",mana:"法力 Mana",hp:"生命 HP",attack:"攻击 ATK",gold:"金钱 Gold",targetHp:"目标生命 TargetHP",currentHp:"当前生命 CurrentHP",
+    for(const [k,txt] of Object.entries({damage:"伤害 Damage",str:"力量 STR",agi:"敏捷 AGI",int:"智力 INT",mana:"法力 Mana",hp:"生命 HP",attack:"攻击 ATK",gold:"持有金币折算伤害 DamageFromGold",targetHp:"目标生命 TargetHP",currentHp:"当前生命 CurrentHP",
       dealt:"本次伤害 DamageDealt",restore:"本次受伤回复 Restore",slow:"减速 Slow",disarm:"缴械 Disarm",knockback:"击退 Knockback",minDamage:"伤害门槛 Threshold",stun:"眩晕 Stun",healHp:"回复生命 RestoreHP",healMana:"法力转治疗 ManaToHP",heal:"吸血 Drain",poison:"每秒毒伤 Poison/s",bonusMana:"临时法力 ManaBonus",armorBreak:"破甲 Pierce",radius:"范围 Radius"})) {
       if(p[k]) effects.push(txt.split(" ")[+english]+" "+p[k]+(k==="stun"||k==="disarm"?"s":["damage","knockback","minDamage","radius","armorBreak","poison","bonusMana"].includes(k)?"":"%"));
     }
@@ -68,15 +68,11 @@ const specials={
   tels:["夜间视野 +800。","Night vision +800."],spsh:["抵挡一次指向性法术，冷却 40 秒。","Blocks one targeted spell every 40s."],
   I0IL:["三围各随机增加 5 至 20。击杀有 20% 概率使一项随机属性成长 1，三项总和上限 600。","Roll +5–20 to each stat. 20% chance to gain +1 to a random stat on kill, up to a combined 600."],
   I0A5:["死亡时消失。","Lost on death."],I0AG:["召唤守护龙。","Summons a dragon."],I0B5:["召唤守护龙。","Summons a dragon."],
-  I0EO:["召唤守护精灵。","Summons a spirit."],I0FM:["召唤凤凰。","Summons a fire spirit."],I0FX:["召唤凤凰。","Summons a fire spirit."]
+  I0FM:["召唤凤凰。","Summons a fire spirit."],I0FX:["召唤凤凰。","Summons a fire spirit."]
 };
 const extra=[];
 function also(ids,cn,en) {extra.push([ids.split(" "),cn,en]);}
-also("I0H7 I0H8 I0H9 I0HA I0EB I0FO","击杀有 10% 概率获得 1 木材。","10% chance to gain 1 wood on kill.");
-also("I0H7 I0H8 I0H9 I0HA I0FI I0FJ I0FK I0FL","击杀有 10% 概率获得 70 金币。","10% chance to gain 70 gold on kill.");
 also("I0EB","攻击有 30% 概率造成木材数 × 8 的物理伤害。","30% chance to inflict 8 times your wood in physical damage.");
-for(const [id,chance] of Object.entries({I0FC:100,I0FD:50,I0FE:25,I0FF:25}))
-  also(id,"击杀有 "+chance+"% 概率获得 1 种子。",chance+"% chance to gain 1 seed on kill.");
 also("I0HI I0HS","达到 60 级后获得神级技能书。","Receive a divine skill book at level 60.");
 also("I0HB","达到 30 级后获得高级技能书。","Receive an advanced skill book at level 30.");
 also("I0F2","命中英雄窃取 5% 基础敏捷，持续 60 秒，最多 10 层。","Steal 5% base agility on hero hit for 60s. Up to 10 stacks.");
@@ -152,6 +148,8 @@ export async function buildItems(load,write,kv) {
   const {names}=await load("items/names"),{gear,gearSets}=await load("items/gear"),{workshop}=await load("items/workshop");
   const {actions}=await load("items/actions"),{legacy}=await load("items/legacy");
   const {growth,soulLimit,runeGrowth,runeBonuses}=await load("items/growth");
+  const {killIncome}=await load("items/killIncome");
+  for(const id of Object.keys(killIncome)) assert(gear[id],id+" 缺少击杀奖励对应的装备");
   const {storyItems}=await load("items/contracts");
   const all={...actions,...legacy,...storyItems},ids=new Set(names.map(t=>t[0])),defs={},catalog=[],tokens={schinese:{},english:{}};
   assert.equal(ids.size,950);
@@ -191,11 +189,18 @@ export async function buildItems(load,write,kv) {
     for(const lang of ["schinese","english"]) {
       const english=lang==="english",t=tokens[lang],code="DOTA_Tooltip_ability_"+key;
       const lines=[];
-      if(toggle) lines.push(english?"Equip one per type. Use again to activate or dismiss.":"点击启用，同类只保留一件。再次使用可施放主动效果或收回。");
+      if(g?.slot==="符石") lines.push(english?"One passive applies. An equipped rune takes priority over the first backpack rune. Use active skills from the main inventory.":"随身背包首枚符石自动提供被动。主栏点击启用的符石优先，再次使用可施放主动效果或收回。");
+      else if(toggle) lines.push(english?"Equip one per type. Use again to activate or dismiss.":"点击启用，同类只保留一件。再次使用可施放主动效果或收回。");
+      if(id==="I0EO") lines.push(english?"Summons a guard while equipped. Move to the backpack to dismiss it.":"装备时召唤灵体护卫，移到背包即可收回。攻击为三属性之和的 80%，生命为召唤时最大生命的 40%（至少 300）。");
       if(g?.slot==="宠物") lines.push(english?"Summon a companion. Every 6s it strikes a nearby foe for 10% current HP and 15x its attack (7x against players).":"召唤宠物跟随。每 6 秒对 666 范围内一个敌人造成当前生命 10% 的纯粹伤害，再造成宠物攻击 ×15 的魔法伤害，对玩家为 ×7。");
       if(g) lines.push(stats(g,english));
       if(specials[id]) lines.push(specials[id][+english]);
       for(const [ids,cn,en] of extra) if(ids.includes(id)) lines.push(english?en:cn);
+      if(killIncome[id]) {
+        const rune=g.slot==="符石";
+        const drops=killIncome[id].map(([k,d,n])=>(100/d)+"% +"+n+" "+({gold:["金币","gold"],wood:["木材","wood"],seed:["种子","seed"]})[k][+english]);
+        lines.push((english?(rune?"Hero or summon kills":"Direct hero kills"):(rune?"英雄或召唤物击杀":"英雄亲自击杀"))+" · "+drops.join(english?" and independently ":"，独立判定 "));
+      }
       if(id==="I08B") lines.push(english?"Bound proof for rebirth or promotion. Keep it in the main inventory.":"绑定本人。放在主栏，转生时消耗一份，转职时用于验证。");
       if(id==="I03H") lines.push(english?"Lifesteal aura only affects melee heroes.":"吸血光环只对近战英雄生效。");
       if(growth[id]) {

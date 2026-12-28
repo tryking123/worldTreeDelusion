@@ -167,13 +167,15 @@ function consumePain(this: void, c: Ctx) {
 }
 
 function freezeOnCast(c: Ctx) {
+  const heart = c.h.FindAbilityByName("wtd_h01q_e");
+  if (!heart || heart.GetLevel() === 0) return;
   for (const u of c.enemies(c.o, 700)) disable(c, u, 1);
   // 同一施法者四个技能的怜心共用 E 的加成和护盾，二段水幕不能递归翻倍。
   const int = Math.max(0, c.h.GetIntellect(false) - (active(c, "heart") ? c.s.heartInt : 0));
   c.s.heart = c.now + 3;
   c.s.heartInt = Math.floor(int * 1.5);
   const prior = c.a;
-  c.a = c.h.FindAbilityByName("wtd_h01q_e") ?? prior;
+  c.a = heart;
   c.shield(c.h, 3, 2 * (int + c.h.GetMaxMana()));
   c.buff(c.h, 3, { int: c.s.heartInt }, "heart");
   c.a = prior;

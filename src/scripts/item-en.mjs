@@ -933,7 +933,7 @@ function shareAction(ids, description) {
 shareAction("I04X I05I", "Create two illusions for 10s. They deal 40% damage and take double damage.");
 const starShell = "Grant yourself or an ally magic immunity and heroes +222 to all attributes for 6s. After 1s, deal 4 times the target's combined attributes as damage within 550 of its original location.";
 englishActions.I0BE = starShell + " Successfully unseal with Dragon Crystals 11 times for the Ultimate version.";
-englishActions.I0CZ = starShell + " Keep in the main inventory. In chat, type -sd1500 to set speed (1000–2000) or -sd to stop propulsion. Type -gd500 to fly (height 300–1000) or -gd to land. Flight stays in the same area.";
+englishActions.I0CZ = starShell + " Keep in the main inventory. In chat, type -sd1500 to set speed (minimum 1000) or -sd to stop propulsion. Type -gd500 to fly (height 300–1000) or -gd to land. Flight stays in the same area.";
 shareAction("I0D1 I0FV", "Disable the target's abilities and items for 5s and freeze it for 2s.");
 shareAction("I0DY I0FW", "Disable the target's abilities and items for 5s. Freeze it and reduce its armor by 1,000 for 2s.");
 shareAction("I0EO I0FM I0FX I0GE I0GF I0HC", "Blink 100 to 700 units to the target point.");
@@ -955,7 +955,7 @@ const runes = {
   I018: "+30 attack damage", I019: "+30 attack speed and +70 movement speed", I01A: "+10 armor",
   I01B: "+10 health per second", I01C: "+30 Strength", I01D: "+30 Agility", I01E: "+30 Intelligence",
   I08Q: "+60 Strength", I08R: "+20 armor", I08S: "+80 attack damage", I08T: "+20 health per second",
-  I08U: "+60 Agility", I08W: "+100 mana", I08X: "+60 Intelligence", I0BI: "Maximum movement speed",
+  I08U: "+60 Agility", I08W: "+100 mana", I08X: "+60 Intelligence", I0BI: "+550 movement speed",
 };
 for (const [id, bonus] of Object.entries(runes)) {
   englishActions[id] = `${bonus} for 180s. All runes share a cooldown.`;

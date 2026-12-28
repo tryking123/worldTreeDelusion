@@ -6,7 +6,9 @@ import {monsterStats,units} from "./monsters";
 import {applyMonster} from "./monsterUnit";
 import {riverState} from "./river";
 import {siegeBatches,siegeInterval,siegeLoot,siegeTick,siegeWaves} from "./siegeData";
-import {drop} from "./wild";
+import {drop,dropOwned} from "./wild";
+import {festivalLoot} from "./loot";
+import {lootSpot,siegeGrowth} from "./campaignLoot";
 import {storyBossBusy,storyBossRemove,storyBossSpawn,storyBossTick} from "./storyBoss";
 import {installTroops,troopSpawn,troopTick,troopRemove} from "./siegeTroops";
 import {installCommanders,commandSpawn,commandTick,commandRemove} from "./siegeBoss";
@@ -143,11 +145,18 @@ function killed(this:void,e:EntityKilledEvent) {
     return;
   }
   const killer=e.entindex_attacker!==undefined && e.entindex_attacker>0?EntIndexToHScript(e.entindex_attacker):undefined;
-  if(killer && IsValidEntity(killer) && killer.IsBaseNPC() && killer.GetTeamNumber()===DotaTeam.GOODGUYS) pay(raw,s.levels,pos,killer);
+  festivalLoot(units[raw].level+s.levels,pos,killer && IsValidEntity(killer) && killer.IsBaseNPC()?killer:undefined);
+  if(killer && IsValidEntity(killer) && killer.IsBaseNPC() && killer.GetTeamNumber()===DotaTeam.GOODGUYS) {
+    pay(raw,s.levels,pos,killer);
+    siegeGrowth(killer);
+  }
   const loot=siegeLoot(raw);
   for(let i=0;i<loot.length;i++) {
     const v=loot[i];
-    drop(v.id,pos.__add(Vector((i%4-1.5)*60,(1.5-Math.floor(i/4))*60,0)),v.amount);
+    // 第 6 波骷髅法王与虎牢同一条掉落规则，九格内的装备受保护，额外符石公用。
+    const p=raw==="U001"?lootSpot(pos,i+1):pos.__add(Vector((i%4-1.5)*60,(1.5-Math.floor(i/4))*60,0));
+    if(raw==="U001" && i<9 && v.amount===undefined) dropOwned(v.id,p,pos);
+    else drop(v.id,p,v.amount);
   }
   if(loot.length>0) print("[WTD-SIEGE] loot",raw,loot.length,active);
   if(raw==="E003") {endDefense(true);cleanup();}

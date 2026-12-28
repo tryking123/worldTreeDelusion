@@ -6,6 +6,7 @@ import {absorbLegacy,breakLegacyInvisibility,shareLegacy,legacyAttack,legacyDeat
 import {extraProc} from "./procExtras";
 import {countContractKill} from "./story";
 import {growMedal} from "./medal";
+import {killIncome} from "./killIncome";
 import {coldStarDeath,installColdStar,refreshColdStar,starfall} from "./coldStar";
 import {growth,runeBonuses,runeGrowth,runeStage,soulLimit} from "./growth";
 
@@ -13,7 +14,6 @@ type Stats=GearBonus & {vision?:number;hidden?:number;undying?:number;starSpeed?
 type Mod=CDOTA_Modifier_Lua & {values?:Stats};
 const mainSlots=["主手","副手","衣甲","头盔","鞋子","饰品"];
 const groupRevive=["I0H5","I0HJ","I0HO"];
-const soul=["I0H7","I0H8","I0H9","I0HA"];
 const hero=(m:Mod)=>m.GetParent() as Actor;
 const stat=(m:Mod):Stats=>m.values ?? {};
 function chance(p?:number) {return p!==undefined && RandomFloat(0,100)<p;}
@@ -44,7 +44,28 @@ function advance(h:Actor,item:Instance,id:string,slot:number) {
   return true;
 }
 
-// 按真实槽位重算。只有首枚纪念勋章在背包和换栏静默期间也生效。
+// 维持一枚符石生效。手动启用的优先，否则取随身背包第一枚，取出后不保留临时选择。
+function carriedRune(h:Actor) {
+  const b=inventory(h);
+  if(b.rune && (b.rune.IsNull() || locate(h,b.rune,9)<0)) b.rune=undefined;
+  if(b.rune) return b.rune;
+  for(let i=6;i<9;i++) {
+    const item=h.GetItemInSlot(i) as Instance|undefined,id=idOf(item);
+    if(id && gear[id]?.slot==="符石") return item;
+  }
+  return undefined;
+}
+
+function stillWorn(h:Actor,a:Active) {
+  if(a.item.IsNull()) return false;
+  if(gear[a.id]?.slot==="符石") {
+    if(a.item!==carriedRune(h)) return false;
+    if(locate(h,a.item,9)>=6) return true;
+  }
+  return locate(h,a.item)>=0 && !a.item.IsMuted();
+}
+
+// 仅勋章和符石的被动可以在随身背包生效，仓库不参与。
 function refresh(m:Mod,h:Actor) {
   const b=inventory(h),now=GameRules.GetGameTime(),stats:Stats={};
   const star=refreshColdStar(h);
@@ -52,7 +73,7 @@ function refresh(m:Mod,h:Actor) {
   if(star && star.height>0) stats.starHeight=star.height;
   const occupied:Record<string,boolean>={},counts:Record<string,number>={},worn:Active[]=[];
   if(b.pet && (b.pet.IsNull() || locate(h,b.pet,9)<0)) b.pet=undefined;
-  if(b.rune && (b.rune.IsNull() || locate(h,b.rune,9)<0)) b.rune=undefined;
+  const rune=carriedRune(h);
   for(let i=0;i<9;i++) {
     const item=h.GetItemInSlot(i) as Instance|undefined,id=idOf(item);
     if(!item || !id) continue;
@@ -64,9 +85,9 @@ function refresh(m:Mod,h:Actor) {
       }
       continue;
     }
-    if(i>=6 || item.IsMuted()) continue;
     const g=gear[id];
-    if(!g || (g.slot==="宠物" && item!==b.pet) || (g.slot==="符石" && item!==b.rune)) continue;
+    if(!g || (g.slot==="宠物" && item!==b.pet) || (g.slot==="符石" && item!==rune)) continue;
+    if(i>=6?g.slot!=="符石":item.IsMuted()) continue;
     const fit=b.counters.tryOn===1 && item.labOwner===playerOf(h);
     if(!fit && ((g.requireStr ?? 0)>h.GetBaseStrength() || (g.requireAgi ?? 0)>h.GetBaseAgility() ||
         (g.requireInt ?? 0)>h.GetBaseIntellect())) continue;
@@ -264,8 +285,9 @@ function follow(h:Actor,a:Active,q:{unit?:CDOTA_BaseNPC;revive:number},offset:nu
     if(live(target)) {
       b.counters.petShot=c.now+6;
       c.fx(target.GetAbsOrigin(),95,"storm");
-      c.hit(target,target.GetHealth()*.1,"pure");
-      c.hit(target,ad*(playerOf(target)>=0?7:15));
+      // J43749–43778 以主英雄属性算伤害，击杀者仍为宠物。
+      c.hit(target,target.GetHealth()*.1,"pure",u);
+      c.hit(target,ad*(playerOf(target)>=0?7:15),"magic",u);
     }
   }
   if(c.dist(u.GetAbsOrigin(),c.o)>1300) FindClearSpaceForUnit(u,c.o,true);
@@ -319,7 +341,7 @@ function attack(h:Actor,e:ModifierAttackEvent) {
   }
   for(const a of b.active) {
     if(!live(t)) break;
-    if(a.item.IsNull() || locate(h,a.item)<0) continue;
+    if(!stillWorn(h,a)) continue;
     const c=new Combat(h,a.item,t),s=a.bonus,id=a.id;
     if(legacyAttack(id,c,b)) continue;
     if(s.armorBreak) c.buff(t,5,{armor:-s.armorBreak},"pierce");
@@ -356,14 +378,33 @@ function attack(h:Actor,e:ModifierAttackEvent) {
   }
 }
 
-function killed(h:Actor) {
+// 玩家归属只用于勋章及原脚本查主英雄的符石。武器奖励、熟练度和灵魂仍要求英雄亲杀。
+function ownedKill(h:Actor,attacker:CDOTA_BaseNPC|undefined) {
+  if(!attacker || !IsValidEntity(attacker) || attacker.IsNull() || attacker.GetTeamNumber()!==h.GetTeamNumber()) return false;
+  const pid=playerOf(h);
+  return pid>=0 && PlayerResource.GetSelectedHeroEntity(pid)===h &&
+    (attacker.GetOwnerEntity()===h || playerOf(attacker)===pid);
+}
+
+function killed(h:Actor,direct:boolean) {
   const b=inventory(h),n=b.counters;
   growMedal(h);
   for(const a of b.active) {
     const {item,id}=a;
-    if(item.IsNull() || item.IsMuted() || locate(h,item)<0) continue;
-    if(gear[id]?.slot==="符石" && b.rune!==item || gear[id]?.slot==="宠物" && b.pet!==item) continue;
+    if(!direct && gear[id]?.slot!=="符石") continue;
+    if(!stillWorn(h,a) || (gear[id]?.slot==="宠物" && b.pet!==item)) continue;
+    for(const [kind,odds,amount] of killIncome[id] ?? []) {
+      if(odds>1 && RandomInt(1,odds)!==1) continue;
+      if(kind==="gold") award(h,amount,ModifyGoldReason.ABILITY_GOLD);
+      else n[kind]=(n[kind] ?? 0)+amount;
+      const key="income_"+kind+"_"+id;
+      n[key]=(n[key] ?? 0)+amount;
+    }
     const stage=runeStage(id,item.kills),s=runeBonuses[stage] ?? a.bonus;
+    if(chance(s.killAll)) {
+      h.ModifyStrength(1);h.ModifyAgility(1);h.ModifyIntellect(1);
+    }
+    if(!direct) continue;
     if(stage===1 || stage===2) {
       item.kills=(item.kills ?? 0)+1;
       if(item.kills===runeGrowth[id][stage-1])
@@ -375,17 +416,15 @@ function killed(h:Actor) {
     if(s.killHeal && chance(s.killHealChance ?? 100)) h.Heal(h.GetMaxHealth()*s.killHeal/100,item);
     if(chance(s.killStr)) h.ModifyStrength(1);
     if(chance(s.killAgi)) h.ModifyAgility(1);
-    if(chance(s.killAll) || (s.killAllEvery && (item.kills ?? 0)%s.killAllEvery===0)) {
-      h.ModifyStrength(1);h.ModifyAgility(1);h.ModifyIntellect(1);
+    // J50633–50639 的累计击杀记在英雄上，和武器换阶时重置的熟练度分开。
+    if(s.killAllEvery) {
+      n.soulKills=((n.soulKills ?? 0)+1)%s.killAllEvery;
+      if(n.soulKills===0) {h.ModifyStrength(1);h.ModifyAgility(1);h.ModifyIntellect(1);}
     }
     if(chance(s.killRandom)) {
       const i=RandomInt(1,3);
       if(i===1) h.ModifyStrength(1);else if(i===2) h.ModifyAgility(1);else h.ModifyIntellect(1);
     }
-    if((soul.includes(id)||id==="I0EB"||id==="I0FO") && chance(10)) n.wood=(n.wood ?? 0)+1;
-    if((soul.includes(id)||["I0FI","I0FJ","I0FK","I0FL"].includes(id)) && chance(10))
-      award(h,70,ModifyGoldReason.ABILITY_GOLD);
-    if(chance(({I0FC:100,I0FD:50,I0FE:25,I0FF:25} as Record<string,number>)[id])) n.seed=(n.seed ?? 0)+1;
   }
 }
 
@@ -514,7 +553,8 @@ export const inventoryModifier={
   GetModifierMoveSpeedBonus_Percentage(this:Mod){return stat(this).speedPct ?? 0;},
   GetModifierMoveSpeed_Absolute(this:Mod){return stat(this).starSpeed;},
   GetModifierMoveSpeed_MaxOverride(this:Mod){return stat(this).starSpeed;},
-  GetModifierIgnoreMovespeedLimit(this:Mod){return stat(this).starSpeed!==undefined?1:0;},
+  // 解除英雄的原生移速上限。只有主动设置推进速度时才使用固定值，平时仍受加速和减速影响。
+  GetModifierIgnoreMovespeedLimit(){return 1;},
   GetVisualZDelta(this:Mod){return stat(this).starHeight ?? 0;},
   GetModifierHealthBonus(this:Mod){return stat(this).hp ?? 0;},
   GetModifierManaBonus(this:Mod){return stat(this).mana ?? 0;},
@@ -597,7 +637,8 @@ export const inventoryModifier={
     countContractKill(h,e.unit,e.attacker);
     if(e.attacker===h && e.unit!==h && e.unit.GetTeamNumber()!==h.GetTeamNumber()) legacyDeath(h,e.unit,e.inflictor);
     if(e.unit===h) death(h,this);
-    else if(e.attacker===h && !e.unit.IsIllusion() && h.GetTeamNumber()!==e.unit.GetTeamNumber()) killed(h);
+    else if(!e.unit.IsIllusion() && h.GetTeamNumber()!==e.unit.GetTeamNumber() &&
+        (e.attacker===h || ownedKill(h,e.attacker))) killed(h,e.attacker===h);
   },
   OnAbilityExecuted(this:Mod,e:ModifierAbilityEvent){
     if(!IsServer() || e.unit!==hero(this) || !e.ability) return;

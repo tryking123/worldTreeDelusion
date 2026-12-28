@@ -20,9 +20,40 @@ for(const [id,,base] of [...roster,asura]) {
   for(let i=0;i<4;i++) byAbility[abilityName(id,i)]=book[id][i];
 }
 
-export function prepare(hero:Actor,id:string) {
+// J37818、37972、38178、38395 研究的是玩家科技。记录原始档位，与当前键位和转生后的等级无关。
+const playerLessons:Partial<Record<PlayerID,Record<number,boolean>>>={};
+
+function applySkill(hero:Actor,id:string,i:number,ab:CDOTABaseAbility) {
+  if(ab.GetLevel()<1) ab.SetLevel(1);
+  const stats=book[id][i].stats;
+  if(stats) {
+    augment(hero,hero,ab,-1,stats,"passive");
+    if(hero.wtdTrace && hero.FindAllModifiersByName("modifier_wtd_effect").some(m=>m.GetAbility()===ab))
+      hero.wtdTrace[ab.GetAbilityName()]="stats";
+  }
+}
+
+export function learnSkill(hero:Actor,i:number,level:number) {
+  const id=hero.wtdId;
+  if(!id || !book[id]?.[i]) return "本英雄没有对应技能，已保留技能书";
+  const ab=hero.FindAbilityByName(abilityName(id,i));
+  if(!ab) return "未找到对应技能，已保留技能书";
+  if(hero.wtdLessons?.[i] || ab.GetLevel()>0) return "已学会该技能，已保留技能书";
+  if(hero.GetLevel()<level) return "需要 "+level+" 级，已保留技能书";
+  applySkill(hero,id,i,ab);
+  if(ab.GetLevel()===0) return "学习失败，已保留技能书";
+  if(hero.wtdLessons) hero.wtdLessons[i]=true;
+  refreshGrowth(hero);
+  return undefined;
+}
+
+export function prepare(hero:Actor,id:string,requireBooks=false) {
   if(!live(hero) || hero.IsIllusion() || !book[id]) return;
   hero.wtdId=id;
+  if(requireBooks) {
+    const pid=playerOf(hero);
+    hero.wtdLessons=playerLessons[pid] ?? (playerLessons[pid]={});
+  }
   if(!hero.wtdSpawn) hero.wtdSpawn=hero.GetAbsOrigin();
   if(!hero.HasModifier("modifier_wtd_runtime")) {
     prepareAppearance(hero,id);
@@ -36,13 +67,9 @@ export function prepare(hero:Actor,id:string) {
     const ab=hero.FindAbilityByName(name) ?? hero.AddAbility(name);
     if(!ab) { print("[WTD] missing ability",name); continue; }
     ab.SetHidden(false);
-    if(ab.GetLevel()<1) ab.SetLevel(1);
-    const stats=book[id][i].stats;
-    if(stats) {
-      augment(hero,hero,ab,-1,stats,"passive");
-      if(hero.wtdTrace && hero.FindAllModifiersByName("modifier_wtd_effect").some(m=>m.GetAbility()===ab))
-        hero.wtdTrace[name]="stats";
-    }
+    if(hero.wtdLessons && !hero.wtdLessons[i]) {
+      if(ab.GetLevel()!==0) ab.SetLevel(0);
+    } else applySkill(hero,id,i,ab);
   }
   refreshGrowth(hero);
   print("[WTD] equipped",id,hero.GetUnitName(),playerOf(hero));
@@ -66,9 +93,9 @@ export function afterCast(c:Combat) {
   const id=c.h.wtdId;
   if(!id) return;
   const slot=book[id].findIndex(s=>s===byAbility[c.a.GetAbilityName()]);
-  for(const s of book[id]) {
-    const fn=s.afterCast;
-    if(fn) fn(c,slot);
+  for(let i=0;i<4;i++) {
+    const fn=book[id][i].afterCast;
+    if(fn && (c.h.FindAbilityByName(abilityName(id,i))?.GetLevel() ?? 0)>0) fn(c,slot);
   }
 }
 export type Hook="growth"|"damage"|"summonHit"|"attackStart"|"nearbyAttack"|"absorb"|"tick"|"hit"|"hurt"|"kill"|"death"|"block";

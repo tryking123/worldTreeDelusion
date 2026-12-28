@@ -119,7 +119,8 @@
       line.pic.SetImage("file://{images}/spellicons/"+s[6]+".png");
       line.title.text = s[1];
       line.cost.text = s[3] === "passive" ? "被动" : kind[s[3]]+"    冷却 "+s[4]+" 秒    法力 "+s[5];
-      line.desc.text = s[2];
+      const book = table("lessons") && WTD_LESSONS[s[0].slice(-1)];
+      line.desc.text = (book ? book.level + " 级 · " + book.name + " · " + book.source + "\n" : "") + s[2];
     });
     $("#Skills").ScrollToTop();
     preview();

@@ -18,14 +18,52 @@
   flow-children: down;
   width: 278px;
 }
-#EastToggle {
+#EastRibbon {
   width: 100%;
+  flow-children: right;
+}
+#EastRibbon.InDialog { width: 183px; horizontal-align: right; }
+#EastToggle {
+  width: fill-parent-flow(1.0);
   height: 36px;
   padding: 0px 13px;
   background-color: gradient(linear, 0% 0%, 100% 30%, from(#254942f4), to(#10262ce8));
   border: 1px solid #b49659ad;
 }
-#EastToggle.Folded { horizontal-align: right; width: 183px; }
+#EastHelpToggle {
+  width: 70px;
+  height: 36px;
+  margin-left: 4px;
+  vertical-align: center;
+  background-color: gradient(linear, 0% 0%, 0% 100%, from(#354739f8), to(#1a2b25fa));
+  border: 1px solid #cfa865be;
+}
+#EastHelpTitle { align: center center; color: #ffe3a1; font-size: 19px; }
+#EastHelpToggle.Active { background-color: #72552e; border-color: #eac078; }
+#EastHelpToggle:hover, .EastGroup:hover { brightness: 1.45; }
+#EastHelp, #EastHelpList {
+  width: 100%;
+  flow-children: down;
+}
+#EastHelp { background-color: #0a1d21f7; border: 1px solid #b4965985; }
+#EastHelpHint {
+  width: 100%;
+  padding: 9px 10px;
+  font-size: 15px;
+  color: #b6d0c3;
+}
+#EastHelpList { max-height: 495px; overflow: squish scroll; }
+.EastGroup, .EastHelpRow {
+  width: 100%;
+  flow-children: right;
+  padding: 7px 10px;
+  border-top: 1px solid #91a78432;
+}
+.EastGroup { background-color: #1b3839; }
+.EastRoot .EastGroupName { color: #f3d398; width: fill-parent-flow(1.0); }
+.EastRoot .EastGroupSign { color: #eaca90; font-weight: bold; margin-right: 4px; }
+.EastRoot .EastKey { color: #91e5cb; width: 87px; font-size: 17px; }
+.EastRoot .EastMeaning { width: fill-parent-flow(1.0); color: #e4e8dd; font-size: 16px; line-height: 21px; }
 #EastToggle.Defending { height: 44px; padding-bottom: 7px; }
 #EastToggle.Critical {
   border-color: #ef9e72;

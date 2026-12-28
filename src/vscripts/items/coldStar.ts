@@ -142,11 +142,12 @@ export function coldStarCommand(h:Actor,input:string) {
   const digits=text.slice(3).trim();
   for(let i=0;i<digits.length;i++) if(digits[i]<"0" || digits[i]>"9") return notify(h,hint,false);
   const value=digits.length===0?0:Number(digits);
+  if(!Number.isFinite(value) || value>2147483647) return notify(h,"请输入有效的整数",false);
   const b=inventory(h) as Bag;
   const d:Device=b.coldStar?.item===item?b.coldStar:{item,speed:0,height:0};
   const start=cmd==="-sd"?d.speed===0:d.height===0;
   if(cmd==="-sd") {
-    d.speed=value===0?0:Math.max(1000,Math.min(2000,value));
+    d.speed=value===0?0:Math.max(1000,value);
   } else if(value===0) {
     if(d.height>0) flight(h,d,true);
     d.height=0;

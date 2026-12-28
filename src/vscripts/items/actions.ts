@@ -29,7 +29,7 @@ active("I0BC","使自身或友方目标魔法免疫 6 秒。主栏放入无中�
 active("I0BD","使自身或友方目标魔法免疫 6 秒，英雄三围各 +222。主栏集齐龙鳞、龟壳、凤羽和虎爪，自动合成超级版。",30,10,"ally",500);
 const starShell="使自身或友方目标魔法免疫 6 秒，英雄三围各 +222。1 秒后对目标原位置 550 范围内的敌人造成目标三围总和四倍的伤害。";
 active("I0BE",starShell+"用龙晶成功解封 11 次可升至究极版。",30,10,"ally",500);
-active("I0CZ",starShell+"主栏生效。聊天输入 -sd1500 设置移速（1000–2000），-sd 关闭推进。输入 -gd500 飞行（高度 300–1000），-gd 落地。仅限当前区域。",30,10,"ally",500);
+active("I0CZ",starShell+"主栏生效。聊天输入 -sd1500 设置推进速度（最低 1000），-sd 关闭推进。输入 -gd500 飞行（高度 300–1000），-gd 落地。仅限当前区域。",30,10,"ally",500);
 active("I0CY","封锁目标技能和物品 5 秒。",50,10,"enemy",700);
 active("I0D1 I0FV","封锁目标技能和物品 5 秒，并冻结 2 秒。",50,10,"enemy",700);
 active("I0DY I0FW","封锁目标技能和物品 5 秒，冻结并削减 1000 护甲 2 秒。",50,10,"enemy",700);
@@ -59,7 +59,7 @@ export const scrolls:Record<string,[string,GearBonus]>={
   I01C:["力量 +30",{str:30}],I01D:["敏捷 +30",{agi:30}],I01E:["智力 +30",{int:30}],
   I08Q:["力量 +60",{str:60}],I08R:["护甲 +20",{armor:20}],I08S:["攻击 +80",{damage:80}],
   I08T:["每秒回血 +20",{regen:20}],I08U:["敏捷 +60",{agi:60}],I08W:["法力 +100",{mana:100}],
-  I08X:["智力 +60",{int:60}],I0BI:["移速提升至上限",{speed:550}]
+  I08X:["智力 +60",{int:60}],I0BI:["移速 +550",{speed:550}]
 };
 export const fruits:Record<string,[number,number,number]>={
   I00Y:[1,0,-1],I00Z:[-1,1,0],I010:[0,-1,1],I011:[10,0,-10],I012:[-10,10,0],
@@ -82,6 +82,7 @@ export const arrivalSpread:Record<string,[number,number]>={
 export const potions:Record<string,number>={I01F:30,I026:60,I08V:101,I09X:0};
 export const lessons:Record<string,number>={I001:0,I002:1,I003:2,I000:3};
 export const gates=[10,20,30,60];
+export const bookSources=["常山赵云首报或图斯卡","虎牢猎人图斯罗","五关猎人图斯特","荆州宝箱专卖店"];
 const single:Record<string,string>={
   I00B:"周围 1200 内友方英雄各获对应掉落量的金币，测试直发为 1。",I00C:"周围 1200 内友方英雄各获对应掉落量的木材，测试直发为 1。",
   I00D:"周围 1200 内友方英雄各获对应掉落量的种子，测试直发为 1。",I00E:"周围 1200 内经验低于 51490 的友方英雄各获对应掉落量的经验，测试直发为 1。",
@@ -99,7 +100,7 @@ for(const id in single) actions[id]={desc:single[id]};
 for(const id in scrolls) actions[id]={desc:scrolls[id][0]+"，持续 180 秒。神符共享冷却。"};
 for(const id in destinations) actions[id]={category:"传送",desc:"东卷传送至"+destinations[id][2]+"。缺少落点时保留道具。"};
 for(const id in potions) actions[id]={desc:"180 秒内击杀经验 ×"+(potions[id]?"2，限 "+potions[id]+" 级及以下。":"2.5。")};
-for(const id in lessons) actions[id]={category:"技能书",desc:"第 "+(lessons[id]+1)+" 档技能，需 "+gates[lessons[id]]+" 级。已学会时保留技能书。"};
+for(const id in lessons) actions[id]={category:"技能书",desc:gates[lessons[id]]+" 级可学习第 "+(lessons[id]+1)+" 档技能，换键不改变档位。等级不足或已学会时保留书。可从"+bookSources[lessons[id]]+"获得。"};
 for(const id in fruits) {
   const [s,a,i]=fruits[id],price=Math.max(s,a,i);
   actions[id]={desc:"消耗 "+price+" 种子。力量 "+s+"，敏捷 "+a+"，智力 "+i+"。"};

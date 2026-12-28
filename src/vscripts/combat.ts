@@ -21,6 +21,7 @@ type Kind = "physical" | "magic" | "pure";
 type Callback = (this: void) => void;
 export type Actor = Hero & {
   wtdId?: string;
+  wtdLessons?: Record<number,boolean>;
   wtdPerm?: Record<string,number>;
   wtdProcs?: Record<string,number>;
   wtdDamageLock?: boolean;
@@ -144,10 +145,10 @@ export class Combat implements Ctx {
     return FindUnitsInLine(this.h.GetTeamNumber(),start,end,undefined,width,UnitTargetTeam.ENEMY,
       UnitTargetType.HEROES_AND_CREEPS,UnitTargetFlags.NONE);
   }
-  hit(u:U, damage:number, kind:Kind="magic") {
-    if (damage<=0 || !live(u) || !IsValidEntity(this.h) || u.IsInvulnerable() ||
-        this.h.GetTeamNumber()===u.GetTeamNumber() || (kind==="magic" && u.IsMagicImmune())) return 0;
-    const dealt=ApplyDamage({attacker:this.h,victim:u,ability:this.a,damage,
+  hit(u:U, damage:number, kind:Kind="magic",attacker:U=this.h) {
+    if (damage<=0 || !live(u) || !IsValidEntity(attacker) || u.IsInvulnerable() ||
+        attacker.GetTeamNumber()===u.GetTeamNumber() || (kind==="magic" && u.IsMagicImmune())) return 0;
+    const dealt=ApplyDamage({attacker,victim:u,ability:this.a,damage,
       damage_type:kind==="physical" ? DamageTypes.PHYSICAL : kind==="pure" ? DamageTypes.PURE : DamageTypes.MAGICAL});
     if(dealt>0) contactVisual(this,u,"hit");
     return dealt;

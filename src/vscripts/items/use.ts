@@ -1,7 +1,8 @@
 import {ascend,challengeHeart} from "../ascension";
 import {STORY_DIFFICULTY} from "../east/monsters";
 import {healingWave} from "./procExtras";
-import {Actor,Combat,abilityName,live} from "../combat";
+import {Actor,Combat,live} from "../combat";
+import {learnSkill} from "../book";
 import {award,balance,playerOf,spend} from "../playerHero";
 import {actions,arrivalSpread,destinations,gates,lessons,potions,scrolls,titles} from "./actions";
 import {addBaseStats,eatFruit,isFruit} from "./fruit";
@@ -103,11 +104,7 @@ function consume(id:string,c:Combat,item:Instance):string|undefined {
     b.xpPotions.push({end:c.now+180,multiplier:id==="I09X"?2.5:2});
   } else if(lessons[id]!==undefined) {
     const i=lessons[id];
-    const skill=h.wtdId?h.FindAbilityByName(abilityName(h.wtdId,i)):undefined;
-    if(!skill) return "本英雄没有对应技能，已保留技能书";
-    if(skill.GetLevel()>0) return "本英雄当前已开放这档技能，无需重复学习";
-    if(h.GetLevel()<gates[i]) return "需要 "+gates[i]+" 级";
-    skill.SetLevel(1);
+    return learnSkill(h,i,gates[i]);
   } else if(isFruit(id)) return eatFruit(h,id);
   else if(id==="I01G" || id==="I0DA" || id==="I0D0") {
     // 果实已合并科技和负值攻击书的净效果，直接使用攻击书时只结算物编本身。

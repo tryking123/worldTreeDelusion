@@ -5,7 +5,7 @@ import type {EastPin} from "./types";
 
 const origins:Record<string,Vector>={},missing:Record<string,boolean>={};
 const actors:Record<string,CDOTA_BaseNPC>={};
-export const pins:EastPin[]=[];
+export const pins:(EastPin & {id:string})[]=[];
 export function findActor(id:string) {return live(actors[id])?actors[id]:undefined;}
 
 export function point(anchor:string,dx=0,dy=0):Vector|undefined {
@@ -44,7 +44,7 @@ export function spawnActors() {
     if(c.id==="county") u.SetRenderColor(160,215,255);
     if(c.id==="imperial") u.SetRenderColor(255,160,65);
     if(c.id==="horse") u.SetRenderColor(245,86,56);
-    if(c.pin) pins.push({name:c.name,kind:c.pin,x:Math.round(p.x),y:Math.round(p.y)});
+    if(c.pin) pins.push({id:c.id,name:c.name,kind:c.pin,x:Math.round(p.x),y:Math.round(p.y)});
     actors[c.id]=u;
     count++;
   }

@@ -184,7 +184,7 @@ export function beginSweep() {
         if(!b.active.some(v=>v.id==="set_"+name && v.bonus===gearSets[name][count])) throw "set bonus";
         print("[WTD-SWEEP] SET",current,"OK");
       } else if(pos<names.length+tiers.length+4) {
-        // 开局四招正常情况下已学满。单独暂时降为零级验证四本技能书真正学习的效果。
+        // 物品测试场预开四招。单独暂时降为零级验证四本技能书真正学习的效果。
         const id=["I001","I002","I003","I000"][pos++-names.length-tiers.length];
         current="lesson "+id;
         if(h.GetLevel()<60) h.AddExperience(400000,ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);

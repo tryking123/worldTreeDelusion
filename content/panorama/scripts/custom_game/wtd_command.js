@@ -65,7 +65,7 @@
   }
   function toggleAuto(index) {
     const s = skillAt(index), ent = Entities.GetAbility(hero, slots[index]);
-    if (!s || s[3] !== "auto" || ent < 0) return;
+    if (!s || s[3] !== "auto" || ent < 0 || Abilities.GetLevel(ent) < 1) return;
     Game.PrepareUnitOrders({OrderType:dotaunitorder_t.DOTA_UNIT_ORDER_CAST_TOGGLE_AUTO,
       UnitIndex:hero, AbilityIndex:ent, OrderIssuer:PlayerOrderIssuer_t.DOTA_ORDER_ISSUER_PASSED_UNIT_ONLY, Queue:false});
   }
@@ -112,12 +112,25 @@
     for (let i = 0; i < 6; i++) reserved[(Game.GetKeybindForInventorySlot(i) || "").toUpperCase()] = true;
   }
   function execute(ent) {
-    if (ent < 0 || !Entities.IsAlive(hero) || Abilities.IsPassive(ent)) return;
+    if (ent < 0 || !Entities.IsAlive(hero)) return;
+    const lesson = locked(ent);
+    if (lesson) { notify(lesson.text); return; }
+    if (Abilities.IsPassive(ent)) return;
     if (Players.GetLocalPlayerPortraitUnit() !== hero) {
       if (tab) notify("请先选中自己的英雄");
       return;
     }
     Abilities.ExecuteAbility(ent, hero, false);
+  }
+  function locked(ent) {
+    if (ent < 0 || Abilities.GetLevel(ent) > 0) return;
+    const name = Abilities.GetAbilityName(ent);
+    if (name.indexOf("wtd_") !== 0) return;
+    const book = WTD_LESSONS[name.slice(-1)];
+    if (!book) return;
+    const ready = Entities.GetLevel(hero) >= book.level;
+    return {ready, label:ready ? "可学" : book.level + "级",
+      text:(ready ? "可学习" : "需 " + book.level + " 级") + " · 使用" + book.name + " · " + book.source};
   }
   cfg.wtdDispatchKey = function (k) {
     if (!currentPanel() || !extra[k] || hero < 0 || !data || (cfg.wtdLabTyping && cfg.wtdLabTyping())) return;
@@ -446,12 +459,13 @@
       const key = mainKey(i), alt = shortcut(s[0]), passive = s[3] === "passive";
       const arrow = s[0] === "wtd_h000_q", fire = arrow && Abilities.GetAutoCastState(ent);
       const mode = arrow ? (fire ? "火箭 · 右键切换" : "毒箭 · 右键切换") : s[3] === "auto" ? (Abilities.GetAutoCastState(ent) ? "已开启 · 右键切换" : "已关闭 · 右键切换") : modes[s[3]];
-      const state = mode + costs(ent, passive);
+      const lesson = locked(ent);
+      const state = lesson ? lesson.text : mode + costs(ent, passive);
       const keys = key + (alt ? " / " + alt : "");
       paint(rows[i], ent, spell === i, "spellicons/" + (fire ? "clinkz_searing_arrows" : s[6]), s[1], editing ?
         (armed && armed.i === i ? "已选中，点另一行交换位置" : (passive ? "被动  ·  可交换位置" : alt ? "副键 " + alt : "可设置额外快捷键")) :
         state, 0, keys);
-      if (spell === i && !editing) detail(ent, s[1], passive ? "常驻" : keys, state, s[2], !passive);
+      if (spell === i && !editing) detail(ent, s[1], lesson ? "未学习" : passive ? "常驻" : keys, state, s[2], !passive && !lesson);
     }
     label($("#CmdTitle"), editing ? "技能顺序" : "英雄战技");
     label($("#CmdNote"), editing ? "依次点击两个技能交换位置" : "点击技能查看详情");
@@ -490,7 +504,7 @@
       (info.task || "滚动查看解锁条件与效果。") : drawSkills();
     if (Date.now() >= messageUntil) label($("#CmdMessage"), hint);
   }
-  const hud = WtdBattleHud({execute, picture, skillAt, shortcut, mainKey, costs, toggle:toggleAuto,
+  const hud = WtdBattleHud({execute, picture, skillAt, shortcut, mainKey, costs, locked, toggle:toggleAuto,
     stats:() => show(tab === "Stats" ? "" : "Stats"),
     bag:i => { cell = i; show("Bag"); }});
   // 换体时选将表、英雄实体、背包消息可能先后到达。操作和接收面板数据前也核对一次。

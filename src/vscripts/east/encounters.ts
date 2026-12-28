@@ -10,7 +10,8 @@ import {monsterStats,STORY_XP,units} from "./monsters";
 import {nianSpawns,nianPoint,nianBorn,nianKill,nianBonus} from "./nian";
 import {point} from "./locations";
 import {dongExpired,passageKill,passageSpawns} from "./passage";
-import {dongDefeated} from "./stratagems";
+import {dongDefeated,templeFallen,twinDefeated} from "./stratagems";
+import {drop,festivalLoot} from "./loot";
 import {questChallenge,questKill} from "./quests";
 import {arrived,chapter,riverKill,riverSpawns,riverState} from "./river";
 import {unlockShop} from "./shop";
@@ -21,6 +22,8 @@ import {troopSpawn,troopTick,troopRemove} from "./siegeTroops";
 import {installStoryBoss,storyBossSpawn,storyBossTick,storyBossRemove,storyBossBusy} from "./storyBoss";
 import {installWildBoss,wildBossSpawn,wildBossTick,wildBossRemove,wildBossHome} from "./wildBoss";
 import {applyMonster} from "./monsterUnit";
+import {campaignLoot} from "./campaignLoot";
+import {zhaoSpawns,zhaoDefeated} from "./zhaoChallenge";
 
 type Spawn={raw:string;anchor:string;count:number;sites?:Camp["sites"]};
 type Group=Spawn & {slots:Slot[];serial:number};
@@ -76,6 +79,7 @@ function rally() {
 /** 每个点位返回所需的在场总数。宝刀双将分别记名，第一人倒下后不再补位。 */
 function regionalSpawns():Spawn[] {
   const rows=regional.slice();
+  if(!defeated.nshr) rows.push({raw:"nshr",anchor:"wtd_c05_temple",count:1});
   if(questChallenge("I09D")) for(const raw of ["n00U","n00V"]) {
     if(!defeated[raw]) rows.push({raw,anchor:"wtd_c01_patrol_01",count:1});
   }
@@ -119,8 +123,13 @@ function spawn(g:Group,index:number,slot:Slot) {
   const member={unit:u,index:u.entindex(),group:g,slot,home:p,raw,players,bonusLevels:raw==="N01W"?nianBonus():0};
   applyStats(member,true);
   if(raw==="N01W") nianBorn(u);
-  if(g.raw==="hTower" || g.raw==="hSwitch") u.SetMoveCapability(UnitMoveCapability.NONE);
-  if(g.raw==="hSwitch" || g.raw==="n002") {
+  if(raw==="n002") {
+    const pos=u.GetAbsOrigin();
+    MinimapEvent(DotaTeam.GOODGUYS,u,pos.x,pos.y,MinimapEventType.HINT_LOCATION,4);
+    GameRules.SendCustomMessage("美人计 · 赤兔已归还！请符合条件的队员在 4 秒内抢先击杀董卓。",0,0);
+  }
+  if(g.raw==="hTower" || g.raw==="hSwitch" || raw==="nshr") u.SetMoveCapability(UnitMoveCapability.NONE);
+  if(g.raw==="hSwitch" || g.raw==="n002" || raw==="nshr") {
     u.SetAttackCapability(UnitAttackCapability.NO_ATTACK);
     u.SetIdleAcquire(false);
     u.SetAcquisitionRange(0);
@@ -159,10 +168,10 @@ function vacate(m:Member,now:number,killer?:CDOTA_BaseNPC) {
 function leash(m:Member,now:number) {
   const u=m.unit,g=m.group;
   if(!live(u) || u.GetTeamNumber()!==DotaTeam.BADGUYS) {vacate(m,now);return;}
-  if(g.raw==="hTower" || g.raw==="hSwitch") return;
+  if(g.raw==="hTower" || g.raw==="hSwitch" || m.raw==="nshr") return;
   if(m.raw==="N01W") m.home=wildBossHome(u) ?? m.home;
   const distance=u.GetAbsOrigin().__sub(m.home).Length2D();
-  const limit=room(g.anchor)?650:1250;
+  const limit=room(g.anchor)?650:(m.raw==="ntrd" || m.raw==="nbzd")?3200:1250;
   if(m.returning===undefined) {
     if(distance<=limit) {
       storyBossTick(m.raw,u,now);
@@ -233,7 +242,7 @@ function refresh() {
       wildApproach(h);
     }
   }
-  for(const row of regionalSpawns().concat(passageSpawns(),riverSpawns(),wildSpawns(),nianSpawns())) {
+  for(const row of regionalSpawns().concat(passageSpawns(),riverSpawns(),wildSpawns(),nianSpawns(),zhaoSpawns())) {
     if(row.count<=0) continue;
     const key=row.anchor+"_"+row.raw;
     const g=groups[key] ?? (groups[key]={...row,count:0,slots:[],serial:0});
@@ -319,16 +328,30 @@ function killed(this:void,e:EntityKilledEvent) {
   }
   if(u.GetTeamNumber()!==DotaTeam.BADGUYS || u.IsIllusion() || !killer || killer.GetTeamNumber()!==DotaTeam.GOODGUYS) return;
   const pos=u.GetAbsOrigin(),raw=m.raw;
-  if(raw==="N01W") nianKill(u);
+  // J5129–33 仅 nshr_0009 绑定一次性的 Unit000009_DropItems。
+  if(raw==="nshr") {
+    defeated.nshr=true;
+    drop("I00X",pos);
+    templeFallen(true);
+    return;
+  }
+  if(raw==="U001" && g.anchor==="wtd_c05_temple") templeFallen(false);
+  if(raw==="H00G") zhaoDefeated(pos);
+  if(raw==="N01W") nianKill(u,killer);
+  else festivalLoot(units[raw].level+m.bonusLevels,pos,killer);
   if(g.anchor==="wtd_trial_room_01") m.slot.trained=true;
   if(brothers.includes(raw)) rally();
-  if(raw==="n00U" || raw==="n00V") defeated[raw]=true;
+  if(raw==="n00U" || raw==="n00V") {
+    defeated[raw]=true;
+    if(defeated.n00U && defeated.n00V) twinDefeated();
+  }
   if(raw==="e00P" && questChallenge("I0D2")) grantRescue();
   reward(raw,g.anchor,m.bonusLevels,pos,killer);
   questKill(raw,pos);
   passageKill(raw,pos);
   riverKill(raw,pos,g.anchor);
   unlockShop(raw);
+  if(!room(g.anchor)) campaignLoot(raw,units[raw].level+m.bonusLevels,pos);
   beastLoot(raw,pos);
 }
 

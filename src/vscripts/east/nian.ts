@@ -3,6 +3,7 @@ import {addBaseStats} from "../items/fruit";
 import {exchange,labels,notify} from "../items/state";
 import {playerOf} from "../playerHero";
 import {point} from "./locations";
+import {festivalLoot} from "./loot";
 
 const interval=900,lifetime=420;
 // J5550–5551，按东卷地形的 1.55 倍映射。兜底点在各自区域内，与入口连通。
@@ -85,10 +86,15 @@ export function nianBorn(u:CDOTA_BaseNPC) {
 }
 
 /** J55066–55117。击杀者及所属阵营由公共战斗登记核验，本处再核对轮次和实体。 */
-export function nianKill(u:CDOTA_BaseNPC) {
+export function nianKill(u:CDOTA_BaseNPC,killer?:CDOTA_BaseNPC) {
   const v=visit;
   if(!v || v.closed || v.unit!==u || GameRules.GetGameTime()>=v.end) return;
   v.closed=true;
+  // 爆竹与年兽的团队大奖互斥。两条路径都先关闭本轮，避免再次生成或重复结算。
+  if(festivalLoot(15*v.round,u.GetAbsOrigin(),killer)) {
+    GameRules.SendCustomMessage("双头年兽已被击败，本次掉落一枚爆竹。",0,0);
+    return;
+  }
   for(let i=0;i<DOTA_MAX_TEAM_PLAYERS;i++) {
     const pid=i as PlayerID;
     if(participant(pid)) pending.push({pid,id:rewards[RandomInt(0,rewards.length-1)]});

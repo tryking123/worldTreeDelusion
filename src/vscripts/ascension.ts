@@ -110,7 +110,7 @@ function changeBody(h:Candidate,remove:number[],asura:boolean):Candidate|undefin
   next.ModifyAgility(inherited(h.GetBaseAgility(),h.GetAgilityGain()));
   next.ModifyIntellect(inherited(h.GetBaseIntellect(),h.GetIntellectGain()));
   if(asura) next.AddExperience(h.GetCurrentXP(),ModifyXpReason.TOME_OF_KNOWLEDGE,false,true,0);
-  prepare(next,target);
+  prepare(next,target,h.wtdLessons!==undefined);
   if(!asura) next.wtdState=retainedState(h);
   if(!asura) {
     for(const i of [0,1,2,5]) {

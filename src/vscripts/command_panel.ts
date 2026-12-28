@@ -6,6 +6,7 @@ import {growth,runeGrowth,runeStage,soulLimit} from "./items/growth";
 import {carriedMedal,medalStatus,upgradeMedal} from "./items/medal";
 import {idOf,Instance,inventory,notify} from "./items/state";
 import {canQuickUse,quickUse} from "./items/use";
+import {killIncome} from "./items/killIncome";
 
 type Slot={ent:number;state:string;detail:string;medalRank?:number;quick?:number};
 type Data=ReturnType<typeof progress> & {hero:number;gold:number;wood:number;seed:number;fit:number;
@@ -50,7 +51,7 @@ function contents(h:Actor) {
     const g=gear[id],worn=b.active.some(v=>v.item===it);
     let state="可使用";
     const hints:string[]=[];
-    if(id==="I0IL") state=!live(h)?"等待复活":worn?"生效中":"部位冲突";
+    if(id==="I0IL" || (i>=6 && g?.slot==="符石")) state=!live(h)?"等待复活":worn?"生效中":"部位冲突";
     else if(i>=6) state="背包";
     else if(!live(h)) state="等待复活";
     else if(it.IsMuted()) state="暂时失效";
@@ -62,6 +63,13 @@ function contents(h:Actor) {
       else state="部位冲突";
       if(g.set) hints.push(g.set+" · 已装备 "+b.active.filter(a=>gear[a.id]?.set===g.set).length+" 件");
     } else if(it.IsPassive()) state="持有";
+    if(g?.slot==="符石") hints.push("随身背包自动生效一枚，优先已启用的符石。主动技能需放入主栏。");
+    if(killIncome[id]) {
+      const earned=killIncome[id].map(([k])=>(n["income_"+k+"_"+id] ?? 0)+({gold:" 金",wood:" 木",seed:" 种子"})[k]);
+      hints.push("本局该物品额外获得 "+earned.join("、"));
+      if(i>=6 && g?.slot!=="符石") hints.push("移到主栏才有击杀收益");
+    }
+    if(g?.killAllEvery) hints.push("三围成长 "+(n.soulKills ?? 0)+"/"+g.killAllEvery);
     if(growth[id]) hints.push("击杀 "+(it.kills ?? 0)+"/"+growth[id][0]);
     const stage=runeStage(id,it.kills);
     if(stage>0) hints.push(stage===3?"三阶 · 已满阶":(stage===2?"二阶":"一阶")+" · 击杀 "+(it.kills ?? 0)+"/"+runeGrowth[id][stage-1]);

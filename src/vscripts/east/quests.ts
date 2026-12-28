@@ -1,7 +1,8 @@
 import {Actor, live} from "../combat";
 import {hunts} from "../items/contracts";
-import {exchange, inventory, key, labels} from "../items/state";
+import {exchange, inventory, labels} from "../items/state";
 import {award, playerOf} from "../playerHero";
+import {drop} from "./loot";
 import {waterAct, waterNear, waterOptions, waterTrack} from "./questWater";
 import type {EastOption} from "./types";
 
@@ -47,9 +48,7 @@ export function shareQuestReward(id: string) {
 function rewardName(id: string) {return id === "seed" ? "10 种子" : labels[id];}
 
 export function dropQuestReward(id: string, position: Vector) {
-  const item = CreateItem(key(id), undefined, undefined);
-  if (item) CreateItemOnPositionSync(position, item);
-  else print("[WTD-EAST] invalid quest drop", id);
+  drop(id, position);
 }
 
 export function questStage() {return stage;}
@@ -188,7 +187,7 @@ function sideOption(board: string): EastOption {
 
 const hints: Record<string, string> = {
   H00G: "大牢往西沿山路下坡，向北可见黄巾巡兵。三营需等图斯卡指路后再讨伐。",
-  n000: "西岸往北是取水岸。张宝在西北，张梁在东北小岛，张角驻守南营。",
+  n000: "西岸往北是取水岸。张宝在西北，张梁在东北小岛对岸的接战点，张角驻守南营。展开舆图可定位三营。",
   well: "空瓶装满后沿河向南，回到西岸的图斯卡身旁交付。",
   n001: "接下我的委托后再清理林道。豺狼满 20 只就回报，我会给每人一只宝箱 +2。",
   n006: "白骨坡的狗头人有三分之一的机会留下骨头，队伍共用。交齐可得小型双倍经验药水。",

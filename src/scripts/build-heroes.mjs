@@ -30,6 +30,9 @@ function kv(name,obj,pad="") {
 const {roster,asura}=await load("roster");
 const {startingItems}=await load("items/starting");
 const itemNames=new Map((await load("items/names")).names);
+const {lessons,gates,bookSources}=await load("items/actions");
+const learn={};
+for(const [id,i] of Object.entries(lessons)) learn["qwer"[i]]={level:gates[i],name:itemNames.get(id),source:bookSources[i]};
 const {gear}=await load("items/gear");
 for(const [id,items] of Object.entries(startingItems)) {
   assert(roster.some(row=>row[0]===id),"未找到开局英雄 "+id);
@@ -215,5 +218,5 @@ for(const lang of ["schinese","english"]) {
     DOTA_Tooltip_modifier_wtd_weaken:lang==="english"?"Weakened":"削弱",
     DOTA_Tooltip_modifier_wtd_weaken_Description:lang==="english"?"Base attack damage reduced.":"基础攻击力降低。"}}));
 }
-write("content/panorama/scripts/custom_game/wtd_catalog.js","// 由 npm run heroes 生成\nvar WTD_CATALOG = [\n"+preview.slice(0,-1).map(h=>JSON.stringify(h)).join(",\n")+"\n];\nvar WTD_INHERITED = "+JSON.stringify(preview.at(-1))+";");
+write("content/panorama/scripts/custom_game/wtd_catalog.js","// 由 npm run heroes 生成\nvar WTD_CATALOG = [\n"+preview.slice(0,-1).map(h=>JSON.stringify(h)).join(",\n")+"\n];\nvar WTD_INHERITED = "+JSON.stringify(preview.at(-1))+";\nvar WTD_LESSONS = "+JSON.stringify(learn)+";");
 console.log("开局名册 "+roster.length+"，含继承职业 "+preview.length+"，主动 "+(4*preview.length-passive)+"，被动 "+passive+"，召唤物 "+Object.keys(summons).length+"，本机模型 "+Object.keys(previews).length);

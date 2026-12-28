@@ -9,6 +9,7 @@ import {questCancelWater,questStage} from "./quests";
 import {passageProgress} from "./passage";
 import {arrived,chapter,riverState,rooms} from "./river";
 import {titleAct,titleOptions} from "./titles";
+import {challengeZhao,zhaoOffer} from "./zhaoChallenge";
 import type {EastOption} from "./types";
 
 type Route={label:string;anchor:string;gold:number;lock?:string};
@@ -112,6 +113,7 @@ function writ(h:Actor,id:string) {
 export function serviceOptions(h:Actor,id:string):EastOption[] {
   if(id==="titleBank" || id==="titles") return titleOptions(h);
   const result:EastOption[]=[];
+  if(id==="zhao") result.push(zhaoOffer(h));
   if(signs[id]) result.push({id:"hint",tag:"见闻",label:"听取线索",detail:signs[id]});
   if(id==="mind") result.push({id:"heart",label:"挑战心魔",detail:progress(h).next,tag:"个人",
     disabled:h.GetLevel()<100?"需要 100 级":undefined,confirm:"现在开始本人的心魔挑战？"});
@@ -130,6 +132,7 @@ export function serviceOptions(h:Actor,id:string):EastOption[] {
 }
 export function serviceAct(h:Actor,id:string,action:string) {
   if(id==="titleBank" || id==="titles") return titleAct(h,action);
+  if(id==="zhao" && action==="zhao_challenge") return challengeZhao(h);
   if(action==="hint") return signs[id];
   if(action==="heart") return challengeHeart(h) ?? "心魔挑战已受理";
   if(action.startsWith("writ_")) {

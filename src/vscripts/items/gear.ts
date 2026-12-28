@@ -1217,7 +1217,7 @@ export const gear: Record<string, Gear> = {
         ],
     },
     I0G9: {
-        slot: "符石", quality: "SSS级", str: 50, killAll: 3,
+        slot: "符石", quality: "SSS级", str: 50, killAll: 100 / 34,
         procs: [
             { on: "attack", chance: 100 / 6, str: 200, agi: 200, radius: 475, centerSelf: true },
         ],
@@ -1265,7 +1265,7 @@ export const gear: Record<string, Gear> = {
         ],
     },
     I0GK: {
-        slot: "符石", quality: "SSS级", attackSpeed: 40, evasion: 30, lifesteal: 15, spellLifesteal: 15, reduction: 25, bossDamage: 40, killAll: 3,
+        slot: "符石", quality: "SSS级", attackSpeed: 40, evasion: 30, lifesteal: 15, spellLifesteal: 15, reduction: 25, bossDamage: 40, killAll: 100 / 34,
         procs: [
             { on: "damage", chance: 100 / 7, mana: 150, str: 150, agi: 150, int: 150, radius: 450, minDamage: 0.1, interval: 0.3 },
         ],
@@ -1351,7 +1351,7 @@ export const gear: Record<string, Gear> = {
     },
     I0H5: { slot: "符石", quality: "SSS级", str: 50, mana: 50, evasion: 30, bossDamage: 40, armorPerStr: 0.1, killHealChance: 50, killHeal: 5 },
     I0H6: {
-        slot: "符石", quality: "SSS级", str: 50, agi: 50, int: 50, attackSpeed: 40, evasion: 30, lifesteal: 15, spellLifesteal: 15, reduction: 25, bossDamage: 40, killAll: 3,
+        slot: "符石", quality: "SSS级", str: 50, agi: 50, int: 50, attackSpeed: 40, evasion: 30, lifesteal: 15, spellLifesteal: 15, reduction: 25, bossDamage: 40, killAll: 100 / 34,
         procs: [
             { on: "damage", chance: 100 / 7, hp: 15, str: 150, agi: 150, int: 150, radius: 450, minDamage: 0.1, interval: 0.3 },
         ],
@@ -1431,7 +1431,7 @@ export const gear: Record<string, Gear> = {
         ],
     },
     I0HJ: {
-        slot: "符石", quality: "SSS级", str: 50, agi: 50, int: 50, attackSpeed: 40, evasion: 30, lifesteal: 15, spellLifesteal: 15, hp: 1000, reduction: 25, bossDamage: 40, damagePerHp: 1 / 7, killAll: 3,
+        slot: "符石", quality: "SSS级", str: 50, agi: 50, int: 50, attackSpeed: 40, evasion: 30, lifesteal: 15, spellLifesteal: 15, hp: 1000, reduction: 25, bossDamage: 40, damagePerHp: 1 / 7, killAll: 100 / 34,
         procs: [
             { on: "damage", chance: 100 / 7, str: 150, agi: 150, int: 150, radius: 450, mana: 150, minDamage: 0.1, interval: 0.3 },
             { on: "damage", chance: 10, dealt: 100, minDamage: 3.34 },
@@ -1465,7 +1465,7 @@ export const gear: Record<string, Gear> = {
         ],
     },
     I0HO: {
-        slot: "符石", quality: "SSS级", str: 50, agi: 50, int: 50, attackSpeed: 40, evasion: 30, lifesteal: 15, spellLifesteal: 15, hp: 1000, mana: 200, reduction: 25, bossDamage: 40, killAll: 3,
+        slot: "符石", quality: "SSS级", str: 50, agi: 50, int: 50, attackSpeed: 40, evasion: 30, lifesteal: 15, spellLifesteal: 15, hp: 1000, mana: 200, reduction: 25, bossDamage: 40, killAll: 100 / 34,
         procs: [
             { on: "damage", chance: 100 / 7, str: 150, agi: 150, int: 150, radius: 450, mana: 150, minDamage: 0.1, interval: 0.3 },
             { on: "damage", chance: 10, dealt: 100, minDamage: 3.34 },

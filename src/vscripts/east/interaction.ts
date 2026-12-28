@@ -2,11 +2,12 @@ import {Actor,live} from "../combat";
 import {balance,playerOf} from "../playerHero";
 import {inventory} from "../items/state";
 import {cast,Character} from "./cast";
-import {findActor,pins,point,spawnActors} from "./locations";
+import {findActor,point,spawnActors} from "./locations";
+import {eastAtlas} from "./atlas";
 import {installEncounters} from "./encounters";
 import {defenseTrack} from "./siege";
 import {city} from "./city";
-import {questAct,questCancelWater,questLevel,questNear,questOptions,questTrack,questWaterAuto} from "./quests";
+import {questAct,questCancelWater,questLevel,questNear,questOptions,questStage,questTrack,questWaterAuto} from "./quests";
 import {passageAct,passageHidden,passageNear,passageOptions,passageTrack} from "./passage";
 import {chapter,riverTrack} from "./river";
 import {serviceAct,serviceOptions,home,shortcut} from "./services";
@@ -14,9 +15,10 @@ import {buy,shopOptions} from "./shop";
 import {wildAct,wildOptions} from "./wild";
 import {installStratagems,record} from "./stratagems";
 import {customTitle,syncTitles,titleWallet} from "./titles";
+import {installZhao,zhaoFighting,zhaoRecord} from "./zhaoChallenge";
 import type {EastOption,EastState} from "./types";
 
-type Session={hero:Actor;token:number;npc:string;last:string;heading?:string;until:number;chapter:number;
+type Session={hero:Actor;token:number;npc:string;last:string;atlas?:string;heading?:string;until:number;chapter:number;
   offers:Record<string,string>;message:string;next:number};
 const sessions:Partial<Record<PlayerID,Session>>={};
 const byId:Record<string,Character>={};
@@ -43,11 +45,15 @@ function open(s:Session,id="") {
   delete s.heading;
 }
 
+function offStage(id:string) {
+  return passageHidden(id) || (id==="zhao" && zhaoFighting());
+}
+
 function inRange(h:Actor,c:Character,range:number) {
   if(!live(h)) return false;
   if(c===remote) return true;
   const u=findActor(c.id);
-  if(!u || passageHidden(c.id) || u.GetTeamNumber()!==DotaTeam.GOODGUYS) return false;
+  if(!u || offStage(c.id) || u.GetTeamNumber()!==DotaTeam.GOODGUYS) return false;
   const from=h.GetAbsOrigin(),to=u.GetAbsOrigin();
   return from.__sub(to).Length2D()<=range && GridNav.CanFindPath(from,to);
 }
@@ -124,19 +130,22 @@ function update(pid:PlayerID,s:Session) {
     if(p) {h.wtdSpawn=p;h.SetRespawnPosition(p);s.chapter=chapter();n.chapter=s.chapter;}
   }
   if(!alive) questCancelWater(pid);
-  if(s.heading && (GameRules.GetGameTime()>s.until || !alive)) delete s.heading;
+  if(s.heading && (GameRules.GetGameTime()>s.until || !alive || offStage(s.heading))) {
+    if(alive && GameRules.GetGameTime()>s.until) s.message="尚未走到交谈范围，请靠近后再点名牌。";
+    delete s.heading;
+  }
   if(alive) for(const c of cast) {
     const u=findActor(c.id);
-    if(!u || passageHidden(c.id)) continue;
+    if(!u || offStage(c.id)) continue;
     const distance=pos.__sub(u.GetAbsOrigin()).Length2D();
-    if(distance>1500) continue;
+    if(distance>1500 || !GridNav.CanFindPath(pos,u.GetAbsOrigin())) continue;
     const radius=c.id==="guard"?800:c.id==="horse"?275:c.id==="lu"?550:256;
-    if(distance<=radius && inRange(h,c,radius)) {
+    if(distance<=radius && u.GetTeamNumber()===DotaTeam.GOODGUYS) {
       if(distance<=256 && s.heading===c.id) {h.Stop();open(s,c.id);}
       if(!chapterLock(c)) {
         const msg=contacts.includes(c.id)?questNear(h,c.raw):passageNear(h,c.id);
         if(msg.length>0) s.message=msg;
-        if(passageHidden(c.id)) continue;
+        if(offStage(c.id)) continue;
       }
     }
     const mark=c.pin==="board" || c.pin==="story"?"!":distance<=256?"…":"";
@@ -150,17 +159,20 @@ function update(pid:PlayerID,s:Session) {
   const track=river.length>0?river:passage.length>0?passage:tasks.track;
   const wallet=s.npc==="titleBank" || s.npc==="titles"?titleWallet(h):
     c!==undefined?balance(h)+" 金    "+(n.wood ?? 0)+" 木    "+(n.seed ?? 0)+" 种子":"";
-  const stamp=[s.token,track,tasks.personal,wallet,
+  const atlas=eastAtlas();
+  const stamp=[s.token,track,tasks.personal,wallet,atlas.version,
     near.map(a=>a.id+":"+a.mark+":"+(a.range<=256?0:1)).join(","),
     options.map(o=>o.id+version(o)).join("|")].join(";");
   if(s.last===stamp && s.message==="") return;
   s.offers={};
   for(const o of options) if(!o.disabled) s.offers[o.id]=version(o);
   const fort=city.stage==="defending" && live(city.fort)?city.fort:undefined;
+  const line=s.npc==="zhao" && questStage()>=3?
+    "常山之围已解。若你已到百级，可以向我的心魔挑战。"+zhaoRecord()+"。":c?.line ?? "";
   const data:EastState={near,track,personal:tasks.personal,wallet,npc:s.npc,token:s.token,
     cityHP:fort?.GetHealth() ?? 0,cityMax:fort?.GetMaxHealth() ?? 0,
-    message:s.message,name:c?.name ?? "",role:c?.role ?? "",portrait:c?.portrait ?? "",line:c?.line ?? "",options};
-  if(s.last==="") data.pins=pins;
+    message:s.message,name:c?.name ?? "",role:c?.role ?? "",portrait:c?.portrait ?? "",line,options};
+  if(s.last==="" || s.atlas!==atlas.version) {data.pins=atlas.entries;s.atlas=atlas.version;}
   CustomGameEventManager.Send_ServerToPlayer(player,"wtd_east_state",data);
   s.last=stamp;
   s.message="";
@@ -177,13 +189,14 @@ export function installEast() {
   byId.remote=remote;
   LinkLuaModifier("modifier_wtd_npc","east/npc",LuaModifierMotionType.NONE);
   installStratagems();
+  installZhao();
   let started=false;
   mode.SetContextThink("wtd_east",()=>{
     if(GameRules.State_Get()>=GameState.POST_GAME) return undefined;
     if(GameRules.State_Get()!==GameState.GAME_IN_PROGRESS) return .25;
     if(!started) {started=true;spawnActors();installEncounters();}
     for(const c of cast) {
-      const hide=passageHidden(c.id);
+      const hide=offStage(c.id);
       if(hide===(hidden[c.id] ?? false)) continue;
       hidden[c.id]=hide;
       const u=findActor(c.id);
@@ -215,8 +228,12 @@ export function installEast() {
     if(!s || !live(s.hero)) return;
     if(text==="zdss") s.message=questWaterAuto(s.hero);
     else if(text.startsWith("-ch")) s.message=customTitle(s.hero,e.text);
-    else if(text==="-36") s.message=record()+"　指桑骂槐"+(city.rescued?"已救城":city.rescue?"已完成":"待完成")+
-      "　空城计"+(inventory(s.hero).counters.emptyCity===1?"已完成":"待完成");
+    else if(text==="-36") {
+      const n=inventory(s.hero).counters;
+      s.message=record()+"　指桑骂槐"+(city.rescued?"已救城":city.rescue?"已完成":"待完成")+"　"+zhaoRecord()+
+        "\n个人 · 空城计"+(n.emptyCity===1?"已完成":"待完成")+
+        "　远交近攻"+(n.A0VC===1?"已完成":"待完成")+"　调虎离山"+(n.A0K6===1?"已完成":"待完成");
+    }
     else if(text==="hg") {open(s);s.message=shortcut(s.hero,"-hc");}
     else if(text==="-tp") open(s,"remote");
     else if(["-hc","-hc2","-tp 1","-tp 2","-tp 3","-tp 4","-tp 5"].includes(text)) {

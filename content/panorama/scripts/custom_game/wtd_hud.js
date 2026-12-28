@@ -128,7 +128,8 @@ function WtdBattleHud(api) {
   }
   function paint(row, ent, path, key, cost, tooltip, warn, lit, auto) {
     row.ent = ent;
-    row.tip = tooltip;
+    const lesson = row.bag ? null : api.locked(ent);
+    row.tip = lesson ? lesson.text + "\n" + tooltip : tooltip;
     const present = ent >= 0;
     row.empty.visible = !present;
     api.picture(row.pic, path);
@@ -136,13 +137,17 @@ function WtdBattleHud(api) {
     row.btn.SetHasClass("Warn", !!warn);
     row.btn.SetHasClass("Active", !!lit);
     row.btn.SetHasClass("Auto", !!auto);
-    row.btn.SetHasClass("Muted", present && (Abilities.IsMuted(ent) || !Entities.IsAlive(hero)));
+    row.btn.SetHasClass("Muted", present && ((!lit && Abilities.IsMuted(ent)) || !Entities.IsAlive(hero)));
+    row.btn.SetHasClass("Locked", !!lesson);
+    row.btn.SetHasClass("CanLearn", !!lesson && lesson.ready);
     row.key.visible = !!key;
     if (key) label(row.key,key);
-    row.cost.visible = cost > 0;
+    row.cost.visible = !lesson && cost > 0;
     if (cost > 0) label(row.cost,cost);
     const wait = present ? Abilities.GetCooldownTimeRemaining(ent) : 0;
-    row.time.visible = row.dark.visible = wait > 0;
+    row.time.visible = !!lesson || wait > 0;
+    row.dark.visible = !lesson && wait > 0;
+    if (lesson) { label(row.time,lesson.label); return; }
     if (wait > 0) {
       label(row.time,wait > 1 ? Math.ceil(wait) : wait.toFixed(1));
       const remaining = Math.min(1,wait/Math.max(.01, Abilities.GetCooldown(ent)));

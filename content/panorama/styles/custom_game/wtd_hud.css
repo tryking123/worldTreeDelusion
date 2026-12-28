@@ -70,6 +70,11 @@
 }
 #BattleBar .HudCost { align: right bottom; color: #a6dcff; }
 #BattleBar .HudCD { align: center center; font-size: 25px; font-weight: bold; color: white; text-shadow: 1px 1px 2px 2 #000; }
+.HudCell.Locked .HudIcon { saturation: 0; brightness: .36; }
+#BattleBar .HudCell.Locked .HudCD { font-size: 16px; color: #c8d5df; }
+.HudCell.CanLearn { border-color: #dfba66; }
+#BattleBar .HudCell.CanLearn .HudCD { color: #ffdc82; }
+.HudCell.Reserve.Active .HudIcon { saturation: 1; brightness: 1; }
 #BattleBar .HudEmpty { align: center center; color: #4e6869; font-size: 15px; }
 .HudVital { width: 100%; height: 25px; margin-top: 4px; border: 1px solid #466566; background-color: #050f14; border-radius: 3px; }
 #HudHealth { height: 100%; background-color: gradient(linear, 0% 0%, 100% 0%, from(#246650), to(#55a978)); }

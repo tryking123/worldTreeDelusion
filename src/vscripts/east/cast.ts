@@ -59,13 +59,13 @@ for(const [raw,tier,en,x,y,model] of [
   ["n00K","稀有","Rare",-1560,640,"ogre_magi"],["n00L","罕见","Exceptional",-1560,1130,"alchemist"],
   ["n00M","极品","Epic",-1560,1600,"rubick"]
 ] as const) place(raw,raw,tier+"装备店",en+" Gear","装备",model,"shop_c05",x,y,"这里是"+tier+"装备铺。主栏同部位只认第一件，买前先看属性要求。");
-place("manager","n00Y","战场管理员","Field Marshal","战场服务","omniknight","hub",0,0,"切磋要两人相约，合成化宠前请先核对主栏的套装。","shop");
+place("manager","n00Y","战场管理员","Field Marshal","战场服务","omniknight","hub",0,0,"多人比武尚未开放。合成化宠前请先核对主栏的套装。","shop");
 place("asura","n00X","修罗使者","Asura Envoy","职业继承","terrorblade","hub",-390,20,"修罗一途不可回头。须在第一次转生前，基础力量达到一百，智力达到五十。");
 place("post","n00S","驿站传送员","Station Keeper","驿路","keeper_of_the_light","hub",390,20,"此处只通往你们已经抵达的章节。");
 place("titles","n01H","称号使者","Title Keeper","剧情点换称号","invoker","hub",0,-355,"本局称号与取水岸旁的使者互通。兑换即获得加成，再次选择即可显示。换下称号仍保留加成。");
 place("mind","mind","试炼守卫","Trial Keeper","心魔挑战","abaddon","trial_mind_entry",0,0,"心魔会化作你的模样。百级以后方可挑战，击败它可得本人的心魔证明。","story");
 place("doctor","n00D","华佗","Hua Tuo","问诊与转职","witchdoctor","trial_huatuo",0,0,"三转以后，带着自己的心魔证明来问诊。我要先验一件信物。");
-place("temple","nshr","神殿","Temple","神殿碑文","props_structures/dark_statue/dark_statue","c05_temple",0,0,"此处供奉镇守东方的法王。神殿与荆州主城遥相呼应。",undefined,.62);
+place("temple","nshr","神殿碑文","Temple Inscription","神殿线索",board,"c05_temple",-320,-240,"先于骷髅法王击破东北侧神殿，可完成暗渡陈仓。神殿只掉落一次宝箱。",undefined,.43);
 
 export type Foe={raw:string;name:string;english:string;model:string;scale:number;boss:boolean};
 export const foes:Record<string,Foe>={};
@@ -78,6 +78,7 @@ const wild="creeps/neutral_creeps/";
 foe("nban","黄巾士兵","Yellow Turban",blade);
 foe("nbrg","黄巾精英","Yellow Turban Elite",spear,1.05);
 foe("H00D","张梁","Zhang Liang","axe",1.1,true);
+foe("H00G","赵云心魔","Zhao Yun's Inner Demon","huskar",1.3,true);
 foe("H00E","张宝","Zhang Bao",wild+"n_creep_troll_dark_b/n_creep_troll_dark_b",1.25,true);
 foe("E000","张角","Zhang Jiao","furion",1.12,true);
 foe("n00U","邓茂","Deng Mao",blade+"_mega",1.3,true);
@@ -88,6 +89,7 @@ foe("nslh","火蜥蜴","Salamander",wild+"n_creep_thunder_lizard/n_creep_thunder
 foe("N00J","蜥蜴领主","Salamander Lord",wild+"n_creep_thunder_lizard/n_creep_thunder_lizard_big",.83,true);
 foe("nskg","骷髅战士","Skeleton",wild+"n_creep_troll_skeleton/n_creep_skeleton_melee");
 foe("U001","骷髅法王","Skeleton King","lich",1.1,true);
+foe("nshr","神殿","Shrine","props_structures/dark_statue/dark_statue",.62);
 foe("nnsw","娜迦海妖","Naga Siren","siren",.9);
 foe("efon","树人","Treant","heroes/furion/treant");
 foe("e00P","树王","Treant King","treant_protector",1.3,true);

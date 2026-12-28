@@ -1,0 +1,93 @@
+#BattleBar {
+  align: center bottom;
+  height: 166px;
+  flow-children: right;
+  background-color: gradient(linear, 0% 0%, 0% 100%, from(#204044fa), color-stop(.13,#112c32fa), to(#07151bfc));
+  border: 1px solid #9b814f;
+  border-top: 2px solid #e2c287;
+  box-shadow: #000c 0px 0px 16px 1px;
+  padding: 10px 14px 8px 14px;
+  border-radius: 9px 9px 0px 0px;
+}
+#BattleBar.Narrow { margin-left: 230px; }
+#BattleBar Label { color: #f3e5c8; font-size: 16px; text-overflow: shrink; white-space: nowrap; }
+#BattleBar .HudCut {
+  height: 100%; width: 1px; margin: 0px 13px;
+  background-color: gradient(linear, 0% 0%, 0% 100%, from(#b4925700), color-stop(.5,#b49257cc), to(#b4925700));
+}
+.HudCrest { width: 110px; height: 100%; }
+#HudFace {
+  width: 106px; height: 114px; margin-top: 5px;
+  background-color: #172b2b; border: 2px solid #cfa866;
+  border-radius: 5px; box-shadow: #000a 0px 2px 6px 0px;
+}
+#HudFace:hover { brightness: 1.25; }
+#HudPortrait, #HudFallen { width: 100%; height: 100%; }
+#HudFallen { background-color: #200b0abf; }
+#BattleBar #HudRevive { align: center center; font-size: 30px; color: #ffd6a1; }
+#BattleBar #HudLevel {
+  align: center bottom; margin-bottom: 4px; padding: 2px 12px;
+  background-color: #402d18; color: #ffe69e; border: 1px solid #d5b469;
+  font-size: 17px; font-weight: bold; border-radius: 3px;
+}
+#HudProfile, #HudSkills, #HudGear { vertical-align: center; flow-children: down; }
+#HudProfile { width: 304px; margin-left: 10px; }
+#HudProfile:hover { background-color: #457f7040; }
+.HudHeader, #HudBagTop, #HudNumbers, #HudSpells, #HudItems, #HudWealth { flow-children: right; width: 100%; }
+#BattleBar #HudName { width: fill-parent-flow(1); font-size: 21px; font-weight: bold; color: #ffdfa2; }
+#BattleBar #HudStage { vertical-align: center; color: #a6d3c6; font-size: 15px; margin-left: 3px; }
+#HudNumbers { height: 93px; margin-top: 5px; }
+#HudAttributes, #HudCombat { width: fill-parent-flow(1); flow-children: down; }
+#HudCombat { padding-left: 7px; border-left: 1px solid #b4925744; }
+#HudAttributes { padding-right: 6px; }
+#BattleBar .StatLine { flow-children: right; width: 100%; height: 31px; }
+#BattleBar .StatLine Label { height: 23px; vertical-align: center; font-weight: semi-bold; }
+#BattleBar .StatName { width: 36px; font-size: 15px; color: #a6c1bb; }
+#BattleBar .StatWhite, #BattleBar .StatExtra { width: fill-parent-flow(1); font-size: 17px; color: #fff; text-align: right; }
+#BattleBar .StatExtra { color: #7fe78b; margin-left: 3px; }
+#BattleBar .StatExtra.Loss { color: #ff8075; }
+#HudExperience { margin-top: 7px; width: 100%; height: 4px; background-color: #050b10; }
+#HudXP { height: 100%; background-color: #d6a961; }
+#HudSkills { width: 310px; }
+#HudSpells { height: 77px; }
+.HudCell {
+  border: 1px solid #827455; background-color: #081416; border-radius: 3px;
+  width: 70px; height: 70px; margin-right: 10px;
+  transition-property: brightness, border; transition-duration: .1s;
+}
+.HudCell.Last { margin-right: 0px; }
+.HudCell:hover { brightness: 1.35; border: 1px solid #fff1bb; }
+.HudCell.Auto { border: 2px solid #ffd272; box-shadow: #e29835aa 0px 0px 5px 1px; }
+.HudCell.Active { border-color: #7bc5aa; }
+.HudCell.Warn { border-color: #ff8664; }
+.HudCell.Warn .HudIcon, .HudCell.Reserve .HudIcon { saturation: .45; brightness: .7; }
+.HudCell.Empty { border-color: #395457; }
+.HudCell.Muted .HudIcon { saturation: .15; }
+.HudIcon, .HudDark { width: 100%; height: 100%; }
+.HudDark { background-color: #030d17cf; }
+#BattleBar .HudKey, #BattleBar .HudCost {
+  background-color: #031014e6; padding: 0px 4px; font-size: 14px; color: #ffedca;
+}
+#BattleBar .HudCost { align: right bottom; color: #a6dcff; }
+#BattleBar .HudCD { align: center center; font-size: 25px; font-weight: bold; color: white; text-shadow: 1px 1px 2px 2 #000; }
+#BattleBar .HudEmpty { align: center center; color: #4e6869; font-size: 15px; }
+.HudVital { width: 100%; height: 25px; margin-top: 4px; border: 1px solid #466566; background-color: #050f14; border-radius: 3px; }
+#HudHealth { height: 100%; background-color: gradient(linear, 0% 0%, 100% 0%, from(#246650), to(#55a978)); }
+#HudMana { height: 100%; background-color: gradient(linear, 0% 0%, 100% 0%, from(#234671), to(#538fbd)); }
+#BattleBar .HudVital Label { align: center center; color: white; font-weight: semi-bold; text-shadow: 1px 1px 1px 2 #000d; }
+#HudGear { width: 258px; }
+#BattleBar #HudBagTop Label { font-size: 15px; color: #cbb88e; letter-spacing: 2px; }
+#BattleBar #HudStorage { horizontal-align: right; margin-right: 5px; color: #90a9ac; }
+#HudItems { height: 90px; margin-top: 3px; }
+.HudColumn { flow-children: down; }
+#HudItems .HudCell { width: 60px; height: 42px; margin-right: 4px; margin-bottom: 4px; }
+#HudItems .HudCell.Reserve { width: 53px; height: 27px; margin-left: 10px; margin-bottom: 3px; margin-right: 0px; }
+#BattleBar #HudItems .HudCell .HudCD { font-size: 18px; }
+#BattleBar #HudItems .HudCell .HudKey, #BattleBar #HudItems .HudCell .HudCost { font-size: 13px; padding: 0px 2px; }
+#BattleBar #HudItems .HudCell .HudCost { color: #f3e7c9; }
+#BattleBar #HudWealth Label { width: fill-parent-flow(1); height: 22px; font-size: 16px; vertical-align: center; }
+#BattleBar #HudWealth #HudGold { color: #f4d688; }
+#BattleBar #HudWealth #HudWood { color: #d8b190; }
+#BattleBar #HudWealth #HudSeed { color: #a2dba9; }
+#CmdHud { width: 86px; }
+#CmdHud Label { font-size: 16px; letter-spacing: 1px; }

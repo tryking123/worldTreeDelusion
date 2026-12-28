@@ -5,9 +5,11 @@ import {Active,buff,exchange,idOf,Instance,inventory,labels,locate,notify} from 
 import {absorbLegacy,breakLegacyInvisibility,shareLegacy,legacyAttack,legacyDeath,legacySummonDamage} from "./legacy";
 import {extraProc} from "./procExtras";
 import {countContractKill} from "./story";
+import {growMedal} from "./medal";
+import {coldStarDeath,installColdStar,refreshColdStar,starfall} from "./coldStar";
 import {growth,runeBonuses,runeGrowth,runeStage,soulLimit} from "./growth";
 
-type Stats=GearBonus & {vision?:number;hidden?:number;undying?:number};
+type Stats=GearBonus & {vision?:number;hidden?:number;undying?:number;starSpeed?:number;starHeight?:number};
 type Mod=CDOTA_Modifier_Lua & {values?:Stats};
 const mainSlots=["主手","副手","衣甲","头盔","鞋子","饰品"];
 const groupRevive=["I0H5","I0HJ","I0HO"];
@@ -42,15 +44,27 @@ function advance(h:Actor,item:Instance,id:string,slot:number) {
   return true;
 }
 
-// 每次从真实主栏重算，背包、暂时失效与同部位备用件均不参与计数。
+// 按真实槽位重算。只有首枚纪念勋章在背包和换栏静默期间也生效。
 function refresh(m:Mod,h:Actor) {
   const b=inventory(h),now=GameRules.GetGameTime(),stats:Stats={};
+  const star=refreshColdStar(h);
+  if(star && star.speed>0) stats.starSpeed=star.speed;
+  if(star && star.height>0) stats.starHeight=star.height;
   const occupied:Record<string,boolean>={},counts:Record<string,number>={},worn:Active[]=[];
   if(b.pet && (b.pet.IsNull() || locate(h,b.pet,9)<0)) b.pet=undefined;
   if(b.rune && (b.rune.IsNull() || locate(h,b.rune,9)<0)) b.rune=undefined;
-  for(let i=0;i<6;i++) {
+  for(let i=0;i<9;i++) {
     const item=h.GetItemInSlot(i) as Instance|undefined,id=idOf(item);
-    if(!item || !id || item.IsMuted()) continue;
+    if(!item || !id) continue;
+    if(id==="I0IL") {
+      if(item.medal && !occupied[id]) {
+        occupied[id]=true;
+        add(stats,item.medal);
+        worn.push({item,id,bonus:gear[id]});
+      }
+      continue;
+    }
+    if(i>=6 || item.IsMuted()) continue;
     const g=gear[id];
     if(!g || (g.slot==="宠物" && item!==b.pet) || (g.slot==="符石" && item!==b.rune)) continue;
     const fit=b.counters.tryOn===1 && item.labOwner===playerOf(h);
@@ -64,7 +78,6 @@ function refresh(m:Mod,h:Actor) {
     if(g.set) counts[g.set]=(counts[g.set] ?? 0)+1;
     const bonus=runeBonuses[runeStage(id,item.kills)] ?? g;
     add(stats,bonus);
-    if(id==="I0IL" && item.medal) add(stats,item.medal);
     if(id==="tels") stats.vision=800;
     if(id==="clsd" && !GameRules.IsDaytime() && !h.IsMoving() && !h.IsAttacking()) stats.hidden=1;
     if(["I0GA","I0GB","I0GC","I0GD"].includes(id)) {
@@ -102,6 +115,13 @@ function refresh(m:Mod,h:Actor) {
   add(stats,{str:per,agi:per,int:per,armor:(stats.armorPerStr ?? 0)*h.GetStrength(),
     mana:(stats.manaPerInt ?? 0)*h.GetIntellect(false),hp:(stats.hpPerLevel ?? 0)*h.GetLevel()+(stats.hpPerRebirth ?? 0)*(b.counters.rebirth ?? 0),
     damage:(stats.damagePerStat ?? 0)*all+(stats.damagePerMana ?? 0)*h.GetMaxMana()+(stats.damagePerHp ?? 0)*h.GetMaxHealth()});
+  // 引擎对基础护甲百分比取最低值，超过 100% 不会增加。按基础护甲折成独立加减值，
+  // 同时换装时补入本次敏捷差值，避免百分比反复乘到自身或其他装备的固定护甲。
+  if(stats.armorPct) {
+    const agiDelta=(stats.agi ?? 0)-(b.bonuses.agi ?? 0);
+    const base=h.GetPhysicalArmorBaseValue()+agiDelta*GameRules.GetGameModeEntity().GetCustomAttributeDerivedStatValue(AttributeDerivedStats.AGILITY_ARMOR);
+    stats.armor=(stats.armor ?? 0)+base*stats.armorPct/100;
+  }
   if(!same(stats,b.bonuses) || !same(b.bonuses,stats) || !m.values) {
     m.values=b.bonuses=stats;
     m.SendBuffRefreshToClients();
@@ -173,7 +193,7 @@ function trigger(h:Actor,a:Active,on:GearProc["on"],target?:CDOTA_BaseNPC,amount
       const poison=["I02T","I02U","I02X","I09K"].includes(a.id);
       const dealt=c.hit(u,poison?amount*(1+(inventory(h).bonuses.poisonAmp ?? 0)/100):amount,p.on==="damage" && p.dealt?"pure":p.physical?"physical":"magic");
       if(p.heal) c.heal(h,dealt*p.heal/100);
-      if(p.single) {c.fx(u.GetAbsOrigin(),80,"storm");break;}
+      if(p.single) {starfall(h,u);break;}
     }
   }
 }
@@ -187,17 +207,32 @@ const companions:Record<string,[string,number,number]>={
   I0IJ:["wolf",1,.7],I0IK:["dragon",0,.35],I0AG:["dragon",0,.8],I0B5:["dragon",0,.8],
   I0EO:["spirit",0,.8],I0FM:["dragon",0,.8],I0FX:["dragon",0,.8]
 };
-function companion(h:Actor) {
+function clearInactiveCompanions(h:Actor) {
   const b=inventory(h);
-  b.familiar=undefined;
   const all=b.guards ?? (b.guards=[]);
   for(let i=all.length-1;i>=0;i--) {
     const q=all[i];
     if(!live(h) || !b.active.some(v=>v.item===q.item)) {
+      if(q.unit===b.familiar) b.familiar=undefined;
       if(live(q.unit)) UTIL_Remove(q.unit);
       all.splice(i,1);
     }
   }
+  return all;
+}
+
+/** 存取成功后立即重算，避免下个定时刷新前仍能触发护盾或复活。不会额外触发宠物攻击。 */
+export function refreshCarried(h:Actor) {
+  if(!live(h)) return;
+  const m=h.FindModifierByName("modifier_wtd_inventory") as Mod|undefined;
+  if(!m || m.IsNull()) return;
+  refresh(m,h);
+  clearInactiveCompanions(h);
+}
+
+function companion(h:Actor) {
+  const b=inventory(h),all=clearInactiveCompanions(h);
+  b.familiar=undefined;
   if(!live(h)) return;
   for(const a of b.active) {
     if(!companions[a.id]) continue;
@@ -323,6 +358,7 @@ function attack(h:Actor,e:ModifierAttackEvent) {
 
 function killed(h:Actor) {
   const b=inventory(h),n=b.counters;
+  growMedal(h);
   for(const a of b.active) {
     const {item,id}=a;
     if(item.IsNull() || item.IsMuted() || locate(h,item)<0) continue;
@@ -350,15 +386,17 @@ function killed(h:Actor) {
     if((soul.includes(id)||["I0FI","I0FJ","I0FK","I0FL"].includes(id)) && chance(10))
       award(h,70,ModifyGoldReason.ABILITY_GOLD);
     if(chance(({I0FC:100,I0FD:50,I0FE:25,I0FF:25} as Record<string,number>)[id])) n.seed=(n.seed ?? 0)+1;
-    if(item.medal && (item.medal.str ?? 0)+(item.medal.agi ?? 0)+(item.medal.int ?? 0)<600 && chance(20)) {
-      const prop=(["str","agi","int"] as const)[RandomInt(0,2)];
-      item.medal[prop]=(item.medal[prop] ?? 0)+1;
-    }
   }
 }
 
-function death(h:Actor) {
+function death(h:Actor,m:Mod) {
   const b=inventory(h);
+  coldStarDeath(h);
+  if(m.values && (m.values.starSpeed!==undefined || m.values.starHeight!==undefined)) {
+    delete m.values.starSpeed;
+    delete m.values.starHeight;
+    m.SendBuffRefreshToClients();
+  }
   for(const q of b.guards ?? []) if(live(q.unit)) UTIL_Remove(q.unit);
   b.guards=[];b.familiar=undefined;
   b.timed={};
@@ -366,11 +404,9 @@ function death(h:Actor) {
   let revive=false;
   for(const a of b.active) {
     if(a.item.IsNull()) continue;
-    if(a.id==="I0A5" || (!revive && a.id==="ankh")) {
+    if(!revive && a.id==="ankh") {
       h.RemoveItem(a.item);
-      if(a.id==="ankh") {
-        delay=7;revive=true;b.counters.ankh=1;
-      }
+      delay=7;revive=true;b.counters.ankh=1;
     } else if(groupRevive.includes(a.id) && !revive && (b.counters.reviveAt ?? 0)<=GameRules.GetGameTime()) {
       b.counters.reviveAt=GameRules.GetGameTime()+150;delay=4;revive=true;
     }
@@ -395,6 +431,9 @@ function damage(h:Actor,e:ModifierInstanceEvent) {
     }
     delete b.counters.inHurt;
   } else if(e.attacker===h && live(h) && !e.unit.IsBuilding() && e.unit.GetTeamNumber()!==h.GetTeamNumber()) {
+    // 水寨箭塔是脚本怪，J31150–61 实际在每次有效伤害后追加 400。反射标记防止重复触发。
+    if(b.counters.I0DG===1 && e.damage>=1 && e.unit.GetUnitName()==="npc_wtd_east_foe_htower" && live(e.unit))
+      ApplyDamage({victim:e.unit,attacker:h,damage_type:DamageTypes.PURE,damage:400,damage_flags:DamageFlag.REFLECTION});
     const pct=e.inflictor?b.bonuses.spellLifesteal:b.bonuses.lifesteal;
     if(pct) h.Heal(e.damage*pct/100,undefined);
     if(!e.inflictor?.IsItem() && b.counters.inDamage!==1) {
@@ -407,6 +446,7 @@ function damage(h:Actor,e:ModifierInstanceEvent) {
 }
 
 export function installBonuses() {
+  installColdStar();
   const mode=GameRules.GetGameModeEntity();
   mode.SetModifyExperienceFilter(function(e) {
     if(e.experience>0 && e.player_id_const>=0 && e.reason_const>=ModifyXpReason.HERO_KILL && e.reason_const<=ModifyXpReason.ROSHAN_KILL) {
@@ -452,8 +492,9 @@ export const inventoryModifier={
   },
   DeclareFunctions(){
     return [ModifierFunction.STATS_STRENGTH_BONUS,ModifierFunction.STATS_AGILITY_BONUS,ModifierFunction.STATS_INTELLECT_BONUS,
-      ModifierFunction.PREATTACK_BONUS_DAMAGE,ModifierFunction.PHYSICAL_ARMOR_BONUS,ModifierFunction.PHYSICAL_ARMOR_BASE_PERCENTAGE,
+      ModifierFunction.PREATTACK_BONUS_DAMAGE,ModifierFunction.PHYSICAL_ARMOR_BONUS,
       ModifierFunction.ATTACKSPEED_BONUS_CONSTANT,ModifierFunction.MOVESPEED_BONUS_CONSTANT,ModifierFunction.MOVESPEED_BONUS_PERCENTAGE,
+      ModifierFunction.MOVESPEED_ABSOLUTE,ModifierFunction.MOVESPEED_MAX_OVERRIDE,ModifierFunction.IGNORE_MOVESPEED_LIMIT,ModifierFunction.VISUAL_Z_DELTA,
       ModifierFunction.HEALTH_BONUS,ModifierFunction.MANA_BONUS,ModifierFunction.HEALTH_REGEN_CONSTANT,ModifierFunction.MANA_REGEN_CONSTANT,
       ModifierFunction.MANA_REGEN_TOTAL_PERCENTAGE,ModifierFunction.HEALTH_REGEN_PERCENTAGE,ModifierFunction.EXTRA_HEALTH_PERCENTAGE,
       ModifierFunction.EXTRA_MANA_PERCENTAGE,ModifierFunction.EVASION_CONSTANT,ModifierFunction.MAGICAL_RESISTANCE_BONUS,
@@ -468,10 +509,13 @@ export const inventoryModifier={
   GetModifierBonusStats_Intellect(this:Mod){return stat(this).int ?? 0;},
   GetModifierPreAttack_BonusDamage(this:Mod){return stat(this).damage ?? 0;},
   GetModifierPhysicalArmorBonus(this:Mod){return stat(this).armor ?? 0;},
-  GetModifierPhysicalArmorBase_Percentage(this:Mod){return stat(this).armorPct ?? 0;},
   GetModifierAttackSpeedBonus_Constant(this:Mod){return stat(this).attackSpeed ?? 0;},
   GetModifierMoveSpeedBonus_Constant(this:Mod){return stat(this).speed ?? 0;},
   GetModifierMoveSpeedBonus_Percentage(this:Mod){return stat(this).speedPct ?? 0;},
+  GetModifierMoveSpeed_Absolute(this:Mod){return stat(this).starSpeed;},
+  GetModifierMoveSpeed_MaxOverride(this:Mod){return stat(this).starSpeed;},
+  GetModifierIgnoreMovespeedLimit(this:Mod){return stat(this).starSpeed!==undefined?1:0;},
+  GetVisualZDelta(this:Mod){return stat(this).starHeight ?? 0;},
   GetModifierHealthBonus(this:Mod){return stat(this).hp ?? 0;},
   GetModifierManaBonus(this:Mod){return stat(this).mana ?? 0;},
   GetModifierConstantHealthRegen(this:Mod){return stat(this).regen ?? 0;},
@@ -497,7 +541,11 @@ export const inventoryModifier={
   GetBonusNightVision(this:Mod){return stat(this).vision ?? 0;},
   GetMinHealth(this:Mod){return stat(this).undying ?? 0;},
   GetModifierInvisibilityLevel(this:Mod){return stat(this).hidden ?? 0;},
-  CheckState(this:Mod){return stat(this).hidden?{[ModifierState.INVISIBLE]:true}:{};},
+  CheckState(this:Mod){
+    const s=stat(this);
+    return {[ModifierState.INVISIBLE]:s.hidden?true:undefined,
+      [ModifierState.FLYING_FOR_PATHING_PURPOSES_ONLY]:s.starHeight!==undefined?true:undefined};
+  },
   GetModifierPreAttack_CriticalStrike(this:Mod){
     if(!IsServer()) return;
     let pct=0;
@@ -548,7 +596,7 @@ export const inventoryModifier={
     const h=hero(this);
     countContractKill(h,e.unit,e.attacker);
     if(e.attacker===h && e.unit!==h && e.unit.GetTeamNumber()!==h.GetTeamNumber()) legacyDeath(h,e.unit,e.inflictor);
-    if(e.unit===h) death(h);
+    if(e.unit===h) death(h,this);
     else if(e.attacker===h && !e.unit.IsIllusion() && h.GetTeamNumber()!==e.unit.GetTeamNumber()) killed(h);
   },
   OnAbilityExecuted(this:Mod,e:ModifierAbilityEvent){

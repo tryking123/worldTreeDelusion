@@ -1,0 +1,43 @@
+<root>
+  <styles>
+    <include src="file://{resources}/styles/custom_game/wtd_map.css" />
+  </styles>
+  <scripts>
+    <include src="file://{resources}/scripts/custom_game/wtd_native_shop.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_map.js" />
+  </scripts>
+  <Panel class="AtlasRoot" hittest="false">
+    <Button id="AtlasRestore" visible="false"><Label text="启用卷图" /></Button>
+    <Panel id="AtlasSheet" visible="false">
+      <Panel id="AtlasHeader">
+        <Label id="AtlasTitle" />
+        <Panel class="AtlasSpacer" />
+        <Button id="AtlasStock"><Label text="原生" /></Button>
+        <Button id="AtlasExpand"><Label id="AtlasScale" text="展开" /></Button>
+      </Panel>
+      <Panel class="AtlasContent">
+        <Panel id="AtlasViewport">
+          <DOTAMinimap id="AtlasMap" renderbackground="true" require-composition-layer="true" hittest="true" />
+          <Panel id="AtlasRegions" hittest="false" hittestchildren="false" />
+          <Panel id="AtlasPins" hittest="false" hittestchildren="false" />
+        </Panel>
+        <Panel id="AtlasGuide">
+          <Label id="AtlasHeading" />
+          <Panel id="AtlasPlaces" />
+          <Panel id="AtlasCamera">
+            <Label class="AtlasNote" text="镜头距离  ·  聊天输入 JT2000" />
+            <Panel id="AtlasCameraRow">
+              <Button id="AtlasNear"><Label text="−" /></Button>
+              <Label id="AtlasDistance" text="2000" />
+              <Button id="AtlasFar"><Label text="＋" /></Button>
+              <Button id="AtlasDefault"><Label text="复位" /></Button>
+            </Panel>
+          </Panel>
+          <Button id="AtlasSelf"><Label text="回看英雄" /></Button>
+          <Label class="AtlasNote" text="点击地名查看位置，右键地图下达移动指令。" />
+        </Panel>
+      </Panel>
+    </Panel>
+    <Label id="AtlasCameraNote" hittest="false" visible="false" />
+  </Panel>
+</root>

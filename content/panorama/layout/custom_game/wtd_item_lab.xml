@@ -68,7 +68,7 @@
           <Label id="LabStatus" />
         </Panel>
       </Panel>
-      <Label id="LabToast" hittest="false" visible="false" />
     </Panel>
+    <Label id="LabToast" hittest="false" visible="false" />
   </Panel>
 </root>

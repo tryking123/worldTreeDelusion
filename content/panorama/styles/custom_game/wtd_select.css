@@ -14,7 +14,18 @@
 .Brand {font-size:34px;font-weight:bold;color:#fce3ae;}
 .Eyebrow {font-size:14px;letter-spacing:2px;color:#c8a66a;}
 .Chapter {margin-left:44px;font-size:20px;color:#b7d1c7;vertical-align:center;}
-.Help {font-size:19px;color:#a3c9c0;vertical-align:center;}
+.Help {font-size:19px;color:#a3c9c0;vertical-align:center;max-width:390px;white-space:nowrap;text-overflow:ellipsis;}
+#SelectionPause {
+  width:124px;height:42px;vertical-align:center;margin-left:22px;
+  background-color:#1d413e;border:1px solid #749d87;
+}
+#SelectionPauseText {align:center center;color:#e3f1d9;font-size:19px;font-weight:semi-bold;}
+#SelectionPause:hover:enabled {brightness:1.38;}
+#SelectionPause:disabled {opacity:.58;}
+.Paused #SelectionPause {background-color:#754829;border-color:#dfb367;}
+.Paused #SelectionStatus,.Paused #SelectionPauseText {color:#ffe1a6;}
+.Paused #Timer {color:#a4e1cc;}
+.Paused #TimeLeft {background-color:#85ceb4;}
 .Spacer {width:fill-parent-flow(1.0);}
 #Timer {width:122px;color:#f9d68a;font-size:38px;text-align:right;vertical-align:center;font-weight:bold;}
 .Track {height:3px;width:100%;background-color:#45635c;}
@@ -78,6 +89,7 @@
 #Type {font-size:19px;color:#c4e7de;margin-top:6px;}
 #Promotion {font-size:18px;color:#e8c788;margin-top:5px;}
 #ModelName {font-size:15px;color:#8ab1a2;margin-top:6px;letter-spacing:2px;}
+#ModelName.HasStarter {width:100%;color:#a9e5d0;letter-spacing:0px;font-size:17px;white-space:nowrap;text-overflow:shrink;}
 #Confirm {width:100%;height:64px;margin:0 17px;border:1px solid #a2dfbf;
   background-color:gradient(linear,0% 0%,0% 100%,from(#32856e),to(#165646));}
 #Confirm:hover {brightness:1.25;}

@@ -3,7 +3,7 @@ import {playerOf} from "../playerHero";
 import {exchange,idOf,Instance,inventory,locate,notify} from "./state";
 
 // 原图 J43372 的配对名单。PvE 不改变玩家队伍，切磋改为同场比拼木桩伤害。
-const group="H000 H00B E006 E007 N00Z U00I H00X E00D O00E N01B E00M E00O O00G H018 E00N O00I N01J N01K N01L E00X H01G E00Z N01M E00Y E010 N01P E015 H01N N01V H01Q E01L".split(" ");
+export const group="H000 H00B E006 E007 N00Z U00I H00X E00D O00E N01B E00M E00O O00G H018 E00N O00I N01J N01K N01L E00X H01G E00Z N01M E00Y E010 N01P E015 H01N N01V H01Q E01L".split(" ");
 type Invite={hero:Actor;item:Instance;kind:string;end:number};
 const inbox:Partial<Record<PlayerID,Invite>>={};
 function active(h:Actor) {

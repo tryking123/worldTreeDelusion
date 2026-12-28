@@ -1,0 +1,81 @@
+<root>
+  <styles>
+    <include src="file://{resources}/styles/custom_game/wtd_east.css" />
+  </styles>
+  <scripts>
+    <include src="file://{resources}/scripts/custom_game/wtd_east.js" />
+  </scripts>
+  <Panel class="EastRoot" hittest="false">
+    <Panel id="EastUI" hittest="false" visible="false">
+      <Panel id="EastPlates" hittest="false" />
+      <Panel id="EastDock" hittest="false">
+        <Button id="EastToggle">
+          <Label id="EastHeading" class="EastTitle" text="东卷 · 任务" />
+          <Label id="EastFold" text="收起" />
+          <Panel id="EastFortBar" visible="false" hittest="false">
+            <Panel id="EastFortFill" hittest="false" />
+          </Panel>
+        </Button>
+        <Panel id="EastDefense" visible="false" hittest="false">
+          <Label id="EastFort" />
+          <Label id="EastWave" />
+          <Label id="EastNext" />
+          <Label id="EastAlarm" text="主城告急　输入 -hc2 回援" visible="false" />
+        </Panel>
+        <Panel id="EastTracker">
+          <Label class="EastSubject" id="EastMain" text="队伍主线" />
+          <Label id="EastTeam" />
+          <Label class="EastSubject" id="EastMine" text="我的委托" />
+          <Label id="EastPersonal" />
+          <Label class="EastGuide" text="点击名牌或下方名字走近交谈" />
+        </Panel>
+        <Panel id="EastNearby" />
+      </Panel>
+      <Panel id="EastDialog" visible="false">
+        <Panel class="EastSpeaker">
+          <Panel class="EastIdentity">
+            <Image id="EastPortrait" scaling="stretch-to-cover-preserve-aspect" />
+            <Panel id="EastSeal"><Label id="EastStamp" /></Panel>
+            <Panel class="EastNames">
+              <Label id="EastRole" />
+              <Label id="EastName" />
+            </Panel>
+          </Panel>
+          <Panel id="EastSpeech"><Label id="EastLine" /></Panel>
+          <Label id="EastWallet" />
+        </Panel>
+        <Panel class="EastMenu">
+          <Panel class="EastHeader">
+            <Button id="EastTalk" class="EastTab"><Label id="EastTalkCount" /></Button>
+            <Button id="EastTrade" class="EastTab"><Label id="EastTradeCount" /></Button>
+            <Label id="EastSection" class="EastTitle" />
+            <Panel class="EastFill" />
+            <Label id="EastWait" visible="false" text="正在办理…" />
+            <Button id="EastClose"><Label text="离开  ×" /></Button>
+          </Panel>
+          <Panel id="EastOptions" />
+          <Panel id="EastJournal" visible="false">
+            <Label class="EastSubject" text="队伍主线" />
+            <Label id="EastCurrent" />
+            <Label id="EastSide" />
+          </Panel>
+          <Panel id="EastReview" visible="false">
+            <Panel class="EastProduct">
+              <Image id="EastItem" class="EastIcon" />
+              <Label id="EastOrder" />
+            </Panel>
+            <Panel id="EastDescription">
+              <Label id="EastCost" />
+              <Label id="EastEffect" />
+            </Panel>
+            <Panel class="EastActions">
+              <Button id="EastBack" class="EastAction"><Label text="返回" /></Button>
+              <Button id="EastConfirm" class="EastAction"><Label id="EastSubmit" /></Button>
+            </Panel>
+          </Panel>
+        </Panel>
+      </Panel>
+      <Label id="EastToast" hittest="false" visible="false" />
+    </Panel>
+  </Panel>
+</root>

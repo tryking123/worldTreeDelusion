@@ -18,7 +18,7 @@ function target(at:Vector,health:number) {
 const dummies:Partial<Record<PlayerID,CDOTA_BaseNPC>>={};
 export function practice(id:PlayerID) {
   const h=PlayerResource.GetSelectedHeroEntity(id);
-  if(!IsInToolsMode() || !live(h)) return;
+  if((!IsInToolsMode() && !GameRules.IsCheatMode()) || !live(h)) return;
   const prev=dummies[id];
   if(live(prev)) {UTIL_Remove(prev);delete dummies[id];return;}
   const p=h.GetAbsOrigin(),f=h.GetForwardVector();

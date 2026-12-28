@@ -1,0 +1,23 @@
+"dota_shops"
+{
+    "consumables" {}
+    "attributes" {}
+    "weapons_armor" {}
+    "misc" {}
+    "basics" {}
+    "support" {}
+    "magics" {}
+    "defense" {}
+    "weapons" {}
+    "artifacts" {}
+    "sideshop1" {}
+    "sideshop2" {}
+    "secretshop" {}
+    "pregame" {}
+    "pregame_consumables" {}
+    "pregame_attributes" {}
+    "pregame_accessories" {}
+    "diretide2020_pregame" {}
+    "nemestice_pregame" {}
+    "winter2022_pregame" {}
+}

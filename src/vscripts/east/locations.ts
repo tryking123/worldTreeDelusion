@@ -1,0 +1,52 @@
+import {cast,eastUnit,foes} from "./cast";
+import {shoals} from "./camps";
+import {live} from "../combat";
+import type {EastPin} from "./types";
+
+const origins:Record<string,Vector>={},missing:Record<string,boolean>={};
+const actors:Record<string,CDOTA_BaseNPC>={};
+export const pins:EastPin[]=[];
+export function findActor(id:string) {return live(actors[id])?actors[id]:undefined;}
+
+export function point(anchor:string,dx=0,dy=0):Vector|undefined {
+  if(missing[anchor]) return;
+  const shore=shoals[anchor];
+  if(shore && !origins[anchor]) origins[anchor]=GetGroundPosition(Vector(shore[0],shore[1],0),undefined);
+  if(!origins[anchor]) {
+    const ent=Entities.FindByName(undefined,anchor);
+    if(!ent) {missing[anchor]=true;print("[WTD-EAST] missing",anchor);return;}
+    origins[anchor]=ent.GetAbsOrigin();
+  }
+  const base=origins[anchor];
+  for(let i=0;i<=32;i++) {
+    const r=Math.ceil(i/8)*64;
+    const p=GetGroundPosition(Vector(base.x+dx+Math.cos(i*Math.PI/4)*r,base.y+dy+Math.sin(i*Math.PI/4)*r,base.z),undefined);
+    if(GridNav.IsTraversable(p) && !GridNav.IsBlocked(p) && (i===0 && dx===0 && dy===0 || GridNav.CanFindPath(base,p))) return p;
+  }
+}
+
+export function precacheEast(context:CScriptPrecacheContext) {
+  if(GetMapName()!=="wtd_east") return;
+  for(const c of cast) PrecacheUnitByNameSync(eastUnit(c.id),context);
+  for(const raw in foes) PrecacheUnitByNameSync(eastUnit(raw,true),context);
+}
+
+export function spawnActors() {
+  let count=0;
+  for(const c of cast) {
+    const p=point(c.anchor,c.dx,c.dy);
+    if(!p) {print("[WTD-EAST] blocked",c.id,c.anchor);continue;}
+    const u=CreateUnitByName(eastUnit(c.id),p,false,undefined,undefined,DotaTeam.GOODGUYS);
+    if(!live(u)) {print("[WTD-EAST] failed",c.id);continue;}
+    u.SetForwardVector(Vector(.28,-.96,0));
+    u.SetNeverMoveToClearSpace(c.id!=="horse");
+    u.AddNewModifier(u,undefined,"modifier_wtd_npc",{});
+    if(c.id==="county") u.SetRenderColor(160,215,255);
+    if(c.id==="imperial") u.SetRenderColor(255,160,65);
+    if(c.id==="horse") u.SetRenderColor(245,86,56);
+    if(c.pin) pins.push({name:c.name,kind:c.pin,x:Math.round(p.x),y:Math.round(p.y)});
+    actors[c.id]=u;
+    count++;
+  }
+  print("[WTD-EAST] actors",count,cast.length,"pins",pins.length);
+}

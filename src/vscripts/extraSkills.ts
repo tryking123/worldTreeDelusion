@@ -29,7 +29,7 @@ function profile(job: string, passive: string, ids: string[], bonus: string, gra
     ...changes,
     {
       kind: "转职", grants, name: job, ids: ["I0BK",ids[0]], status: "已接入",
-      condition: "难度2及以上，至少三转且达到111级，再次取得心魔证明后使用转职令联系华佗。",
+      condition: "至少三转且达到111级，再次取得心魔证明后使用转职令联系华佗。",
       desc: "交付指定装备，通过10秒木桩训练和20秒内击败8个幻象的试炼。转职加成包括" + bonus + "，并解锁「" + passive + "」。",
     },
     {

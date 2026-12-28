@@ -31,13 +31,13 @@ local("I084","升级模拟基地，生命 +500、护甲 +3、每秒回血 +5，�
 local("I096","模拟基地无敌 30 秒。","Protect the practice base from damage for 30s.",true);
 local("I089","暂停后续模拟攻城波次 180 秒，不会清除场上敌人。","Pause new practice siege waves for 180s. Existing enemies remain.",true);
 local("I0BF","启用本局体验资格，之后使用 I0BG 领取礼包。无需付费。","Enable a trial for this match, then use I0BG to claim the pack. No payment.");
-local("I0EM","吉尔加美什、妖精公主、魔枪士或白玉京可在领取 I0BG 前启用，随礼包获得对应的 SSS 级符石和成长武器。无需积分。","Use before claiming I0BG as Gilgamesh, Fairy Princess, Magic Lancer or Bai Yujing to include a matching SSS rune and growth weapon. No points required.");
-local("I0BG","先用 I0BF，再领取礼包和 100 种子。击杀经验 +30%、击杀金币 +20%、复活缩短 3 秒。已启用 I0EM 时另需两个空格领取专属装备。每局一次。","Use I0BF first. Claim a pack, 100 seeds, +30% kill XP, +20% kill gold and 3s faster respawn once per match. With I0EM enabled, leave two extra slots for the hero's gear.");
+local("I0EM","旧礼包测试凭证。吉尔加美什、妖精公主、魔枪士和白玉京开局自动获得配套武器与符石，已发放后不能再次领取。","Legacy pack test. Gilgamesh, Fairy Princess, Magic Lancer and Bai Yujing receive their weapon and rune at match start. No duplicate grant.");
+local("I0BG","先用 I0BF，再领取礼包和 100 种子。击杀经验 +30%、击杀金币 +20%、复活缩短 3 秒。每局一次，不补发开局物品。","Use I0BF first. Claim a pack, 100 seeds, +30% kill XP, +20% kill gold and 3s faster respawn once per match. Starting items cannot be reclaimed.");
 local("I0HW","领取 1 木材和 1 爆竹。不扣平台积分。","Receive 1 wood and a firecracker without platform points.");
 
 // 心魔证明为绑定交付品，无单独施放动作。其余剧情物品在已校验的主英雄上使用。
 storyItems.I08C={category:"任务",desc:"消耗心魔证明、5000金、50木和30/50/100/150/200/300种子。需100/103/106/109/111/111级。回到1级，永久全属性+100。",english:"Rebirth at level 100/103/106/109/111/111. Costs a personal proof, 5000 gold, 50 wood and 30/50/100/150/200/300 seeds. Return to level 1 with +100 all stats."};
-storyItems.I0BK={category:"任务",desc:"难度2起，至少三转且111级。携带本人心魔证明，依次点击接受任务、归还装备、承受木桩攻击10秒、20秒内消灭8个幻象。",english:"At level 111 after three rebirths on difficulty 2+, present your proof, return a relic, endure attacks for 10s and defeat eight copies in 20s. Use again for each step."};
+storyItems.I0BK={category:"任务",desc:"至少三转且111级。携带本人心魔证明，依次点击接受任务、归还装备、承受木桩攻击10秒、20秒内消灭8个幻象。",english:"At level 111 after three rebirths, present your proof, return a relic, endure attacks for 10s and defeat eight copies in 20s. Use again for each step."};
 storyItems.I09L={category:"任务",desc:"转生前需基础力量100、智力50。继承修罗的四个技能，保留经验、道具和永久成长。",english:"Before rebirth, with 100 base strength and 50 base intellect, become Asura. Keeps XP, inventory and permanent growth."};
 for(const id of ["I09Y","I09Z","I0DL"]) storyItems[id]={category:"任务",mode:"ally",range:1200,
   desc:"向一名队友发出"+(id==="I0DL"?"结缘":id==="I09Y"?"单人切磋":"组队切磋")+"邀请。对方在30秒内用同一道具回选你时生效。切磋比拼20秒内的木桩伤害。",
@@ -47,7 +47,7 @@ local("I0E1","解除结缘的角色限制，消耗100模拟剧情点。","Spend 
 local("I0CV","消耗10模拟剧情点清空本局逃跑记录。","Clear local abandonment records for 10 trial story points.");
 local("I0HT","消耗20模拟剧情点清空本局速通和挑战成绩。","Reset local speedrun and challenge scores for 20 trial story points.");
 local("I0D5","将50模拟剧情点兑换为50模拟转生点。","Convert 50 trial story points into 50 trial rebirth points.");
-local("I0DJ","启用本局体验资格和专属礼包资格。可再领取 I0BG。","Enable the local trial and bonus gear package, then claim I0BG.");
+local("I0DJ","启用本局体验资格。可再领取 I0BG，不补发开局物品。","Enable this match's trial and claim I0BG. Starting items cannot be reclaimed.");
 local("I0HH","共享本局已解锁的当前英雄给同队玩家。","Share this match’s locally unlocked hero with allies.");
 export const unlockPrices:Record<string,number>={I0D3:50,I0D4:75,I0EL:100,I0HX:200,I0G4:300,I0E0:500};
 for(const id in unlockPrices)

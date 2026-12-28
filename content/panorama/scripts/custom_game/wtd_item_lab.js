@@ -11,6 +11,7 @@
   const pageSize = 21;
   let category = "", matches = [], page = 0, selected, count = 1;
   let open = false, ready = false, pending = 0;
+  config.wtdLabOpen = () => root.IsValid() && open;
   let clearArmed = false, clearTimer, toastTimer;
 
   function allowed() {
@@ -209,7 +210,7 @@
         refreshActions();
         feedback("测试状态已变化，请先检查背包再重试。", true, false);
       }
-      toggle(false);
+      if (open) toggle(false);
     }
     $("#LabUI").visible = enabled;
   }
@@ -221,10 +222,10 @@
     $("#Lab" + key).SetPanelEvent("onactivate", () => request(key.toLowerCase()));
   });
   GameEvents.Subscribe("wtd_item_result", data => {
-    if (!root.IsValid() || !allowed()) return;
+    if (!root.IsValid()) return;
     const seq = Number(data.seq);
     if (seq !== 0) {
-      if (seq !== pending) return;
+      if (!allowed() || seq !== pending) return;
       pending = 0;
       refreshActions();
     }

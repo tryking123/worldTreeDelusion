@@ -7,6 +7,9 @@ import {heroXP} from "./experience";
 import {exchange,idOf,Instance,inventory,Inventory,labels,locate,notify,stored} from "./items/state";
 import {transferContracts} from "./items/story";
 import {storyDifficulty} from "./east/monsters";
+import {eastUnit} from "./east/cast";
+import {applyUnitAppearance} from "./skin";
+import {syncModelFx} from "./modelFx";
 
 const levels=[100,103,106,109,111,111],seeds=[30,50,100,150,200,300];
 // J 44610 使用原掉落表下标 88–106。每个玩家只抽取一次，重试保留结果。
@@ -125,6 +128,7 @@ function changeBody(h:Candidate,remove:number[],asura:boolean):Candidate|undefin
   h.wtdLife=(h.wtdLife ?? 0)+1;
   h.RemoveModifierByName("modifier_wtd_runtime");
   h.RemoveModifierByName("modifier_wtd_inventory");
+  syncModelFx(h,true);
   h.AddNoDraw();
   h.SetContextThink("wtd_retire",()=>{UTIL_Remove(h);return undefined;},.03);
   return next;
@@ -164,10 +168,13 @@ function start(h:Candidate,kind:Challenge["kind"]) {
     if(!live(u)) {clear(h,q);return false;}
     q.units.push(u);
     if(stake) {
+      // 原图木桩 h011 与李儒 n001 同为 Acolyte，物编比例分别为 1 和 1.2。
+      applyUnitAppearance(u,eastUnit("li"),1/1.2);
       u.SetIdleAcquire(false);u.SetAcquisitionRange(0);
       c.buff(u,12,{invulnerable:true,disarm:true},"training");
     } else {
       u.SetModel(h.GetModelName());u.SetModelScale(h.GetModelScale()*(heart?1.14:.84));
+      syncModelFx(u);
       u.SetRenderColor(heart?218:125,heart?75:177,heart?95:255);
       const hp=Math.ceil(heart?6383+20*h.GetBaseStrength()*scale:h.GetMaxHealth()*.2);
       u.SetBaseMaxHealth(hp);u.SetMaxHealth(hp);u.SetHealth(hp);

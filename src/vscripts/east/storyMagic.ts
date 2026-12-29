@@ -1,4 +1,5 @@
 import {live,particle} from "../combat";
+import {eastArt} from "../spellFx";
 import {enemySpell} from "../audio";
 import type {Effect} from "../combat";
 import type {Boost} from "../kits/types";
@@ -97,10 +98,10 @@ const art:Record<Shape,string>={
   guard:"omniknight/omniknight_purification",
 };
 export function burst(s:Boss,p:Vector,r:number,name:Shape) {
-  const id=ParticleManager.CreateParticle(particle(art[name]),ParticleAttachment.WORLDORIGIN,s.u);
+  const id=ParticleManager.CreateParticle(particle(art[name],s.u,r),ParticleAttachment.WORLDORIGIN,s.u);
   if(id===undefined) return;
   const at=GetGroundPosition(p,s.u);
-  if(name==="thunder") {
+  if(name==="thunder" && !eastArt(s.u)?.bolt) {
     ParticleManager.SetParticleControl(id,0,at.__add(Vector(0,0,780)));
     ParticleManager.SetParticleControl(id,1,at);
     ParticleManager.SetParticleControl(id,2,at);

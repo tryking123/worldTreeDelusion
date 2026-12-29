@@ -1,5 +1,6 @@
 import {sameBattle} from "./east/arenaRules";
 import {castVisual} from "./skillVisuals";
+import {skillArt} from "./spellFx";
 import {deathSound,launchSound,strikeSound} from "./audio";
 import { afterCast, byAbility, byUnit, fire } from "./book";
 import {heroStats} from "./heroStats";
@@ -82,11 +83,23 @@ env.modifier_wtd_runtime={
     fire(h,"tick");
   },
   DeclareFunctions() {
-    return [ModifierFunction.ON_ATTACK,ModifierFunction.ON_ATTACK_LANDED, ModifierFunction.ON_TAKEDAMAGE,
+    return [ModifierFunction.PROJECTILE_NAME,ModifierFunction.ON_ATTACK,ModifierFunction.ON_ATTACK_LANDED, ModifierFunction.ON_TAKEDAMAGE,
       ModifierFunction.ON_ATTACK_START,ModifierFunction.ABSORB_SPELL,ModifierFunction.CAST_RANGE_BONUS_STACKING,
       ModifierFunction.ON_DEATH,ModifierFunction.TOTAL_CONSTANT_BLOCK,ModifierFunction.HEALTH_BONUS,
       ModifierFunction.BASE_HP_REGEN_PER_STR_BONUS_PERCENTAGE,ModifierFunction.BASE_MP_REGEN_PER_INT_BONUS_PERCENTAGE,
       ModifierFunction.BASE_MRES_PER_INT_BONUS_PERCENTAGE,ModifierFunction.HEALTH_REGEN_CONSTANT,ModifierFunction.MANA_REGEN_CONSTANT];
+  },
+  // 发射时按强化窗口选择，失效时交还 KV。死亡清除 wtdState 后不会残留上次的箭。
+  GetModifierProjectileName(this:Mod) {
+    if(!IsServer()) return;
+    const h=owner(this),s=h.wtdState;
+    if(h.wtdId==="N01S" && !h.PassivesDisabled() && (h.FindAbilityByName("wtd_n01s_r")?.GetLevel() ?? 0)>0)
+      return skillArt("wtd_n01s_r")?.attack;
+    if(!s) return;
+    const now=GameRules.GetGameTime();
+    if(h.wtdId==="H000" && (s.enchant ?? 0)>now) return skillArt(s.fire===1?"wtd_h000_q_fire":"wtd_h000_q")?.attack;
+    if(h.wtdId==="N015" && (s.bile ?? 0)>now) return skillArt("wtd_n015_w")?.attack;
+    if(h.wtdId==="H01N" && (s.light ?? 0)>now) return skillArt("wtd_h01n_q")?.attack;
   },
   // 创建时的 1 点占位生命不计入英雄上限。
   GetModifierHealthBonus(){return -1;},

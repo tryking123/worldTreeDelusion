@@ -1,4 +1,5 @@
 import {live,particle,visuals} from "../combat";
+import {eastFlight} from "../spellFx";
 import {enemySpell} from "../audio";
 import {eastUnit} from "./cast";
 import {arenaBoundary} from "./arenaRules";
@@ -22,7 +23,7 @@ function area(pos:Vector,r:number) {
     UnitTargetFlags.MAGIC_IMMUNE_ENEMIES,FindOrder.CLOSEST,false).filter(enemy);
 }
 function fx(u:General,p:Vector,asset:string,size:number) {
-  const id=ParticleManager.CreateParticle(particle(asset),ParticleAttachment.WORLDORIGIN,u);
+  const id=ParticleManager.CreateParticle(particle(asset,u,size),ParticleAttachment.WORLDORIGIN,u);
   ParticleManager.SetParticleControl(id,0,p);
   ParticleManager.SetParticleControl(id,1,Vector(size,0,0));
   ParticleManager.ReleaseParticleIndex(id);
@@ -105,6 +106,7 @@ export function commandTick(u:General,now:number) {
   // J32677–32690，负伤害信号触发瞬击，拉向技能命中当刻的位置。
   f.strike=now+20;
   enemySpell(u,"A0G2",v);
+  eastFlight(u,v.GetAbsOrigin(),.12,v);
   const p=u.GetAbsOrigin();
   fx(u,v.GetAbsOrigin(),visuals.dark,145);
   v.AddNewModifier(u,undefined,"modifier_stunned",{duration:1.5});

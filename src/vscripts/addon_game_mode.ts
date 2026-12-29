@@ -2,8 +2,9 @@ import {assignCustomHero,playerOf} from "./playerHero";
 import {publishTitle} from "./playerTitle";
 import {installGallery} from "./gallery";
 import {localSkins,appearanceModel} from "./skin";
-import {skillParticles} from "./skillVisuals";
-import {Actor,live,particle,summons,visuals} from "./combat";
+import {precacheModelFx,syncModelFx} from "./modelFx";
+import {precacheSpellFx} from "./spellFx";
+import {Actor,live,summons} from "./combat";
 import {byUnit,prepare} from "./book";
 import {roster} from "./roster";
 import {trialEnabled, beginTrial, practice} from "./trials";
@@ -26,7 +27,6 @@ import {precacheEast} from "./east/locations";
 import {installSelectionPause} from "./selectionPause";
 import {installCamera} from "./camera";
 import {installAudio,orderSound,precacheAudio,readySound} from "./audio";
-import {coldStarParticle} from "./items/coldStar";
 
 declare global {
   interface CustomNetTableDeclarations {
@@ -189,6 +189,7 @@ function setup() {
     const h=EntIndexToHScript(e.entindex) as Actor | undefined;
     if(!h || !IsValidEntity(h)) return;
     attachArmor(h);
+    if(h.GetModelName().startsWith("models/wtd_war3/")) syncModelFx(h);
     if(!h.IsRealHero() || h.IsIllusion()) return;
     const pid=playerOf(h);
     if(pid<0) return;
@@ -228,17 +229,17 @@ function setup() {
 
 env.Precache=function(this:void,context:CScriptPrecacheContext) {
   precacheAudio(context);
+  precacheModelFx(context);
   precacheEast(context);
-  PrecacheResource("particle",coldStarParticle,context);
+  precacheSpellFx(context);
   PrecacheUnitByNameSync("npc_wtd_bear",context);
   PrecacheResource("model","models/props_gameplay/sheep01.vmdl",context);
-  for(const name in visuals) PrecacheResource("particle",particle(visuals[name as keyof typeof visuals]),context);
   for(const skin of localSkins()) PrecacheResource("model",skin.Model,context);
-  for(const path of skillParticles) PrecacheResource("particle",path,context);
   PrecacheUnitByNameSync("npc_dota_hero_chaos_knight",context);
   for(const unit of summons) PrecacheUnitByNameSync("npc_wtd_"+unit,context);
 };
 env.Activate=function(this:void) {
+  LinkLuaModifier("modifier_wtd_model_fx","wtd_model_fx",LuaModifierMotionType.NONE);
   LinkLuaModifier("modifier_wtd_weaken","wtd_items",LuaModifierMotionType.NONE);
   LinkLuaModifier("modifier_wtd_transport","wtd_items",LuaModifierMotionType.NONE);
   LinkLuaModifier("modifier_wtd_inventory","wtd_items",LuaModifierMotionType.NONE);

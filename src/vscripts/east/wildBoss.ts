@@ -1,4 +1,5 @@
 import {Actor,live,particle,visuals} from "../combat";
+import {eastArt,eastFlight} from "../spellFx";
 import {enemySpell} from "../audio";
 import {inventory,notify} from "../items/state";
 import {playerOf} from "../playerHero";
@@ -89,9 +90,9 @@ function burn(u:Unit,v:Unit) {
     ApplyDamage({attacker:u,victim:v,damage_type:DamageTypes.MAGICAL,damage:u.GetMaxMana()});
 }
 function ground(u:Unit,p:Vector,asset:string,size:number,duration?:number) {
-  const id=ParticleManager.CreateParticle(particle(asset),ParticleAttachment.WORLDORIGIN,u);
+  const id=ParticleManager.CreateParticle(particle(asset,u,size),ParticleAttachment.WORLDORIGIN,u);
   const at=GetGroundPosition(p,u);
-  if(asset===visuals.storm) {
+  if(asset===visuals.storm && !eastArt(u)?.bolt) {
     ParticleManager.SetParticleControl(id,0,Vector(at.x,at.y,at.z+780));
     ParticleManager.SetParticleControl(id,1,at);
     ParticleManager.SetParticleControl(id,2,at);
@@ -185,6 +186,7 @@ function flame(u:Unit,p:Vector,phoenix:boolean) {
   later(u,windup,()=>{
     if(u.IsStunned() || u.IsSilenced()) return;
     enemySpell(u,phoenix?"A0FR":"Abof",undefined,p);
+    if(!phoenix) eastFlight(u,p,.21);
     pulse(true);
     const step=phoenix ? .33 : .5;
     for(let i=1;i<=(phoenix?5:2);i++) later(u,step*i,()=>pulse(false));

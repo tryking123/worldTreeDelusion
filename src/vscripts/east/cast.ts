@@ -7,7 +7,7 @@ function place(id:string,raw:string,name:string,english:string,role:string,model
   const portrait=model.includes("/")?"":model==="tuskarr"?"tusk":model==="witchdoctor"?"witch_doctor":
     model==="treant_protector"?"treant":model==="shopkeeper"?"":model;
   cast.push({id,raw,name,english,role,model:!model.includes("/")?"heroes/"+model+"/"+model:model,
-    scale,anchor:"wtd_"+anchor,dx,dy,line,portrait,pin});
+    scale,anchor:"wtd_"+anchor,dx,dy,line,portrait:portrait!==""?"npc_dota_hero_"+portrait:"",pin});
 }
 const board="props_structures/xp_shrine/xp_shrine";
 const guard="creeps/lane_creeps/creep_radiant_melee/radiant_melee";

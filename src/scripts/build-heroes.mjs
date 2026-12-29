@@ -3,7 +3,7 @@ import {dirname} from "node:path";
 import assert from "node:assert/strict";
 import ts from "typescript";
 import {buildItems} from "./build-items.mjs";
-import {importedModel} from "./war-models.mjs";
+import {importedModel,unitModel,modelEffects,spellEffects,projectile} from "./war-models.mjs";
 import {vipIcon,warIcon} from "./war-art.mjs";
 
 // 名册和招式都是纯数据 + 回调，构建阶段只读取参数，不执行对局代码。
@@ -40,6 +40,8 @@ if(process.env.WTD_PUBLIC!=="1" && existsSync(sounds) && existsSync("game/sounde
   audio=bank;
 }
 write("game/scripts/npc/wtd_sounds.txt",kv("WtdSounds",audio));
+write("game/scripts/npc/wtd_model_fx.txt",kv("WtdModelFx",modelEffects()));
+write("game/scripts/npc/wtd_spell_fx.txt",kv("WtdSpellFx",spellEffects()));
 const {heroStats}=await load("heroStats");
 const {heroLevelCap,heroXP,killExperience,chapterXpLimit,towerXpLimit}=await load("experience");
 // 用原图触发器校验累计经验和浮点精度，尤其是 75、111、150 级。
@@ -106,6 +108,8 @@ for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roste
   const skills=kits[id];
   assert.equal(skills?.length,4,id);
   const skin=importedModel(id);
+  const appearance=heroVisuals(id,base,range);
+  if(appearance.ProjectileModel) appearance.ProjectileModel=projectile(id,appearance.ProjectileModel);
   const scene=skin?"npc_wtd_preview_"+id.toLowerCase():hero;
   if(skin) previews[scene]={BaseClass:"npc_dota_creature",...skin,StatusHealth:100,MovementCapabilities:"DOTA_UNIT_CAP_MOVE_NONE",AttackCapabilities:"DOTA_UNIT_CAP_NO_ATTACK"};
   const tint=skin?"#ffffff":id==="E009"?"#ff9aff":id==="N015"?"#9b96a4":"#ffffff";
@@ -119,7 +123,7 @@ for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roste
     StatusManaRegen:stats.regenMana,StatusHealthRegen:stats.regenHP,
     AttackCapabilities:range>200?"DOTA_UNIT_CAP_RANGED_ATTACK":"DOTA_UNIT_CAP_MELEE_ATTACK",
     ...(range>200?{ProjectileSpeed:1500}:{}),
-    ...heroVisuals(id,base,range),
+    ...appearance,
     // 在客户端创建英雄前禁用载体穿戴。运行时替换模型无法卸下客户端独立生成的饰品。
     ...(skin?{...skin,DisableWearables:1}:{}),
     ...(audio.hero?.[id]?{VoiceFile:""}:{}),
@@ -200,11 +204,11 @@ const units={
 const summons={};
 for(const [key,[model,label,range]] of Object.entries(units)){
   const ranged=range>200;
-  summons["npc_wtd_"+key]={BaseClass:"npc_dota_creature",Model:"models/"+model+".vmdl",
-    ModelScale:key==="dragon"?0.55:1,SoundSet:"Creep_Good_Melee",StatusHealth:500,StatusMana:0,
+  summons["npc_wtd_"+key]={BaseClass:"npc_dota_creature",...unitModel(key,model,key==="dragon"?0.55:1),
+    SoundSet:"Creep_Good_Melee",StatusHealth:500,StatusMana:0,
     AttackCapabilities:ranged?"DOTA_UNIT_CAP_RANGED_ATTACK":"DOTA_UNIT_CAP_MELEE_ATTACK",AttackRate:1.4,
     AttackAnimationPoint:0.25,AttackRange:range,AttackDamageMin:40,AttackDamageMax:40,AttackAcquisitionRange:800,
-    ...(ranged?{ProjectileModel:"particles/base_attacks/ranged_goodguy.vpcf",ProjectileSpeed:1150}:{}),
+    ...(ranged?{ProjectileModel:projectile(key,"particles/base_attacks/ranged_goodguy.vpcf"),ProjectileSpeed:1150}:{}),
     MovementCapabilities:key==="ward"?"DOTA_UNIT_CAP_MOVE_NONE":"DOTA_UNIT_CAP_MOVE_GROUND",
     MovementSpeed:335,VisionDaytimeRange:700,VisionNighttimeRange:500,BountyGoldMin:0,BountyGoldMax:0,BountyXP:0};
   tokens["npc_wtd_"+key]=label;
@@ -269,13 +273,13 @@ for(const row of [...cast,...Object.values(foes)]) {
   const base=enemy?enemyUnits[row.raw]:undefined,stats=base && monsterStats(row.raw,1);
   const ranged=base?.range>150,interval=stats?.interval || 1.65;
   const attackPoint=base?.cooldown?Math.min(.95,base.attackPoint/base.cooldown)*interval:.32;
-  east[name]={BaseClass:"npc_dota_creature",Model:"models/"+row.model+".vmdl",ModelScale:row.scale,
+  east[name]={BaseClass:"npc_dota_creature",...unitModel(row.raw,row.model,row.scale,!enemy),
     Level:stats?.level??1,StatusHealth:stats?.hp??100,StatusMana:stats?.mana??0,StatusHealthRegen:stats?.regenHP??0,
     StatusManaRegen:stats?.regenMana??0,ArmorPhysical:stats?.armor??0,IsAncient:enemy&&row.boss?1:0,
     AttackCapabilities:!base?.range?"DOTA_UNIT_CAP_NO_ATTACK":ranged?"DOTA_UNIT_CAP_RANGED_ATTACK":"DOTA_UNIT_CAP_MELEE_ATTACK",
     AttackRate:interval,AttackAnimationPoint:attackPoint,AttackDamageMin:stats?.min??0,AttackDamageMax:stats?.max??0,
     AttackRange:base?.range??0,AttackAcquisitionRange:base?.acquire??0,
-    ...(ranged?{ProjectileModel:"particles/base_attacks/ranged_badguy.vpcf",ProjectileSpeed:base.missileSpeed}:{}),
+    ...(ranged?{ProjectileModel:projectile(row.raw,"particles/base_attacks/ranged_badguy.vpcf"),ProjectileSpeed:base.missileSpeed}:{}),
     MovementCapabilities:stats?.speed || row.id==="horse"?"DOTA_UNIT_CAP_MOVE_GROUND":"DOTA_UNIT_CAP_MOVE_NONE",
     MovementSpeed:stats?.speed??(row.id==="horse"?380:0),VisionDaytimeRange:base?.sight??0,VisionNighttimeRange:base?.nightSight??0,
     BountyGoldMin:0,BountyGoldMax:0,BountyXP:0,ConsideredHero:0};
@@ -296,4 +300,6 @@ for(const lang of ["schinese","english"]) {
     DOTA_Tooltip_modifier_wtd_weaken_Description:lang==="english"?"Base attack damage reduced.":"基础攻击力降低。"}}));
 }
 write("content/panorama/scripts/custom_game/wtd_catalog.js","// 由 npm run heroes 生成\nvar WTD_CATALOG = [\n"+preview.slice(0,-1).map(h=>JSON.stringify(h)).join(",\n")+"\n];\nvar WTD_INHERITED = "+JSON.stringify(preview.at(-1))+";\nvar WTD_LESSONS = "+JSON.stringify(learn)+";\nvar WTD_VIP_ICON = "+JSON.stringify(vipIcon)+";");
-console.log("开局名册 "+roster.length+"，含继承职业 "+preview.length+"，主动 "+(4*preview.length-passive)+"，被动 "+passive+"，召唤物 "+Object.keys(summons).length+"，本机模型 "+Object.keys(previews).length);
+console.log("开局名册 "+roster.length+"，含继承职业 "+preview.length+"，主动 "+(4*preview.length-passive)+"，被动 "+passive+"，召唤物 "+Object.keys(summons).length+"，本机英雄模型 "+Object.keys(previews).length);
+const actors=[...Object.values(east),...Object.values(summons)];
+console.log("怪物 "+Object.keys(foes).length+"，NPC "+cast.length+"，含通用单位的 War3 外观 "+actors.filter(u=>u.Model.startsWith("models/wtd_war3/units/")).length+"/"+actors.length);

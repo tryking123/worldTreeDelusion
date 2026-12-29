@@ -2,36 +2,8 @@ import type {Combat} from "./combat";
 import {castSound,igniteSound,spellContact} from "./audio";
 import type {Boost,P,Skill,U} from "./kits/types";
 
-// 只使用本机 Dota 基础粒子。名称在这里集中登记，预载与实际创建共用同一路径。
-const assets={
-  flame:"lina/lina_spell_light_strike_array",nova:"crystalmaiden/maiden_crystal_nova",
-  quake:"leshrac/leshrac_split_earth",water:"slardar/slardar_crush",
-  holy:"omniknight/omniknight_purification",blood:"bloodseeker/bloodseeker_bloodritual_impact",
-  shadow:"nevermore/nevermore_shadowraze",bolt:"zuus/zuus_lightning_bolt",
-  venom:"viper/viper_nethertoxin_explosion",wave:"queenofpain/queen_scream_of_pain",
-  grove:"treant/treant_overgrowth_cast",spin:"axe/axe_counterhelix",
-  rage:"sven/sven_spell_gods_strength",guard:"sven/sven_spell_warcry",
-  wind:"windrunner/windrunner_windrun_burst",totem:"witchdoctor/witchdoctor_ward_summon",
-  departure:"antimage/antimage_blink_start",arrival:"antimage/antimage_blink_end",
-  blade:"juggernaut/juggernaut_omni_slash_trail",lightning:"zuus/zuus_arc_lightning_head",
-  beam:"lina/lina_spell_laguna_blade",toxin:"rubick/rubick_fade_bolt_head",
-  blessing:"omniknight/omniknight_purification_cast",chain:"dazzle/dazzle_shadow_wave",
-  arrow:"drow/drow_frost_arrow",shard:"crystalmaiden/maiden_base_attack",
-  ember:"lina/lina_base_attack",orb:"puck/puck_illusory_orb",
-  cut:"void_spirit/astral_step/void_spirit_astral_step_impact",pierce:"windrunner/windrunner_focusfire_hit",
-  hammer:"tiny/tiny_toss_impact",spark:"zuus/zuus_arc_lightning_impact",
-  chill:"crystalmaiden/maiden_base_attack_explosion",burn:"lina/lina_base_attack_explosion",
-  splash:"tidehunter/tidehunter_gush_splash",bite:"viper/viper_poison_attack_explosion",
-  biteHeal:"bloodseeker/bloodseeker_bloodbath_heal",crit:"phantom_assassin/phantom_assassin_crit_impact",
-  flash:"omniknight/omniknight_purification_hit",spirit:"bane/bane_projectile_explosion",
-  heal:"undying/undying_soul_rip_heal",barrier:"abaddon/abaddon_aphotic_shield_hit",
-  reflect:"templar_assassin/templar_assassin_refract_hit",summon:"visage/visage_summon_familiars_grnd_burst",
-  marker:"leshrac/leshrac_split_earth_aoe",meteor:"warlock/warlock_rain_of_chaos_explosion",
-};
-type Asset=keyof typeof assets;
-function path(name:Asset) {return "particles/units/heroes/hero_"+assets[name]+".vpcf";}
-export const skillParticles:string[]=[];
-for(const name in assets) skillParticles.push(path(name as Asset));
+import {assets,faceShot,particle,skillArt} from "./spellFx";
+import type {Asset} from "./spellFx";
 
 // 每行顺序固定为 Q、W、E、R。第一项选命中材质，第二项选起手动作，
 // 第三项只用于固定长度的直线技。无起手动作的招式等真实命中或技能自己的 fx 通知。
@@ -132,7 +104,7 @@ const impact:Record<Tone,Asset>={
   fire:"burn",ice:"chill",earth:"hammer",water:"splash",light:"flash",blood:"crit",dark:"spirit",
   storm:"spark",poison:"bite",sound:"spark",wood:"bite",edge:"cut",wind:"pierce"
 };
-type Frame=Combat & {cue?:Cue;visualName?:string;opened?:boolean;previous?:P;pulseAt?:number;batch?:number};
+type Frame=Combat & {cue?:Cue;visualName?:string;opened?:boolean;previous?:P;pulseAt?:number;batch?:number;slash?:number};
 const lookup:Record<string,Cue>={};
 for(const hero in cues) for(let i=0;i<4;i++) {
   lookup["wtd_"+hero.toLowerCase()+"_"+"qwer"[i]]=cues[hero][i];
@@ -167,25 +139,26 @@ function close(id:ParticleID) {
   ParticleManager.ReleaseParticleIndex(id);
 }
 // 实机轮测只统计实际创建的粒子。飘到队友或敌人身上的效果仍属于本次施法者。
-function create(c:Frame,name:Asset,follow?:U) {
-  const id=ParticleManager.CreateParticle(path(name),follow?ParticleAttachment.ABSORIGIN_FOLLOW:ParticleAttachment.WORLDORIGIN,follow ?? c.h);
+function create(c:Frame,name:Asset,follow?:U,override?:string) {
+  const id=ParticleManager.CreateParticle(override ?? particle(assets[name]),follow?ParticleAttachment.ABSORIGIN_FOLLOW:ParticleAttachment.WORLDORIGIN,follow ?? c.h);
   const trace=c.h.wtdProcs;
   if(trace && id!==undefined) trace.particles=(trace.particles ?? 0)+1;
   return id;
 }
-function flash(c:Frame,u:U,name:Asset) {
-  const id=create(c,name,u);
+function flash(c:Frame,u:U,name:Asset,override?:string) {
+  const id=create(c,name,u,override);
   attach(id,0,u);
   if(name==="crit") {attach(id,1,u);attach(id,3,u);}
   if(name==="flash") {attach(id,1,u);ParticleManager.SetParticleControl(id,3,Vector(100,0,0));}
   if(name==="guard") attach(id,2,u,"attach_head");
   ParticleManager.ReleaseParticleIndex(id);
 }
-function burst(c:Frame,p:P,radius:number,name:Asset) {
+function burst(c:Frame,p:P,radius:number,name:Asset,override?:string) {
   const at=GetGroundPosition(p,c.h);
   const size=Math.max(55,Math.min(560,radius));
-  const id=create(c,name);
-  if(name==="bolt") {
+  const area=name==="marker"?undefined:override ?? skillArt(c.visualName)?.area;
+  const id=create(c,name,undefined,area);
+  if(name==="bolt" && !area) {
     ParticleManager.SetParticleControl(id,0,above(at,780));
     ParticleManager.SetParticleControl(id,1,at);
     ParticleManager.SetParticleControl(id,2,at);
@@ -208,7 +181,12 @@ function burst(c:Frame,p:P,radius:number,name:Asset) {
 // 位移和斩击用世界坐标保留残影。跟随型连线只在目标仍有效时绑定双方骨骼。
 function ray(c:Frame,name:Asset,from:P,to:P,target?:U) {
   if(c.dist(from,to)<18) return;
-  const id=create(c,name);
+  const art=skillArt(c.visualName);
+  if(art?.missile && name!=="blade" && c.cue?.[1]!=="dash") {
+    launch(c,from,to,art.missile);
+    return;
+  }
+  const id=create(c,name,undefined,art?.ray);
   if(name==="blade") {
     ParticleManager.SetParticleControl(id,0,above(from,60));
     ParticleManager.SetParticleControl(id,1,above(to,60));
@@ -222,11 +200,14 @@ function ray(c:Frame,name:Asset,from:P,to:P,target?:U) {
 
 // 短弹道仅移动粒子的 CP0，不创建可碰撞的投射物，也不额外结算伤害。
 // 三箭共享一个计时器。用绝对游戏时间插值，帧率下降时不会积累位移误差。
-function flight(c:Frame,name:Asset,start:P,ends:P[],duration:number,arc:number) {
+function flight(c:Frame,name:Asset,start:P,ends:P[],duration:number,arc:number,override?:string) {
   const actor=c.h,life=actor.wtdLife,startTime=GameRules.GetGameTime();
-  const shots=ends.map(end=>{
-    const id=create(c,name);
+  const art=skillArt(c.visualName);
+  const shots=ends.map((end,i)=>{
+    const path=override ?? (ends.length===3 && i!==1 ? (i===0?art?.left:art?.right) : art?.missile);
+    const id=create(c,name,undefined,path);
     ParticleManager.SetParticleControl(id,0,start);
+    faceShot(id,end.x-start.x,end.y-start.y,end.z-start.z+4*arc);
     return {id,end};
   });
   GameRules.GetGameModeEntity().SetContextThink(DoUniqueString("wtd_flight"),()=>{
@@ -237,6 +218,7 @@ function flight(c:Frame,name:Asset,start:P,ends:P[],duration:number,arc:number) 
         const x=end.x-start.x,y=end.y-start.y,z=end.z-start.z;
         const p=Vector(start.x+x*t,start.y+y*t,start.z+z*t+4*arc*t*(1-t));
         const vz=z+4*arc*(1-2*t),length=Math.max(1,Math.sqrt(x*x+y*y+vz*vz));
+        faceShot(id,x,y,vz);
         if(typeof ParticleManager.SetParticleControlTransformForward==="function")
           ParticleManager.SetParticleControlTransformForward(id,0,p,Vector(x/length,y/length,vz/length));
         else ParticleManager.SetParticleControl(id,0,p);
@@ -245,6 +227,21 @@ function flight(c:Frame,name:Asset,start:P,ends:P[],duration:number,arc:number) 
     }
     return cancel || t===1?undefined:.033;
   },0);
+}
+
+function launch(c:Frame,from:P,to:P,path:string) {
+  const distance=c.dist(from,to);
+  if(distance>=18) flight(c,"orb",above(from),[above(to)],Math.min(.45,Math.max(.1,distance/2250)),0,path);
+}
+
+// 分身生成后读取实际落点，避免将所有镜像弹道堆在施法者脚下。
+export function summonVisual(c:Frame,unit:U) {
+  if(c.cue?.[1]!=="summon") return;
+  const art=skillArt(c.visualName);
+  if(!art?.missile || !c.alive(unit)) return;
+  const p=c.pos(unit);
+  if(c.dist(c.o,p)>=18) launch(c,c.o,p,art.missile);
+  if(art.hit!==undefined) c.later(.1,()=>{if(c.alive(unit)) flash(c,unit,"flash",art.hit);});
 }
 
 function falling(c:Frame,fire:boolean,duration:number,angle:number) {
@@ -257,7 +254,12 @@ export function castVisual(c:Frame,skill:Skill):void {
   bindVisual(c);
   if(!c.cue || !c.alive(c.h)) return;
   const [tone,shape,length]=c.cue,name=c.visualName;
-  if(!shape) {castSound(c);return;}
+  const art=skillArt(name);
+  if(!shape) {
+    castSound(c);
+    if(art?.cast && name!=="wtd_h000_q") flash(c,c.h,"flash",art.cast);
+    return;
+  }
   const r=skill.radius ?? 180;
   // 二段释放保留第一段的施法位置。没有通过手动消耗条件时不预演成功。
   if(name==="wtd_h007_r" && ((c.s.lightEnd ?? 0)!==0 || c.h.GetMana()<120)) return;
@@ -271,11 +273,21 @@ export function castVisual(c:Frame,skill:Skill):void {
   }
   c.opened=true;
   castSound(c);
+  if(art?.cast && shape!=="attack" && shape!=="shield" && shape!=="haste" && shape!=="volley") {
+    flash(c,c.h,"flash",art.cast);
+  }
   switch(shape) {
-    case "burst":burst(c,c.p,r,ground[tone]);break;
-    case "attack":flash(c,c.h,"rage");break;
-    case "shield":flash(c,c.h,"guard");break;
-    case "haste":flash(c,c.h,"wind");break;
+    case "burst":
+      if(art?.missile) {
+        if(name==="wtd_h01q_q") {
+          for(const deg of [0,90,180,270]) launch(c,c.toward(c.p,c.p,r,deg),c.p,art.missile);
+        } else launch(c,c.o,c.p,art.missile);
+      }
+      burst(c,c.p,r,ground[tone]);
+      break;
+    case "attack":flash(c,c.h,"rage",art?.cast);break;
+    case "shield":flash(c,c.h,"guard",art?.cast);break;
+    case "haste":flash(c,c.h,"wind",art?.cast);break;
     case "ward":burst(c,c.p,110,"totem");break;
     case "summon":burst(c,c.p,155,"summon");break;
     case "blink":
@@ -286,7 +298,8 @@ export function castVisual(c:Frame,skill:Skill):void {
     case "dash":
       c.previous=c.o;
       if(name==="wtd_o000_w" || name==="wtd_n01l_r") break;
-      ray(c,"blade",c.o,c.p);
+      if(art?.missile) launch(c,c.o,c.p,art.missile);
+      else ray(c,"blade",c.o,c.p);
       if(name!=="wtd_n01l_q") c.previous=c.p;
       break;
     case "link":
@@ -296,7 +309,8 @@ export function castVisual(c:Frame,skill:Skill):void {
       break;
     case "ray": {
       const end=length?c.toward(c.o,c.p,length):c.p;
-      ray(c,tone==="edge"?"blade":tone==="dark"?"toxin":tone==="sound"?"chain":"beam",c.o,end);
+      if(art?.missile) launch(c,c.o,end,art.missile);
+      else ray(c,tone==="edge"?"blade":tone==="dark"?"toxin":tone==="sound"?"chain":"beam",c.o,end);
       break;
     }
     case "sweep":
@@ -308,7 +322,7 @@ export function castVisual(c:Frame,skill:Skill):void {
       else flash(c,c.h,impact[tone]);
       break;
     case "volley":
-      flash(c,c.h,"wind");
+      flash(c,c.h,"wind",art?.cast);
       c.later(.6,()=>{
         if(c.h.IsStunned() || c.h.IsSilenced()) return;
         const origin=c.pos(c.h);
@@ -316,7 +330,9 @@ export function castVisual(c:Frame,skill:Skill):void {
       });
       break;
     case "frost":
-      flight(c,"orb",above(c.o),[above(c.toward(c.o,c.p,1200))],.78,25);
+      if(art?.recast && (c.s.linkUntil ?? 0)>c.now) {
+        launch(c,c.o,Vector(c.s.iceX,c.s.iceY,c.s.iceZ),art.recast);
+      } else flight(c,"orb",above(c.o),[above(c.toward(c.o,c.p,1200))],.78,25);
       break;
     case "fall":
       if(name==="wtd_h007_q") {
@@ -373,11 +389,29 @@ export function pulseVisual(c:Frame,p:P,radius:number,kind:string):boolean {
   // 起手已覆盖的同帧通知才去重。突进、闪现、射线仍需展示落点范围。
   if(c.opened && elapsed===0 && shape!=="dash" && shape!=="blink" && shape!=="ray" && c.dist(p,c.p)<80) return true;
   if(!IsValidEntity(c.h) || !allowPulse(c,now,radius,kind)) return true;
+  const art=skillArt(name);
+  if(name==="wtd_h007_r" && radius>=650 && art?.missile) {
+    for(const angle of [0,90,180,270]) launch(c,p,c.toward(p,p,radius,angle),art.missile);
+  }
+  if(name==="wtd_h01e_q" && kind==="earth" && art?.tree1) {
+    burst(c,p,radius,"grove",elapsed<1.5?art.tree1:art.tree2);
+    return true;
+  }
+  if(name==="wtd_e00x_q" && art?.missile && elapsed>.2) launch(c,c.pos(c.h),p,art.missile);
+  if(name==="wtd_n00z_w" && art?.missile) launch(c,p,c.pos(c.t),art.missile);
+  if(name==="wtd_n00z_r" && art?.missile) launch(c,c.pos(c.h),p,art.missile);
   if((name==="wtd_h007_r" && radius<650) || (name==="wtd_o00f_r" && radius<570)) {
     if(elapsed>.4) flash(c,c.h,impact[tone]);
     return true;
   }
-  if(name==="wtd_h000_q") burst(c,p,radius,kind==="fire"?"burn":kind==="ice"?"chill":"bite");
+  if(name==="wtd_h000_q") {
+    const art=skillArt(c.s.fire===1?name+"_fire":name);
+    burst(c,p,radius,kind==="fire"?"burn":kind==="ice"?"chill":"bite",radius===160?art?.cast:art?.hit);
+  }
+  else if(name==="wtd_n01l_r" && radius<170 && skillArt(name)?.slash0) {
+    c.slash=((c.slash ?? -1)+1)%4;
+    burst(c,p,radius,"cut",skillArt(name)?.["slash"+c.slash]);
+  }
   else if(name==="wtd_h00p_w" && radius===400) {
     // 奔雷剑按一次触发限频，五束雷共用本次命中的施法中心。
     for(let i=0;i<5;i++) ray(c,"lightning",p,c.toward(p,p,400,i*72));
@@ -391,7 +425,11 @@ export function pulseVisual(c:Frame,p:P,radius:number,kind:string):boolean {
   else if(name==="wtd_e00x_r") ray(c,"beam",c.o,c.toward(c.o,c.p,1100));
   else if(name==="wtd_e009_w") ray(c,"chain",c.o,c.toward(c.o,c.p,800));
   else if(name==="wtd_h01h_w" && !c.opened) ray(c,"blade",c.o,c.toward(c.o,c.p,970));
-  else if(name==="wtd_h01e_q" && kind==="fire") burst(c,p,radius,"flame");
+  else if(name==="wtd_h01e_q" && kind==="fire") {
+    const fire=skillArt(name+"_fire");
+    if(fire?.missile) launch(c,c.pos(c.h),p,fire.missile);
+    burst(c,p,radius,"flame",fire?.hit);
+  }
   else if(kind==="heal") burst(c,p,radius,"holy");
   else if(shape==="dash" && radius<170) {
     const start=c.previous ?? c.o;
@@ -410,10 +448,19 @@ export function contactVisual(c:Frame,u:U,kind:Event):void {
   if(kind==="heal" && u===c.h && c.t===c.h && !c.opened) return;
   if(!admit(c,kind)) return;
   const tone=c.cue[0];
+  const fire=c.visualName==="wtd_h000_q" && c.s.fire===1;
+  const hit=skillArt(fire?"wtd_h000_q_fire":c.visualName)?.hit;
   if(kind==="block") flash(c,u,"reflect");
   else if(kind==="shield") flash(c,u,"barrier");
-  else if(kind==="heal") flash(c,u,tone==="blood"?"biteHeal":"heal");
-  else flash(c,u,c.visualName==="wtd_h000_q" && (c.s.fire ?? 0)>0?"burn":impact[tone]);
+  else if(kind==="heal") flash(c,u,tone==="blood"?"biteHeal":"heal",hit);
+  else {
+    const name=c.visualName;
+    if(name==="wtd_e008_w" || name==="wtd_e00h_w") {
+      const missile=skillArt(name)?.missile;
+      if(missile) launch(c,c.pos(c.h),c.pos(u),missile);
+    }
+    flash(c,u,fire?"burn":impact[tone],hit);
+  }
 }
 
 // 只监听有明确触发点的被动。每个施法者独立记录进入光环的英雄及满层状态，

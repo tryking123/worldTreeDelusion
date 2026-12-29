@@ -1,4 +1,5 @@
 import {live} from "../combat";
+import {eastFlight} from "../spellFx";
 import {enemyImpact,enemySpell} from "../audio";
 import type {Effect} from "../combat";
 import {city} from "./city";
@@ -108,7 +109,7 @@ function hammer(s:Boss,t:Unit) {
   const shield=s.raw==="H00K";
   if(!pay(s,shield?"A03U":"A03W",shield?10:15,shield?16:14)) return;
   const dt=distance(s.u,t)/(shield?1000:600);
-  arc(s,t);
+  if(!eastFlight(s.u,t.GetAbsOrigin(),dt,t)) arc(s,t);
   later(s,Math.max(.03,dt),()=>{
     if(!hostile(s,t)) return;
     enemyImpact(s.u,shield?"A03U":"A03W",t);

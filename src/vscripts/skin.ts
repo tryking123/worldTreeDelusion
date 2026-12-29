@@ -1,13 +1,19 @@
 import {live} from "./combat";
+import {syncModelFx} from "./modelFx";
 
 type Skin={Model:string;ModelScale:number};
 let table:Record<string,Skin>|undefined;
+const unitSkins:Record<string,Skin>={};
 function models() {
   if(!table) {
     const units=LoadKeyValues("scripts/npc/npc_units_custom.txt") as Record<string,{Model:string;ModelScale:string}>;
     table={};
     for(const name in units) {
       const u=units[name];
+      if(u.Model.startsWith("models/wtd_war3/units/")) {
+        unitSkins[name]={Model:u.Model,ModelScale:Number(u.ModelScale)};
+        continue;
+      }
       if(!name.startsWith("npc_wtd_preview_") || !u.Model.startsWith("models/wtd_war3/")) continue;
       const id=name.substring("npc_wtd_preview_".length).toUpperCase();
       table[id]={Model:u.Model,ModelScale:Number(u.ModelScale)};
@@ -26,6 +32,17 @@ export function appearanceModel(id:string) {
   return models()[id]?.Model;
 }
 
+/** 借用同一份原图外观，保留试炼和模拟委托各自的战斗模板。 */
+export function applyUnitAppearance(u:CDOTA_BaseNPC,name:string,scale=1) {
+  models();
+  const skin=unitSkins[name];
+  if(!skin) return;
+  u.SetOriginalModel(skin.Model);
+  u.SetModel(skin.Model);
+  u.SetModelScale(skin.ModelScale*scale);
+  syncModelFx(u);
+}
+
 /** 完整外观独立装配。只卸下本英雄的原生穿戴，技能、物品与召唤物不受影响。 */
 export function applyAppearance(hero:CDOTA_BaseNPC_Hero,id:string) {
   const skin=models()[id];
@@ -34,6 +51,7 @@ export function applyAppearance(hero:CDOTA_BaseNPC_Hero,id:string) {
   if(skin!==undefined) {
     if(hero.GetModelName()!==skin.Model) hero.SetModel(skin.Model);
     hero.SetModelScale(skin.ModelScale);
+    syncModelFx(hero);
     // 原天怒法师、末日使者等骨架的血条高度会让细身角色的血条偏到相邻单位上方。
     hero.SetHealthBarOffsetOverride(id==="E01K" || id==="N01J" || id==="O00H"?185:158);
     if(IsInToolsMode()) print("[WTD-SKIN]",id,hero.GetModelName(),hero.GetModelScale());

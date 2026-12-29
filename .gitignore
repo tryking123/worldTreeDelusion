@@ -32,6 +32,9 @@ Thumbs.db
 /game/scripts/npc/portraits_custom.txt
 /content/models/wtd_war3/
 /content/materials/wtd_war3/
+/content/particles/wtd_war3/
+/game/scripts/npc/wtd_model_fx.txt
+/game/scripts/npc/wtd_spell_fx.txt
 /content/sounds/wtd_war3/
 /content/soundevents/wtd_war3.vsndevts
 /game/scripts/npc/wtd_sounds.txt

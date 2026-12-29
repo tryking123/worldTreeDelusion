@@ -1,4 +1,5 @@
 import {Actor,live} from "../combat";
+import {syncModelFx} from "../modelFx";
 import {balance,playerOf} from "../playerHero";
 import {inventory} from "../items/state";
 import {cast,Character} from "./cast";
@@ -27,7 +28,7 @@ const byId:Record<string,Character>={};
 const hidden:Record<string,boolean>={};
 const contacts=["zhao","tuska","shore","li","apprentice","seeds","hunter","county","imperial"];
 const remote:Character={id:"remote",raw:"",name:"驿路",role:"已开放地点",line:"只移动本人。五关分站按关次收取路费。",
-  portrait:"keeper_of_the_light",model:"",anchor:"",dx:0,dy:0,english:"Travel",scale:1};
+  portrait:"",model:"",anchor:"",dx:0,dy:0,english:"Travel",scale:1};
 let serial=0;
 
 function session(pid:PlayerID) {
@@ -198,13 +199,19 @@ export function installEast() {
   mode.SetContextThink("wtd_east",()=>{
     if(GameRules.State_Get()>=GameState.POST_GAME) return undefined;
     if(GameRules.State_Get()!==GameState.GAME_IN_PROGRESS) return .25;
-    if(!started) {started=true;spawnActors();installEncounters();}
+    if(!started) {
+      started=true;
+      spawnActors();
+      remote.portrait=byId.post.portrait;
+      installEncounters();
+    }
     for(const c of cast) {
       const hide=offStage(c.id);
       if(hide===(hidden[c.id] ?? false)) continue;
       hidden[c.id]=hide;
       const u=findActor(c.id);
       if(hide) u?.AddNoDraw();else u?.RemoveNoDraw();
+      if(u) syncModelFx(u,hide);
     }
     for(let i=0;i<DOTA_MAX_TEAM_PLAYERS;i++) {
       const pid=i as PlayerID,s=session(pid);

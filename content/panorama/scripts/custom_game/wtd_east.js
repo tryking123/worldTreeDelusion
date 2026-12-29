@@ -338,7 +338,7 @@
     label($("#EastName"), next.name);
     label($("#EastLine"), next.line);
     label($("#EastWallet"), next.wallet);
-    image($("#EastPortrait"), next.portrait && "heroes/npc_dota_hero_" + next.portrait.replace(/^npc_dota_hero_/, ""));
+    image($("#EastPortrait"), next.portrait && "heroes/" + next.portrait);
     $("#EastSeal").visible = !next.portrait;
     label($("#EastStamp"), next.name.slice(0,1));
     const incoming = list(next.options);

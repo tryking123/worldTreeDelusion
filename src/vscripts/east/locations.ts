@@ -1,6 +1,7 @@
 import {cast,eastUnit,foes} from "./cast";
 import {shoals} from "./camps";
 import {live} from "../combat";
+import {hunts} from "../items/contracts";
 import type {EastPin} from "./types";
 
 const origins:Record<string,Vector>={},missing:Record<string,boolean>={};
@@ -26,7 +27,14 @@ export function point(anchor:string,dx=0,dy=0):Vector|undefined {
 }
 
 export function precacheEast(context:CScriptPrecacheContext) {
-  if(GetMapName()!=="wtd_east") return;
+  if(GetMapName()!=="wtd_east") {
+    // 其他地图也可转职，工具局还能用测试品生成委托目标。
+    PrecacheUnitByNameSync(eastUnit("li"),context);
+    if(IsInToolsMode() || GameRules.IsCheatMode()) {
+      for(const id in hunts) for(const [raw] of hunts[id].units) PrecacheUnitByNameSync(eastUnit(raw,true),context);
+    }
+    return;
+  }
   for(const c of cast) PrecacheUnitByNameSync(eastUnit(c.id),context);
   for(const raw in foes) PrecacheUnitByNameSync(eastUnit(raw,true),context);
 }
@@ -41,9 +49,13 @@ export function spawnActors() {
     u.SetForwardVector(Vector(.28,-.96,0));
     u.SetNeverMoveToClearSpace(c.id!=="horse");
     u.AddNewModifier(u,undefined,"modifier_wtd_npc",{});
-    if(c.id==="county") u.SetRenderColor(160,215,255);
-    if(c.id==="imperial") u.SetRenderColor(255,160,65);
-    if(c.id==="horse") u.SetRenderColor(245,86,56);
+    // 原图模型的队色和物编染色已烘入材质，对话头像也取自同一模型。
+    const model=u.GetModelName();
+    if(model.startsWith("models/wtd_war3/units/")) {
+      c.portrait="wtd_war3/units/"+model.split("/")[3];
+    } else if(c.id==="county") u.SetRenderColor(160,215,255);
+    else if(c.id==="imperial") u.SetRenderColor(255,160,65);
+    else if(c.id==="horse") u.SetRenderColor(245,86,56);
     if(c.pin) pins.push({id:c.id,name:c.name,kind:c.pin,x:Math.round(p.x),y:Math.round(p.y)});
     actors[c.id]=u;
     count++;

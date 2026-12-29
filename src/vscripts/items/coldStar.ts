@@ -1,4 +1,5 @@
 import {Actor,live} from "../combat";
+import {assets,particle} from "../spellFx";
 import {playerOf} from "../playerHero";
 import {exchange,idOf,Instance,inventory,Inventory,labels,locate,notify} from "./state";
 import {processItem} from "./workshop";
@@ -6,7 +7,6 @@ import {processItem} from "./workshop";
 type Device={item:Instance;speed:number;height:number;safe?:Vector;last?:Vector};
 type Bag=Inventory & {coldStar?:Device};
 const hint="流星装置 · -sd1500 设推进速度，-gd500 升空，-gd 落地，-sd 关闭推进";
-export const coldStarParticle="particles/units/heroes/hero_mirana/mirana_starfall_attack.vpcf";
 
 /** 多颗寒星会同时索敌。命中与装置各自限频，同一英雄共用冷却。 */
 export function starfall(h:Actor,target?:CDOTA_BaseNPC) {
@@ -14,7 +14,7 @@ export function starfall(h:Actor,target?:CDOTA_BaseNPC) {
   if((n[key] ?? -1)>now) return;
   n[key]=now+1;
   const unit=target ?? h;
-  const id=ParticleManager.CreateParticle(coldStarParticle,ParticleAttachment.ABSORIGIN_FOLLOW,unit);
+  const id=ParticleManager.CreateParticle(particle(assets.coldStar),ParticleAttachment.ABSORIGIN_FOLLOW,unit);
   ParticleManager.SetParticleControl(id,0,unit.GetAbsOrigin());
   ParticleManager.ReleaseParticleIndex(id);
 }

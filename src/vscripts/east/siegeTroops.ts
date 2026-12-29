@@ -76,7 +76,7 @@ function hurt(u:Unit,v:Unit,amount:number,physical=false) {
   ApplyDamage({attacker:u,victim:v,damage:amount,damage_type:physical?DamageTypes.PHYSICAL:DamageTypes.MAGICAL});
 }
 function show(u:Unit,v:Unit,name:string,r:number) {
-  const id=ParticleManager.CreateParticle(particle(name),ParticleAttachment.WORLDORIGIN,u);
+  const id=ParticleManager.CreateParticle(particle(name,u,r),ParticleAttachment.WORLDORIGIN,u);
   if(id===undefined) return;
   const p=v.GetAbsOrigin();
   ParticleManager.SetParticleControl(id,0,p);

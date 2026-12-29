@@ -1,7 +1,9 @@
 import {sameBattle} from "./east/arenaRules";
 import {playerOf} from "./playerHero";
 import {pierceArmor} from "./armor";
-import {contactVisual,pulseVisual,statusVisual} from "./skillVisuals";
+import {contactVisual,pulseVisual,statusVisual,summonVisual} from "./skillVisuals";
+import {particle} from "./spellFx";
+export {particle};
 import type { Boost, Ctx, P, U } from "./kits/types";
 
 export const visuals = {
@@ -15,9 +17,6 @@ export const visuals = {
   earth: "leshrac/leshrac_split_earth",
 };
 export const summons = ["wolf","snake","spirit","dragon","golem","ward","treant","spider"];
-export function particle(name: string) {
-  return "particles/units/heroes/hero_" + name + ".vpcf";
-}
 type Hero = CDOTA_BaseNPC_Hero;
 type Kind = "physical" | "magic" | "pure";
 type Callback = (this: void) => void;
@@ -210,6 +209,7 @@ export class Combat implements Ctx {
     if(owner>=0) u.SetControllableByPlayer(owner,true);
     u.AddNewModifier(this.h,this.a,"modifier_kill",{duration});
     if(model!=="ward") u.MoveToPositionAggressive(p);
+    summonVisual(this,u);
     return u;
   }
   clone(p:P,duration:number,attackPct:number,incomingPct=200) {
@@ -219,6 +219,7 @@ export class Combat implements Ctx {
     (copy as U & {wtdSummon?:boolean}).wtdSummon=true;
     FindClearSpaceForUnit(copy,p,true);
     copy.AddNewModifier(this.h,this.a,"modifier_kill",{duration});
+    summonVisual(this,copy);
     return copy;
   }
   ready(slot:number) {

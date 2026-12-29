@@ -1,5 +1,7 @@
 import {Actor,Combat,live} from "../combat";
 import {award,playerOf} from "../playerHero";
+import {eastUnit} from "../east/cast";
+import {applyUnitAppearance} from "../skin";
 import {exchange,idOf,Instance,inventory,labels,notify} from "./state";
 import {invite} from "./invitations";
 import {activateVip,trialGear} from "./starting";
@@ -50,6 +52,7 @@ function spawnWave(q:Contract) {
       const theta=q.targets.length*Math.PI*.5;
       const point=Vector(o.x+Math.cos(theta)*360,o.y+Math.sin(theta)*360,o.z);
       const u=CreateUnitByName("npc_wtd_"+models[code],point,true,undefined,undefined,DotaTeam.BADGUYS) as Target;
+      applyUnitAppearance(u,eastUnit(code,true));
       u.wtdContract=q;u.wtdSource=code;
       const hp=hunts[q.id].challenge?2500:code==="U001"?1000:180;
       u.SetBaseMaxHealth(hp);u.SetMaxHealth(hp);u.SetHealth(hp);

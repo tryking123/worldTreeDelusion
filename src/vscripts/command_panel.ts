@@ -1,18 +1,20 @@
 import {progress} from "./ascension";
+import {publishTitle} from "./playerTitle";
 import {balance,playerOf} from "./playerHero";
 import {abilityName,Actor,live} from "./combat";
 import {gear} from "./items/gear";
 import {growth,runeGrowth,runeStage,soulLimit} from "./items/growth";
-import {carriedMedal,medalStatus,upgradeMedal} from "./items/medal";
+import {carriedMedal,claimMedalGift,medalGiftMessage,medalGiftReady,medalStatus,upgradeMedal} from "./items/medal";
 import {idOf,Instance,inventory,notify} from "./items/state";
 import {canQuickUse,quickRune,quickUse,runeMode} from "./items/use";
 import {killIncome} from "./items/killIncome";
+import {vipLevels} from "./items/starting";
 import {physicalMultiplier} from "./warStats";
 import {chapterXpLimit,heroLevelCap,heroXP} from "./experience";
 import {experienceChapter} from "./east/river";
 
-type Slot={ent:number;state:string;detail:string;medalRank?:number;quick?:number;rune?:ReturnType<typeof runeMode>};
-type Data=ReturnType<typeof progress> & {hero:number;gold:number;wood:number;seed:number;fit:number;
+type Slot={ent:number;state:string;detail:string;medalRank?:number;medalGift?:number;quick?:number;rune?:ReturnType<typeof runeMode>};
+type Data=ReturnType<typeof progress> & {hero:number;gold:number;wood:number;seed:number;fit:number;vip:number;
   stats:Record<string,number>;slots:Record<string,Slot>};
 declare global {
   interface CustomGameEventDeclarations {
@@ -52,8 +54,8 @@ function contents(h:Actor) {
     rate:hundredths(h.GetAttacksPerSecond(false)),range:h.Script_GetAttackRange()
   };
   const data:Data={...progress(h),hero:h.entindex(),gold:balance(h),wood:n.wood ?? 0,seed:n.seed ?? 0,
-    fit:n.tryOn ?? 0,stats,slots:{}};
-  let stamp=[data.hero,data.gold,data.wood,data.seed,data.fit,data.rebirth,data.job,data.task,data.difficulty].join("/");
+    vip:n.pack===1 && n.hideVip!==1?1:0,fit:n.tryOn ?? 0,stats,slots:{}};
+  let stamp=[data.hero,data.gold,data.wood,data.seed,data.vip,data.fit,data.rebirth,data.job,data.task,data.difficulty].join("/");
   for(const key in stats) stamp+="/"+stats[key as keyof typeof stats];
   for(let i=0;i<9;i++) {
     const it=h.GetItemInSlot(i) as Instance|undefined,id=idOf(it);
@@ -61,7 +63,8 @@ function contents(h:Actor) {
     const g=gear[id],worn=b.active.some(v=>v.item===it);
     let state="可使用";
     const hints:string[]=[];
-    if(id==="I0IL" || (i>=6 && g?.slot==="符石")) state=!live(h)?"等待复活":worn?"生效中":"部位冲突";
+    if(id==="I0IL" && it.bound!==playerOf(h)) state="他人勋章";
+    else if(id==="I0IL" || (i>=6 && g?.slot==="符石")) state=!live(h)?"等待复活":worn?"生效中":"部位冲突";
     else if(i>=6) state="背包";
     else if(!live(h)) state="等待复活";
     else if(it.IsMuted()) state="暂时失效";
@@ -86,12 +89,19 @@ function contents(h:Actor) {
     if(stage>0) hints.push(stage===3?"三阶 · 已满阶":(stage===2?"二阶":"一阶")+" · 击杀 "+(it.kills ?? 0)+"/"+runeGrowth[id][stage-1]);
     if(soulLimit[id]!==undefined) hints.push("灵魂 "+(it.souls ?? 0)+"/"+soulLimit[id]);
     if(it.seal!==undefined) hints.push("解封 "+it.seal+"/11");
-    if(it.medal) hints.push(medalStatus(it)+" · 力 "+it.medal.str+" 敏 "+it.medal.agi+" 智 "+it.medal.int);
+    const gift=!!it.medal && worn && medalGiftReady(h,it);
+    if(id==="I0BH") {
+      const next=vipLevels[n.gift ?? 0];
+      hints.push(it.bound!==playerOf(h)?"他人礼包":next===undefined?"已全部领取":
+        "VIP 礼包 · "+next+" 级奖励"+(level>=next?"可领取":"未解锁"));
+    }
+    if(it.medal) hints.push((gift?"补给可领 · ":"")+medalStatus(it)+" · 力 "+it.medal.str+" 敏 "+it.medal.agi+" 智 "+it.medal.int);
     if(it.labOwner!==undefined) hints.push("测试品");
     const ent=it.entindex(),detail=hints.join("   ");
     data.slots[String(i)]={ent,state,detail,rune};
     if(i>=6 && canQuickUse(id)) data.slots[String(i)].quick=1;
     if(it.medal && worn) data.slots[String(i)].medalRank=it.ranks ?? 0;
+    if(gift) data.slots[String(i)].medalGift=1;
     stamp+="|"+i+","+ent+","+state+","+detail+","+(rune ?? "");
   }
   return {data,stamp};
@@ -138,9 +148,18 @@ export function installPanel() {
   const env=getfenv() as {wtdCommandListener?:CustomGameEventListenerID;wtdMedalListener?:EventListenerID};
   if(env.wtdMedalListener!==undefined) StopListeningToGameEvent(env.wtdMedalListener);
   env.wtdMedalListener=ListenToGameEvent("player_chat",e=>{
-    if(e.text.trim().toLowerCase()!=="-xz" || GameRules.State_Get()!==GameState.GAME_IN_PROGRESS) return;
+    const cmd=e.text.trim().toLowerCase();
+    if((cmd!=="-xz" && cmd!=="-vip") || GameRules.State_Get()!==GameState.GAME_IN_PROGRESS) return;
     const h=PlayerResource.GetSelectedHeroEntity(e.playerid) as Actor|undefined;
     if(!h || h.IsNull() || playerOf(h)!==e.playerid || !h.IsRealHero() || h.IsIllusion() || !h.wtdId) return;
+    if(cmd==="-vip") {
+      const n=inventory(h).counters;
+      if(n.pack!==1) return;
+      n.hideVip=n.hideVip===1?0:1;
+      publishTitle(h);
+      notify(h,n.hideVip===1?"已隐藏 VIP 标记，权益保留":"已显示 VIP 标记");
+      return;
+    }
     const it=carriedMedal(h),reason=enhance(h,it);
     notify(h,reason ?? "纪念勋章 "+medalStatus(it!),!reason);
   },undefined);
@@ -170,13 +189,18 @@ export function installPanel() {
       else quickUse(h,e.from,e.source,e.to);
       return;
     }
-    if(e.action==="medal") {
-      // 仅背包走面板。核对服务器当前槽位、实体与报价等级，防止换位或连点重复扣费。
-      if(typeof e.from!=="number" || ![6,7,8].includes(e.from) || e.target!==h.entindex()) return;
+    if(e.action==="medal" || e.action==="medalGift") {
+      // 领取和强化使用不同的请求，过期的领取请求不能转为扣费强化。
+      if(typeof e.from!=="number" || e.from<0 || e.from>=9 || Math.floor(e.from)!==e.from || e.target!==h.entindex()) return;
       const it=h.GetItemInSlot(e.from) as Instance|undefined;
-      const reason=!it || idOf(it)!=="I0IL" || it.entindex()!==e.source || (it.ranks ?? 0)!==e.to
-        ?"勋章位置或等级已变化，请重新确认":enhance(h,it);
-      const message=reason ?? "纪念勋章 "+medalStatus(it!);
+      const claim=e.action==="medalGift";
+      let message:string;
+      if(!it || idOf(it)!=="I0IL" || it.entindex()!==e.source || (it.ranks ?? 0)!==e.to ||
+          claim!==medalGiftReady(h,it)) message="勋章状态已变化，请重新确认";
+      else if(!live(h) || GameRules.IsGamePaused() || it.IsInAbilityPhase() || (e.from<6 && it.IsMuted()))
+        message="当前无法使用勋章";
+      else if(claim) message=claimMedalGift(h,it) ?? medalGiftMessage;
+      else message=enhance(h,it) ?? "纪念勋章 "+medalStatus(it);
       CustomGameEventManager.Send_ServerToPlayer(p,"wtd_panel_result",{message,reset:0});
       return;
     }

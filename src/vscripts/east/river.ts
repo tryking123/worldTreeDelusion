@@ -49,9 +49,9 @@ export function riverSpawns() {
       rows.push({raw:"hTower",anchor,count:3-(fallen[anchor] ?? 0)});
     }
   } else if(towers===27) {
-    // 水寨两岸相隔至少 704。舰队一分一艘守夏侯恩西北的近岸，近战也能交战。
+    // 舰队一分一艘守夏侯恩西北的近岸，近战也能交战。
     const shore="wtd_c04_xiahou";
-    if(!fallen[shore]) rows.push({raw:"hbsh",anchor:shore,count:1,sites:[[-1021,453]]});
+    if(!fallen[shore]) rows.push({raw:"hbsh",anchor:shore,count:1,sites:[[-608,320]]});
     for(let i=1;i<=4;i++) {
       const anchor="wtd_c04_fleet_0"+i;
       rows.push({raw:"hbsh",anchor,count:(i===1?9:10)-(fallen[anchor] ?? 0)});

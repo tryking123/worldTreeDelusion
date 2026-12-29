@@ -30,9 +30,9 @@ function local(id:string,desc:string,english:string,base=false) {
 local("I084","升级模拟基地，生命 +500、护甲 +3、每秒回血 +5，最多 30 级。","Upgrade the practice base by 500 HP, 3 armor and 5 HP/s, up to level 30.",true);
 local("I096","模拟基地无敌 30 秒。","Protect the practice base from damage for 30s.",true);
 local("I089","暂停后续模拟攻城波次 180 秒，不会清除场上敌人。","Pause new practice siege waves for 180s. Existing enemies remain.",true);
-local("I0BF","启用本局体验资格，之后使用 I0BG 领取礼包。无需付费。","Enable a trial for this match, then use I0BG to claim the pack. No payment.");
+local("I0BF","旧版 VIP 测试凭证。全体英雄开局自动获得本局 VIP。","Legacy test voucher. All heroes start each match with VIP.");
 local("I0EM","旧礼包测试凭证。吉尔加美什、妖精公主、魔枪士和白玉京开局自动获得配套武器与符石，已发放后不能再次领取。","Legacy pack test. Gilgamesh, Fairy Princess, Magic Lancer and Bai Yujing receive their weapon and rune at match start. No duplicate grant.");
-local("I0BG","先用 I0BF，再领取礼包和 100 种子。击杀经验 +30%、击杀金币 +20%、复活缩短 3 秒。每局一次，不补发开局物品。","Use I0BF first. Claim a pack, 100 seeds, +30% kill XP, +20% kill gold and 3s faster respawn once per match. Starting items cannot be reclaimed.");
+local("I0BG","旧版礼包测试入口。正常开局已获得 VIP 礼包、100 种子及加成，不可重复领取。","Legacy test claim. The VIP pack, 100 seeds and bonuses are automatically granted once per match.");
 local("I0HW","领取 1 木材和 1 爆竹。不扣平台积分。","Receive 1 wood and a firecracker without platform points.");
 
 // 心魔证明为绑定交付品，无单独施放动作。其余剧情物品在已校验的主英雄上使用。
@@ -53,7 +53,7 @@ local("I0E1","解除结缘的角色限制，消耗100模拟剧情点。","Spend 
 local("I0CV","消耗10模拟剧情点清空本局逃跑记录。","Clear local abandonment records for 10 trial story points.");
 local("I0HT","消耗20模拟剧情点清空本局速通和挑战成绩。","Reset local speedrun and challenge scores for 20 trial story points.");
 local("I0D5","将50模拟剧情点兑换为50模拟转生点。","Convert 50 trial story points into 50 trial rebirth points.");
-local("I0DJ","启用本局体验资格。可再领取 I0BG，不补发开局物品。","Enable this match's trial and claim I0BG. Starting items cannot be reclaimed.");
+local("I0DJ","登记本局体验和当前角色。不能重复领取开局礼包。","Register the trial and hero for this match. The starting pack cannot be claimed twice.");
 local("I0HH","共享本局已解锁的当前英雄给同队玩家。","Share this match’s locally unlocked hero with allies.");
 export const unlockPrices:Record<string,number>={I0D3:50,I0D4:75,I0EL:100,I0HX:200,I0G4:300,I0E0:500};
 for(const id in unlockPrices)

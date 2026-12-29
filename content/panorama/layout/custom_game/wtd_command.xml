@@ -6,12 +6,14 @@
   </styles>
   <scripts>
     <include src="file://{resources}/scripts/custom_game/wtd_catalog.js" />
+    <include src="file://{resources}/scripts/custom_game/wtd_titles.js" />
     <include src="file://{resources}/scripts/custom_game/wtd_guide.js" />
     <include src="file://{resources}/scripts/custom_game/wtd_hud.js" />
     <include src="file://{resources}/scripts/custom_game/wtd_command.js" />
     <include src="file://{resources}/scripts/custom_game/wtd_gallery.js" />
   </scripts>
   <Panel class="CmdRoot" hittest="false">
+    <Panel id="WtdTitleLayer" hittest="false" hittestchildren="false" />
     <Panel id="BattleBar" visible="false" hittest="false">
       <Panel class="HudCrest">
         <Button id="HudFace">

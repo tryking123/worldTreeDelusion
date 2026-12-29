@@ -14,6 +14,7 @@
         "AbilityCooldown" "16"
         "AbilityManaCost" "0"
         "AOERadius" "0"
+        "WtdAutoCastTexture" "clinkz_searing_arrows"
     }
     "wtd_h000_w"
     {

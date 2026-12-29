@@ -1,4 +1,5 @@
 import type {Combat} from "./combat";
+import {castSound,igniteSound,spellContact} from "./audio";
 import type {Boost,P,Skill,U} from "./kits/types";
 
 // 只使用本机 Dota 基础粒子。名称在这里集中登记，预载与实际创建共用同一路径。
@@ -256,7 +257,7 @@ export function castVisual(c:Frame,skill:Skill):void {
   bindVisual(c);
   if(!c.cue || !c.alive(c.h)) return;
   const [tone,shape,length]=c.cue,name=c.visualName;
-  if(!shape) return;
+  if(!shape) {castSound(c);return;}
   const r=skill.radius ?? 180;
   // 二段释放保留第一段的施法位置。没有通过手动消耗条件时不预演成功。
   if(name==="wtd_h007_r" && ((c.s.lightEnd ?? 0)!==0 || c.h.GetMana()<120)) return;
@@ -269,6 +270,7 @@ export function castVisual(c:Frame,skill:Skill):void {
     return;
   }
   c.opened=true;
+  castSound(c);
   switch(shape) {
     case "burst":burst(c,c.p,r,ground[tone]);break;
     case "attack":flash(c,c.h,"rage");break;
@@ -356,6 +358,8 @@ function allowPulse(c:Frame,now:number,radius:number,kind:string):boolean {
 export function pulseVisual(c:Frame,p:P,radius:number,kind:string):boolean {
   if(!c.cue) return false;
   const name=c.visualName;
+  if(name==="wtd_h006_q" && kind==="earth") spellContact(c,c.h,p);
+  if(name==="wtd_h01e_q" && kind==="fire") igniteSound(c,p);
   if(name==="wtd_h000_r" || name==="wtd_o009_q" || name==="wtd_h01h_w" && c.opened) return true;
   const [tone,shape]=c.cue;
   const now=GameRules.GetGameTime(),elapsed=now-c.now;
@@ -402,6 +406,7 @@ export function pulseVisual(c:Frame,p:P,radius:number,kind:string):boolean {
 /** 调用方只在实际造成正伤害、治疗、格挡或成功授盾后通知。 */
 export function contactVisual(c:Frame,u:U,kind:Event):void {
   if(!c.cue || !IsValidEntity(u) || u.IsNull()) return;
+  spellContact(c,u);
   if(kind==="heal" && u===c.h && c.t===c.h && !c.opened) return;
   if(!admit(c,kind)) return;
   const tone=c.cue[0];

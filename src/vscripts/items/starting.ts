@@ -1,3 +1,5 @@
+import type {Inventory} from "./state";
+
 /** 原图 J56078–56092 同时按英雄编号和礼包凭证发放的四组。 */
 export const trialGear:Record<string,[string,string]>={
   E00X:["I0E3","I0E2"], H01G:["I0EC","I0EB"], E010:["I0EU","I0ET"], H01H:["I0EY","I0F2"]
@@ -18,3 +20,23 @@ export const startingItems:Record<string,string[]>={
   O00L:["I0HD","I0FY"],        // 超级赛亚人之神
   N01X:["I0H7","I0H6"]         // 禁忌人偶
 };
+
+/** 保留勋章和原有武器、符石的格位顺序。礼包共用九格，随身背包也能领取。 */
+export function openingItems(id:string) {
+  return ["I0IL",...(startingItems[id] ?? []),"I0BH"];
+}
+
+export const vipLevels=[1,10,20,30];
+export const vipRewards=["I0BI","I0A5","I002","I0CX"];
+
+/** 开局和旧测试凭证共用一份本局权益。仅在 I0BH 成功放入物品栏后调用。 */
+export function activateVip(b:Inventory) {
+  const n=b.counters;
+  if(n.pack===1) return;
+  n.vip=1;
+  n.pack=1;
+  n.seed=(n.seed ?? 0)+100;
+  b.permanent.xpPct=(b.permanent.xpPct ?? 0)+30;
+  b.permanent.goldPct=(b.permanent.goldPct ?? 0)+20;
+  b.permanent.respawnReduction=(b.permanent.respawnReduction ?? 0)+3;
+}

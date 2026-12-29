@@ -1,4 +1,5 @@
 import {live} from "../combat";
+import {enemyImpact,enemySpell} from "../audio";
 import type {Effect} from "../combat";
 import {city} from "./city";
 import {bearStats,storyHaste,storyMoveFactor} from "./monsters";
@@ -85,14 +86,14 @@ function leap(s:Boss,t:Unit) {
 // 虎牢关期间以及第五章由玩家 9 派出的第六波援军均可使用。
 function skeleton(s:Boss,t:Unit) {
   const u=s.u;
-  if((s.defense || city.stage==="waiting") && distance(u,t)<=450 && t.GetMana()>0 && pay(s,"A02C",50,8)) {
+  if((s.defense || city.stage==="waiting") && distance(u,t)<=450 && t.GetMana()>0 && pay(s,"A02C",50,8,t)) {
     const p=t.GetAbsOrigin(),push=direction(u,p).__mul(1000),burn=u.GetMaxMana()*.5;
     t.SetMana(Math.max(0,t.GetMana()-burn));
     arc(s,t,true);
     const victims=targets(s,p,275);
     for(const v of victims) slide(s,v,v.GetAbsOrigin().__add(push),.5,0);
     later(s,.2,()=>{for(const v of victims) hit(s,v,burn*5);});
-  } else if(pay(s,"A02B",0,16)) {
+  } else if(pay(s,"A02B",0,16,t)) {
     const power=u.GetMaxMana()/8;
     slide(s,t,u.GetAbsOrigin(),1,350);
     channel(s,8,.2,i=>{
@@ -110,6 +111,7 @@ function hammer(s:Boss,t:Unit) {
   arc(s,t);
   later(s,Math.max(.03,dt),()=>{
     if(!hostile(s,t)) return;
+    enemyImpact(s.u,shield?"A03U":"A03W",t);
     stun(s,t,shield?3.5:2);
     burst(s,t.GetAbsOrigin(),110,shield?"ice":"thunder");
     hit(s,t,shield?100:stats(s).str*(s.raw==="H00L"?1.2:2));
@@ -132,15 +134,15 @@ export function storyBossTick(raw:string,u:Unit,now:number) {
   if(raw==="H00D" || raw==="O005") leap(s,t);
   else if(raw==="U001") skeleton(s,t);
   else if(raw==="E000") {
-    if(pay(s,"A021",10,15)) {
+    if(pay(s,"A021",10,15,t)) {
       arc(s,t,true);
       later(s,.15,()=>hit(s,t,u.GetMaxMana()*3));
-    } else if(t.GetLevel()<=100 && pay(s,"A025",5,13)) {
+    } else if(t.GetLevel()<=100 && pay(s,"A025",5,13,t)) {
       t.AddNewModifier(u,undefined,"modifier_wtd_story_hex",{duration:3});
       burst(s,t.GetAbsOrigin(),100,"dark");
     }
   } else if(raw==="nnsw") {
-    if(pay(s,"A04Y",50,12)) {
+    if(pay(s,"A04Y",50,12,t)) {
       effect(s,t,t.IsHero()?3:4,{root:true},"A04Y");
       burst(s,t.GetAbsOrigin(),120,"ice");
     }
@@ -233,10 +235,12 @@ function equipStaff(s:Boss) {
       // 凤凰之火每 0.2 秒选择一个目标，弹道飞行期间占位，命中后 1 秒内不再选中。
       const dt=Math.max(.03,distance(u,t)/1500);
       s.ready.A0KZ=now+.2;
+      enemySpell(u,"A0KZ",t);
       marks.set(t,{expires:now+dt+1,arrived:false});
       arc(s,t);
       later(s,dt,()=>{
         if(!hostile(s,t)) {marks.delete(t);return;}
+        enemyImpact(u,"A0KZ",t);
         marks.set(t,{expires:GameRules.GetGameTime()+1,arrived:true});
         qinHit(s,t);
       });
@@ -267,21 +271,21 @@ function wave(s:Boss,t:Unit,impale:boolean) {
 function sword(s:Boss,t:Unit) {
   const single=RandomInt(1,8)===1,series=RandomInt(1,20)===1;
   if(!single && !series) return;
-  if(!pay(s,"A0HY",20,10,series)) return;
+  if(!pay(s,"A0HY",20,10,t,series)) return;
   wave(s,t,false);
   if(series) {
     s.busy=GameRules.GetGameTime()+2.5;
     sequence(s,.5,4,()=>{
-      if(!hostile(s,t) || !pay(s,"A0HY",20,10,true)) return false;
+      if(!hostile(s,t) || !pay(s,"A0HY",20,10,t,true)) return false;
       wave(s,t,false);
     });
   }
 }
 function impale(s:Boss,t:Unit) {
-  if(distance(s.u,t)<=700 && pay(s,"A03Y",80,7)) wave(s,t,true);
+  if(distance(s.u,t)<=700 && pay(s,"A03Y",80,7,t)) wave(s,t,true);
   s.busy=GameRules.GetGameTime()+.5;
   later(s,.5,()=>{
-    if(!hostile(s,t) || distance(s.u,t)>600 || !pay(s,"A03Z",25,7)) return;
+    if(!hostile(s,t) || distance(s.u,t)>600 || !pay(s,"A03Z",25,7,t)) return;
     arc(s,t);
     channel(s,4,1,()=>{
       if(!hostile(s,t) || distance(s.u,t)>850 || t.GetMana()<=0) return false;
@@ -299,7 +303,7 @@ function riverSword(s:Boss,t:Unit) {
   const pool=cao?[t]:targets(s,start,600);
   if(pool.length===0) return;
   const aim=pool[cao?0:RandomInt(0,pool.length-1)].GetAbsOrigin();
-  if(aim.__sub(start).Length2D()>700 || !pay(s,cao?"A0JX":"A0JW",50,30)) return;
+  if(aim.__sub(start).Length2D()>700 || !pay(s,cao?"A0JX":"A0JW",50,30,t)) return;
   const dir=direction(u,aim),r=cao?300:450;
   const points=cao?[100,400,700].map(d=>start.__add(dir.__mul(d))):[aim];
   for(const p of points) burst(s,p,r,"marker");
@@ -365,7 +369,7 @@ export function storyAttackStart(s:Boss,e:ModifierAttackEvent) {
   if(!hostile(s,t,true)) return;
   if(raw==="N00R" && RandomInt(1,4)===1) bears(s,t);
   else if(raw==="O005" && RandomInt(1,7)===1 || raw==="E002" && RandomInt(1,10)===1) rage(s);
-  else if(raw==="H00K" && RandomInt(1,6)===1 && distance(u,t)<=700 && pay(s,"A03T",20,20)) {
+  else if(raw==="H00K" && RandomInt(1,6)===1 && distance(u,t)<=700 && pay(s,"A03T",20,20,t)) {
     const p=t.GetAbsOrigin();
     burst(s,p,300,"ice");
     for(const v of targets(s,p,300)) effect(s,v,4,{disarm:true},"A03T");
@@ -385,7 +389,7 @@ export function storyAttackLanded(s:Boss,e:ModifierAttackEvent) {
   const {u,raw}=s,t=e.target;
   if(!valid(s) || e.attacker!==u || !live(t) || t.IsBuilding() || u.PassivesDisabled()) return;
   if(t.HasModifier("modifier_wtd_fort") && raw!=="nskf" && raw!=="ncim") return;
-  if(raw==="N00J") arc(s,t); // Alit 只改变普通攻击的表现，物编单目标。
+  if(raw==="N00J") {enemySpell(u,"Alit",t);arc(s,t);} // Alit 只改变普通攻击的表现，物编单目标。
   else if(raw==="O005" || raw==="efon" || raw==="e00P") {
     const lu=raw==="O005",power=(e.original_damage ?? e.damage)*(lu?.4:.66);
     for(const v of targets(s,t.GetAbsOrigin(),lu?300:350,UnitTargetTeam.ENEMY,UnitTargetFlags.MAGIC_IMMUNE_ENEMIES)) {
@@ -397,9 +401,9 @@ export function storyAttackLanded(s:Boss,e:ModifierAttackEvent) {
       stun(s,t,kong?.1:bear && !t.IsHero()?2:1);
       hit(s,t,kong?200:bear?25:20,true);
     }
-  } else if((raw==="nskf" || raw==="ncim") && pay(s,"A03O",4,0)) {
+  } else if((raw==="nskf" || raw==="ncim") && pay(s,"A03O",4,0,t)) {
     if(u.GetMana()>=4) hit(s,t,u.GetMaxMana()*.25);
-  } else if(raw==="e001" && !e.no_attack_cooldown && pay(s,"A03M",0,2)) {
+  } else if(raw==="e001" && !e.no_attack_cooldown && pay(s,"A03M",0,2,t)) {
     let count=0;
     for(const v of targets(s,u.GetAbsOrigin(),600,UnitTargetTeam.ENEMY,UnitTargetFlags.NO_INVIS+UnitTargetFlags.FOW_VISIBLE)) {
       if(v===t) continue;

@@ -19,7 +19,6 @@ const resourceRooms:Record<string,[number,number,number,number]>={
 export function inResourceRoom(raw:string,x:number,y:number) {
   const bounds=resourceRooms[raw];
   if(!bounds) return false;
-  const [left,bottom,right,top]=bounds,scale=1.55;
-  return x>=Math.round(left*scale) && x<=Math.round(right*scale) &&
-    y>=Math.round(bottom*scale) && y<=Math.round(top*scale);
+  const [left,bottom,right,top]=bounds;
+  return x>=left && x<=right && y>=bottom && y<=top;
 }

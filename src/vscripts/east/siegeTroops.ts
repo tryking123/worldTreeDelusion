@@ -1,4 +1,5 @@
 import {live,particle,visuals} from "../combat";
+import {enemySpell} from "../audio";
 import {findActor} from "./locations";
 
 type Unit=CDOTA_BaseNPC & {wtdTroop?:Troop};
@@ -37,7 +38,7 @@ export function troopSpawn(raw:string,u:Unit) {
       u.wtdTroop || u.GetTeamNumber()!==DotaTeam.BADGUYS || u.IsIllusion()) return;
   // J31887–90，女妖出生开盾。ACmf 物编覆盖为耗魔 5，每点魔法抵 5 点伤害。
   const on=raw==="nhrq" && u.GetMana()>=5;
-  if(on) u.SetMana(u.GetMana()-5);
+  if(on) {u.SetMana(u.GetMana()-5);enemySpell(u,"ACmf");}
   u.wtdTroop={raw,ready:0,second:0,revive:0,shield:on,effects:[]};
   if(passive[raw]) u.AddNewModifier(u,undefined,passive[raw],{});
   if(aura[raw]) u.AddNewModifier(u,undefined,aura[raw]+"_aura",{});
@@ -105,12 +106,18 @@ function mark(u:Unit,v:Unit,name:string,seconds:number) {
   s.effects=s.effects.filter(f=>!f.IsNull());
   s.effects.push(m);
 }
+const spells:Record<string,string>={
+  ndtp:"Anh1",nomg:"ACbb",nsth:"ACbl",nlpr:"ACf2",nubw:"ACuf",orai:"Aens",nfrb:"ACff",
+  nwzg:"ACpu",ncnk:"Awrs",nfgu:"Acht",nvdg:"A06A",nhhr:"A066",nsra:"A067"
+};
 function cast(u:Unit,s:Troop,now:number,cost:number,cd:number,second=false) {
   if(!active(u) || (second?s.second:s.ready)>now || u.IsStunned() || u.IsHexed() || u.IsSilenced() ||
       u.IsInvulnerable() || u.GetMana()<cost) return false;
   if(second) s.second=now+cd;
   else s.ready=now+cd;
   if(cost>0) u.SetMana(u.GetMana()-cost);
+  const id=second?"ACls":spells[s.raw];
+  if(id!==undefined) enemySpell(u,id,u.GetAttackTarget());
   return true;
 }
 function pick(u:Unit,r:number) {
@@ -211,10 +218,10 @@ env[strike]={
       show(u,v,visuals.earth,350);
       for(const t of around(u,v,350)) hurt(u,t,u.GetMaxMana());
     } else if(organic(u,v)) {
-      if(s.raw==="nane") mark(u,v,poison,3.05);
+      if(s.raw==="nane") {enemySpell(u,"ACvs",v);mark(u,v,poison,3.05);}
       if(s.raw==="nfel") {
         const burn=Math.min(10,v.GetMana());
-        if(burn>0) {v.SetMana(v.GetMana()-burn);hurt(u,v,burn);}
+        if(burn>0) {enemySpell(u,"A068",v);v.SetMana(v.GetMana()-burn);hurt(u,v,burn);}
       }
       const gun=s.raw==="hrif";
       if((gun || s.raw==="nubw") && RandomInt(1,100)<=(gun?10:20)) {
@@ -290,6 +297,7 @@ env[life]={
     u.AddNewModifier(u,undefined,ghost,{duration:7.1});
     u.SetContextThink(DoUniqueString("wtd_siege_rebirth"),()=>{
       if(active(u)===s && u.HasModifier(ghost)) {
+        enemySpell(u,"ACrn");
         u.SetHealth(u.GetMaxHealth());u.SetMana(u.GetMaxMana());
         u.RemoveModifierByName(ghost);
         show(u,u,visuals.heal,200);

@@ -100,7 +100,7 @@ function spawnPoint(g:Group,index:number) {
   if(sites) return point(anchor,sites[index][0],sites[index][1]);
   if(anchor.startsWith("wild_")) return wildPoint(raw,g.serial);
   let dx=0,dy=0;
-  if(raw==="n00U" || raw==="n00V") {dx=raw==="n00U"?-160:160;dy=540;}
+  if(raw==="n00U" || raw==="n00V") {dx=raw==="n00U"?-103:103;dy=348;}
   if(g.count>1) {
     // 关兵与资源怪在各自场地内换位。塔阵、舰队的实例仍保留归属点。
     const angle=g.serial*2.4;

@@ -6,10 +6,10 @@ import {point} from "./locations";
 import {festivalLoot,storyParticipant} from "./loot";
 
 const interval=900,lifetime=420;
-// J5550–5551，按东卷地形的 1.55 倍映射。兜底点在各自区域内，与入口连通。
+// J5550–5551，使用原图矩形。兜底点在各自区域内，与入口连通。
 const regions=[
-  {name:"常山",entry:"wtd_c01_entry",x1:5216,y1:-9568,x2:8288,y2:-3584,x:10109,y:-9734},
-  {name:"虎牢关",entry:"wtd_c02_entry",x1:2816,y1:-2688,x2:9280,y2:7456,x:6389,y:5026}
+  {name:"常山",entry:"wtd_c01_entry",x1:5216,y1:-9568,x2:8288,y2:-3584,x:6522,y:-6280},
+  {name:"虎牢关",entry:"wtd_c02_entry",x1:2816,y1:-2688,x2:9280,y2:7456,x:4122,y:3243}
 ];
 type Visit={round:number;region:typeof regions[number];end:number;unit?:CDOTA_BaseNPC;closed?:boolean};
 let visit:Visit|undefined;
@@ -75,8 +75,8 @@ export function nianPoint() {
   const r=visit.region,entry=point(r.entry);
   if(!entry) return;
   for(let i=0;i<=24;i++) {
-    const x=i===24?r.x:Math.round(RandomFloat(r.x1,r.x2)*1.55);
-    const y=i===24?r.y:Math.round(RandomFloat(r.y1,r.y2)*1.55);
+    const x=i===24?r.x:RandomInt(r.x1,r.x2);
+    const y=i===24?r.y:RandomInt(r.y1,r.y2);
     const p=GetGroundPosition(Vector(x,y,0),undefined);
     if(p.__sub(entry).Length2D()<700 || !GridNav.IsTraversable(p) || GridNav.IsBlocked(p)) continue;
     if(GridNav.CanFindPath(entry,p)) return p;

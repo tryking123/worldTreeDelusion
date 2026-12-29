@@ -25,10 +25,10 @@
           <Label id="AtlasHeading" />
           <Panel id="AtlasPlaces" />
           <Panel id="AtlasCamera">
-            <Label class="AtlasNote" text="镜头距离  ·  聊天输入 JT2000" />
+            <Label class="AtlasNote" text="镜头距离  ·  聊天输入 JT2600" />
             <Panel id="AtlasCameraRow">
               <Button id="AtlasNear"><Label text="−" /></Button>
-              <Label id="AtlasDistance" text="2000" />
+              <Label id="AtlasDistance" />
               <Button id="AtlasFar"><Label text="＋" /></Button>
               <Button id="AtlasDefault"><Label text="复位" /></Button>
             </Panel>

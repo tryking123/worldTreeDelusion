@@ -1,7 +1,7 @@
 import {Actor,Combat,Effect,abilityName,live} from "../combat";
 import {award} from "../playerHero";
 import {heroXP} from "../experience";
-import {actions,lessons,scrolls} from "./actions";
+import {actions,fiveGatesFerry,lessons,scrolls} from "./actions";
 import {unlockPrices} from "./contracts";
 import {legacy} from "./legacy";
 import {gear,gearSets} from "./gear";
@@ -139,7 +139,7 @@ export function beginSweep() {
           }
           if(id==="schl") friend.SetHealth(50);
           if(id==="woms") {enemy.SetMaxMana(150);enemy.SetMana(150);}
-          if(id==="I01M") FindClearSpaceForUnit(h,Vector(5406,-12698,0),true);
+          if(id==="I01M") FindClearSpaceForUnit(h,Vector(fiveGatesFerry.x,fiveGatesFerry.y,0),true);
           h.SetCursorCastTarget(aim ?? (targetMode==="point"?undefined:targetMode==="enemy"||targetMode==="both"?enemy:
             ["tmsc","ssan","spre","stwp","schl","stel"].includes(id)?friend:h));
           h.SetCursorPosition(Vector(o.x+240,o.y+60,o.z));

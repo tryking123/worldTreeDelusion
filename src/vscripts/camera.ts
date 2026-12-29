@@ -14,7 +14,8 @@ function requestedDistance(input:string) {
     if(digits[i]<"0" || digits[i]>"9") return;
     value=Math.min(3500,value*10+Number(digits[i]));
   }
-  return value===0?2000:Math.max(500,value);
+  // JT0 交由客户端按舆图的默认镜头距离复位。
+  return value===0?0:Math.max(500,value);
 }
 
 const following:Partial<Record<PlayerID,boolean>>={};

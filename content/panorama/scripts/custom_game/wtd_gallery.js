@@ -10,6 +10,7 @@
       $.Schedule(.5,start); return;
     }
     built = true;
+    const heroes = WTD_CATALOG.concat(WTD_INHERITED);
     const page = i => GameEvents.SendCustomGameEventToServer("wtd_gallery_step",{page:i});
     const gallery = $.CreatePanel("Panel",root,"Gallery");
     gallery.style.width = "100%"; gallery.style.height = "490px";
@@ -36,7 +37,7 @@
       }
       list.push({card,scene,name,imgs});
     }
-    for(let n=0;n<Math.ceil(WTD_CATALOG.length/7);n++) button(String(n+1),()=>page(n));
+    for(let n=0;n<Math.ceil(heroes.length/7);n++) button(String(n+1),()=>page(n));
     button("收起",()=>{
       gallery.visible=false;bar.visible=false;gallery.RemoveAndDeleteChildren();page(-1);GameUI.SetCameraDistance(1134);
       GameUI.SetCameraTargetPosition(Entities.GetAbsOrigin(Players.GetPlayerHeroEntityIndex(0)),.1);
@@ -45,7 +46,7 @@
       if(!root.IsValid())return;
       current=Number(e.page);
       list.forEach((v,i)=>{
-        const h=WTD_CATALOG[current*7+i];
+        const h=heroes[current*7+i];
         v.card.visible=!!h;
         if(!h)return;
         v.scene.RemoveAndDeleteChildren();

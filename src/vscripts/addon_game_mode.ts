@@ -1,4 +1,5 @@
 import {assignCustomHero,playerOf} from "./playerHero";
+import {publishTitle} from "./playerTitle";
 import {installGallery} from "./gallery";
 import {localSkins,appearanceModel} from "./skin";
 import {skillParticles} from "./skillVisuals";
@@ -17,13 +18,14 @@ import {attachArmor,setupAttributes} from "./armor";
 import {installLab} from "./items/lab";
 import {installBonuses} from "./items/passives";
 import {installStorage} from "./items/storage";
-import {startingItems} from "./items/starting";
+import {activateVip,openingItems,startingItems} from "./items/starting";
 import {exchange,inventory,labels,notify} from "./items/state";
 import {eastOrder,installEast} from "./east/interaction";
 import {canPickEastLoot,installEastLoot} from "./east/loot";
 import {precacheEast} from "./east/locations";
 import {installSelectionPause} from "./selectionPause";
 import {installCamera} from "./camera";
+import {installAudio,orderSound,precacheAudio,readySound} from "./audio";
 import {coldStarParticle} from "./items/coldStar";
 
 declare global {
@@ -67,6 +69,9 @@ function setup() {
   const trial=growth || trialEnabled() || items || sweep;
   const inspect=IsInToolsMode() && !IsDedicatedServer() && !!GlobalSys.CommandLineCheck("-wtd_ui_trial");
   const east=GetMapName()==="wtd_east" && !trial && !gallery && !inspect;
+  if(!gallery) installAudio();
+  // 两卷允许查看未探索区域的地形，敌方单位仍受昼夜视野和侦察效果限制。
+  if(GetMapName()==="wtd_east" || GetMapName()==="wtd_west") mode.SetUnseenFogOfWarEnabled(false);
   let started=false;
   if(gallery) {
     installGallery();
@@ -97,6 +102,7 @@ function setup() {
     if(order===UnitOrder.PURCHASE_ITEM || order===UnitOrder.SELL_ITEM ||
         order===UnitOrder.SET_ITEM_MARK_FOR_SELL || order===UnitOrder.PREGAME_ADJUST_ITEM_ASSIGNMENT) return false;
     eastOrder(e.issuer_player_id_const);
+    if(!gallery) orderSound(e);
     return true;
   },mode);
   setupLevels(mode);
@@ -124,7 +130,6 @@ function setup() {
       for(let i=0;i<DOTA_MAX_TEAM_PLAYERS;i++) {
         const pid=i as PlayerID,id=selected[pid];
         if(!id || !PlayerResource.IsValidPlayerID(pid) || PlayerResource.GetTeam(pid)!==DotaTeam.GOODGUYS) continue;
-        const items=["I0IL",...(startingItems[id] ?? [])];
         let attempts=0;
         mode.SetContextThink("wtd_opening_"+pid,()=>{
           const h=PlayerResource.GetSelectedHeroEntity(pid) as Actor|undefined;
@@ -133,10 +138,15 @@ function setup() {
             print("[WTD] missing opening hero",pid,id);
             return undefined;
           }
+          const bag=inventory(h);
+          if(bag.counters.startingGear===1) return undefined;
+          const items=bag.counters.pack===1?["I0IL",...(startingItems[id] ?? [])]:openingItems(id);
           if(exchange(h,[],items,undefined,0,true)) {
-            inventory(h).counters.startingGear=1;
-            notify(h,"开局获得 · "+items.map(key=>labels[key]).join("、")+
-              (items.length>1?"。武器移到主栏生效，勋章和符石放随身背包也生效":""));
+            activateVip(bag);
+            publishTitle(h);
+            bag.counters.startingGear=1;
+            notify(h,"本局 VIP 已开启 · "+items.map(key=>labels[key]).join("、")+
+              "。行囊中使用勋章领爆竹和木材，VIP 礼包可按等级领取");
           } else notify(h,"开局物品发放失败，请检查背包空间",false);
           return undefined;
         },.15);
@@ -168,6 +178,7 @@ function setup() {
   },undefined);
   function equip(h:Actor,id:string,pid:PlayerID) {
     prepare(h,id,east);
+    if(!gallery) readySound(h);
     if(!h.HasModifier("modifier_wtd_inventory")) h.AddNewModifier(h,undefined,"modifier_wtd_inventory",{});
     selected[pid]=id;
     CustomNetTables.SetTableValue("wtd_selection",String(pid),{id,deadline});
@@ -216,6 +227,7 @@ function setup() {
 }
 
 env.Precache=function(this:void,context:CScriptPrecacheContext) {
+  precacheAudio(context);
   precacheEast(context);
   PrecacheResource("particle",coldStarParticle,context);
   PrecacheUnitByNameSync("npc_wtd_bear",context);

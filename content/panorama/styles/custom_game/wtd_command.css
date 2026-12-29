@@ -3,6 +3,35 @@
   height: 100%;
   font-family: Radiance, "Microsoft YaHei";
 }
+#WtdTitleLayer {
+  width: 100%;
+  height: 100%;
+}
+.HeroTitle {
+  width: 380px;
+  height: 32px;
+}
+.HeroTitleStrip {
+  horizontal-align: center;
+  flow-children: right;
+  height: 32px;
+}
+.HeroTitleStrip Image {
+  width: 42px;
+  height: 30px;
+  vertical-align: center;
+}
+.HeroTitleStrip Label {
+  vertical-align: center;
+  max-width: 330px;
+  white-space: nowrap;
+  text-overflow: shrink;
+  font-size: 19px;
+  font-weight: bold;
+  text-shadow: 0px 1px 3px 3 #000;
+  background-color: gradient(linear, 0% 0%, 100% 0%, from(#07121a00), color-stop(0.12,#07121ac9), color-stop(0.88,#07121ac9), to(#07121a00));
+  padding: 1px 10px 2px;
+}
 #Command {
   horizontal-align: right;
   margin-top: 138px;

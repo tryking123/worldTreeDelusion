@@ -413,7 +413,7 @@ export const names: [string,string,number?][] = [
   ["I0BE","黯夜寒星-超级版"],
   ["I0BF","购买vip"],
   ["I0BG","领取vip礼包"],
-  ["I0BH","vip礼包"],
+  ["I0BH","VIP 礼包"],
   ["I0BI","神速神符"],
   ["I0BJ","10000金币"],
   ["I0BK","转职"],

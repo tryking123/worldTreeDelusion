@@ -6,12 +6,13 @@ import {healingWave} from "./procExtras";
 import {Actor,Combat,live} from "../combat";
 import {learnSkill} from "../book";
 import {award,balance,playerOf,spend} from "../playerHero";
-import {actions,arrivalSpread,destinations,gates,lessons,potions,scrolls,titles} from "./actions";
+import {actions,arrivalSpread,destinations,fiveGatesFerry,gates,inspectWeapons,lessons,potions,scrolls,titles} from "./actions";
 import {addBaseStats,eatFruit,isFruit} from "./fruit";
 import {gear,GearBonus} from "./gear";
-import {runeStage} from "./growth";
-import {medalStatus,upgradeMedal} from "./medal";
+import {growth,runeStage} from "./growth";
+import {claimMedalGift,medalGiftMessage,medalStatus,upgradeMedal} from "./medal";
 import {carriedRune} from "./passives";
+import {vipLevels,vipRewards} from "./starting";
 import {starfall} from "./coldStar";
 import {breakLegacyInvisibility,legacy,legacySource,useLegacy} from "./legacy";
 import {processItem,workshop} from "./workshop";
@@ -42,9 +43,10 @@ function craft(h:Actor,id:string,slot:number) {
   notify(h,r.message+(r.give.length>0?" · "+r.give.map(k=>labels[k]).join("、"):""));
 }
 
-function firecracker(c:Combat,slot:number) {
-  const h=c.h,b=inventory(h),r=RandomInt(1,70);
+function firecracker(h:Actor,slot:number,quickEnt?:number) {
+  const b=inventory(h);
   if((b.counters.wood ?? 0)<1) return "开启需要 1 木材";
+  const r=RandomInt(1,70);
   const prizes:Record<number,string>={1:"I03C",2:"I0AG",3:"I04X",61:"I0DX",62:"I0DP",63:"I0DW",64:"I0DV",
     66:"I0HV",67:"I09M",68:"I09N",69:"I09O",70:"I09P"};
   if(r===4 && RandomInt(1,2)===1) prizes[4]="I04Y";
@@ -64,18 +66,20 @@ function firecracker(c:Combat,slot:number) {
       b.permanent[prop]=(b.permanent[prop] ?? 0)+(stat[prop] ?? 0);
     }
   }
-  notify(h,"爆竹 · "+result);
+  notify(h,"爆竹 · "+result,true,0,quickEnt);
 }
 
 // 固定点被障碍覆盖时只在近处找落脚格。随机点优先在原传送区内抽取。
 function destination(id:string,h:Actor) {
   const [x,y]=destinations[id],spread=arrivalSpread[id];
+  // 木头房等传送区边缘有孤立的可走格，随机落点必须与传送区中心连通。
+  const center=spread!==undefined?GetGroundPosition(Vector(x,y,0),h):undefined;
   for(let i=0;i<17;i++) {
     const radius=i<=8?64:128;
     const dx=spread!==undefined?(i===16?0:RandomInt(-spread[0],spread[0])):i===0?0:Math.cos(i*Math.PI/4)*radius;
     const dy=spread!==undefined?(i===16?0:RandomInt(-spread[1],spread[1])):i===0?0:Math.sin(i*Math.PI/4)*radius;
     const p=GetGroundPosition(Vector(x+dx,y+dy,0),h);
-    if(!GridNav.IsBlocked(p) && GridNav.IsTraversable(p)) return p;
+    if(!GridNav.IsBlocked(p) && GridNav.IsTraversable(p) && (!center || i===16 || GridNav.CanFindPath(center,p))) return p;
   }
 }
 
@@ -85,7 +89,7 @@ function consume(id:string,c:Combat,item:Instance):string|undefined {
   if(titles[id]) return enableTitle(h,id);
   if(destinations[id]) {
     if(GetMapName()!=="wtd_east") return "此传送点仅存在于东卷";
-    if(id==="I01M" && c.dist(c.o,Vector(5406,-12698,0))>620) return "请靠近五关渡口再渡海";
+    if(id==="I01M" && c.dist(c.o,Vector(fiveGatesFerry.x,fiveGatesFerry.y,0))>400) return "请靠近五关渡口再渡海";
     const p=destination(id,h);
     if(!p) return "落点不可通行";
     if(id==="I08A" && h.GetLevel()<100) return "心魔挑战需要100级";
@@ -167,7 +171,6 @@ function boost(h:Actor,group:string,seconds:number,bonus:GearBonus) {
 function special(id:string,c:Combat,it:Instance):string|undefined {
   const h=c.h,b=inventory(h),all=h.GetStrength()+h.GetAgility()+h.GetIntellect(false);
   if(legacy[id]) return useLegacy(id,c,b);
-  if(id==="I0IL") return upgradeMedal(h,it,true);
   if(id==="I00W") c.summon(c.o,70,c.ad*0.75,h.GetMaxHealth()/2,"spirit");
   else if(id==="I02M") c.t.AddNewModifier(h,it,"modifier_eul_cyclone",{duration:2.5});
   else if(id==="I02S") for(const t of c.enemies(c.p,500)) c.buff(t,4,{silence:true},"staff");
@@ -219,12 +222,13 @@ function special(id:string,c:Combat,it:Instance):string|undefined {
   }
 }
 
-// 快捷消耗只开放无需选目标的即时消耗品，符石有独立的施法校验。
+// 除按档领取的 VIP 礼包外，只开放无需选目标的即时消耗品。符石有独立的施法校验。
 export function canQuickUse(id:string) {
+  if(id==="I0BH") return true;
   const a=actions[id] ?? legacy[id];
   return a!==undefined && !a.keep && a.mode===undefined && (a.castPoint ?? 0)===0 &&
     gear[id]===undefined && workshop[id]===undefined && storyItems[id]===undefined &&
-    !["I00G","I00H","I00I","I08A","I08C","I0BK","I09L","I09Q"].includes(id);
+    !["I00G","I00H","I00I","I08A","I08C","I0BK","I09L"].includes(id);
 }
 
 function canUseCarried(h:Actor) {
@@ -294,6 +298,25 @@ function useItem(item:Instance,quick?:{slot:number;target?:CDOTA_BaseNPC;point?:
   const quickEnt=quick?item.entindex():undefined;
   const deny=(message:string)=>{item.EndCooldown();notify(h,message,false,0,quickEnt);};
   if(index<0) return deny("请放入主物品栏");
+  // 开局勋章重复按键不扣金币，强化走行囊按钮或 -xz。测试品只保留原强化行为。
+  if(id==="I0IL") {
+    const opening=item.labOwner===undefined;
+    const reason=opening?claimMedalGift(h,item,true):upgradeMedal(h,item,true);
+    if(reason) deny(reason);
+    else notify(h,opening?medalGiftMessage:"纪念勋章 "+medalStatus(item));
+    return;
+  }
+  if(inspectWeapons.includes(id)) {
+    const [needed,next]=growth[id];
+    notify(h,labels[id]+" · 熟练度 "+(item.kills ?? 0)+"/"+needed+" · 下一阶 "+labels[next]);
+    return;
+  }
+  if(id==="I09Q") {
+    const reason=firecracker(h,index,quickEnt);
+    if(reason) deny(reason);
+    else if(quick) breakLegacyInvisibility(h);
+    return;
+  }
   if(b.counters.sparring===1 && (destinations[id] || storyItems[id])) return deny("比武期间不能传送或使用任务道具");
   if(id==="I08C" || id==="I0BK" || id==="I09L") {
     const reason=ascend(h,index,id);
@@ -321,12 +344,15 @@ function useItem(item:Instance,quick?:{slot:number;target?:CDOTA_BaseNPC;point?:
     }
   }
   if(id==="I0BH") {
+    if(!ownedBy(h,item)) return deny("请领取自己的 VIP 礼包");
     const i=b.counters.gift ?? 0;
-    if(i>=4 || h.GetLevel()<[1,10,20,30][i]) return deny(i>=4?"本局已全部领取":"尚未达到下次领取等级");
-    const prize=["I0BI","I0A5","I002","I0CX"][i];
-    if(!exchange(h,i===3?[index]:[],[prize],item.labOwner)) return deny("请腾出一个空格");
+    if(i>=vipLevels.length) return deny("本局已全部领取");
+    if(h.GetLevel()<vipLevels[i]) return deny("下次领取需要 "+vipLevels[i]+" 级");
+    const prize=vipRewards[i],last=i===vipRewards.length-1;
+    if(!exchange(h,last?[index]:[],[prize],item.labOwner)) return deny("请腾出一个空格");
     b.counters.gift=i+1;
-    notify(h,"已领取 "+labels[prize]);
+    if(quick && !last) item.StartCooldown(actions.I0BH.cd!);
+    notify(h,"VIP 礼包 · 已领取 "+labels[prize]+(last?"":"，下次 "+vipLevels[i+1]+" 级"),true,0,quickEnt);
     return;
   }
   if(id==="I00G" || id==="I00I") {
@@ -344,11 +370,6 @@ function useItem(item:Instance,quick?:{slot:number;target?:CDOTA_BaseNPC;point?:
   // 末次使用会销毁物品。持续效果、定时伤害和召唤物使用英雄常驻技能作为来源。
   const source=legacy[id] && !action.keep ? legacySource(h) ?? item : item;
   const c=new Combat(h,source,target,0,action?.mode==="point"?(quick?quick.point:item.GetCursorPosition()):target.GetAbsOrigin());
-  if(id==="I09Q") {
-    const reason=firecracker(c,index);
-    if(reason) deny(reason);
-    return;
-  }
   // 主动符石首次只切换装备，不消耗法力。失败返还本次施法消耗。
   const mana=actions[id]?.mana ?? 0;
   if(h.GetMana()<mana) return deny("法力不足，需要 "+mana+" 点法力");
@@ -368,5 +389,5 @@ function useItem(item:Instance,quick?:{slot:number;target?:CDOTA_BaseNPC;point?:
     if(left>1) item.SetCurrentCharges(left-1);
     else h.RemoveItem(item);
   }
-  notify(h,id==="I0IL"?"纪念勋章 "+medalStatus(item):"已使用 "+labels[id],true,0,quickEnt);
+  notify(h,"已使用 "+labels[id],true,0,quickEnt);
 }

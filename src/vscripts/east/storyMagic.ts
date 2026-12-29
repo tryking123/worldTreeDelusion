@@ -1,4 +1,5 @@
 import {live,particle} from "../combat";
+import {enemySpell} from "../audio";
 import type {Effect} from "../combat";
 import type {Boost} from "../kits/types";
 import {monsterStats} from "./monsters";
@@ -25,11 +26,12 @@ export function ready(s:Boss) {
   const u=s.u;
   return valid(s) && !u.IsStunned() && !u.IsSilenced() && !u.IsHexed() && !u.IsInvulnerable();
 }
-export function pay(s:Boss,id:string,mana:number,cd:number,reset=false) {
+export function pay(s:Boss,id:string,mana:number,cd:number,target?:Unit,reset=false) {
   const now=GameRules.GetGameTime();
   if(!ready(s) || (!reset && (s.ready[id] ?? 0)>now) || s.u.GetMana()<mana) return false;
   s.ready[id]=now+cd;
   if(mana>0) s.u.SetMana(s.u.GetMana()-mana);
+  enemySpell(s.u,id,target);
   return true;
 }
 export function hostile(s:Boss,t:Unit|undefined,physical=false):t is Unit {

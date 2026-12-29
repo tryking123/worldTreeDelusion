@@ -32,6 +32,9 @@ Thumbs.db
 /game/scripts/npc/portraits_custom.txt
 /content/models/wtd_war3/
 /content/materials/wtd_war3/
+/content/sounds/wtd_war3/
+/content/soundevents/wtd_war3.vsndevts
+/game/scripts/npc/wtd_sounds.txt
 
 # 由 TypeScript 和 Workshop Tools 生成
 /game/scripts/vscripts/

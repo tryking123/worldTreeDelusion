@@ -90,7 +90,8 @@ export function exchange(h:Actor,indices:number[],give:string[],lab?:PlayerID,ti
     const a=(labels[id] && CreateItem(key(id),undefined,h)) as Instance|undefined;
     if(!a) {for(const it of created) UTIL_Remove(it);return false;}
     a.labOwner=lab;
-    if(id==="I08B" || id==="I00G" || id==="I00H") a.bound=playerOf(h);
+    // 独立创建的自定义英雄可能没有原生购买者，勋章沿用服务器登记的玩家归属。
+    if(id==="I0IL" || id==="I0BH" || id==="I08B" || id==="I00G" || id==="I00H") a.bound=playerOf(h);
     const direct=taken.length===0 && lab!==undefined;
     a.originTier=created.length===0 && tier!==undefined ? tier : direct?sourceOf(id):0;
     if(charges[id]) a.SetCurrentCharges(charges[id]);

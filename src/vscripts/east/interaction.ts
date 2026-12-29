@@ -153,7 +153,7 @@ function update(pid:PlayerID,s:Session) {
     const mark=c.pin==="board" || c.pin==="story"?"!":distance<=256?"…":"";
     near.push({id:c.id,name:c.name,role:c.role,mark,entity:u.entindex(),range:Math.ceil(distance)});
   }
-  const earned=syncTitles(h,alive);
+  const earned=syncTitles(h);
   if(earned.length>0) s.message=s.message.length>0?s.message+" · "+earned:earned;
   if(s.npc!=="" && !inRange(h,byId[s.npc],256)) open(s);
   const c=byId[s.npc],options=c!==undefined?menu(h,c):[],tasks=questTrack(h);

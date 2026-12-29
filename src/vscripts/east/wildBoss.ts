@@ -1,7 +1,10 @@
 import {Actor,live,particle,visuals} from "../combat";
+import {enemySpell} from "../audio";
 import {inventory,notify} from "../items/state";
 import {playerOf} from "../playerHero";
 import {eastUnit} from "./cast";
+import {point} from "./locations";
+import {grounds} from "./wild";
 import type {Enemy} from "./monsterUnit";
 
 // 战斗状态只跟随这次出生的实体。删除、招降或回营后，旧施法不能继续伤人。
@@ -119,6 +122,7 @@ function ready(u:Unit,s:Fight,now:number,cost:number,cool:number) {
 
 // J32236–68 网住目标后按施法时方向突进 0.3 秒。落脚前先检查地形连通性。
 function rush(u:Unit,s:Fight,v:Unit) {
+  enemySpell(u,"ACen",v);
   const start=u.GetAbsOrigin(),end=v.GetAbsOrigin(),blink=s.blink;
   v.AddNewModifier(u,undefined,root,{duration:3});
   beam(u,v,"zuus/zuus_arc_lightning_head");
@@ -134,14 +138,15 @@ function rush(u:Unit,s:Fight,v:Unit) {
   },.05);
 }
 
-// J32275–32320 蜘蛛感应。原图区域 048 按东卷地形比例还原，避免随机跳出营地。
+// J32275–32320 蜘蛛感应。与出生点共用区域 048，避免随机跳出营地。
 function evade(u:Unit) {
   const start=u.GetAbsOrigin(),angle=RandomFloat(0,Math.PI*2);
+  const [cx,cy,rx,ry]=grounds.nsbm;
   let x=start.x+256*Math.cos(angle),y=start.y+256*Math.sin(angle);
   for(let i=0;i<12;i++) {
-    if(i>0 || Math.abs(x+12896)>1686 || Math.abs(y-11482)>818) {
-      x=-12896+RandomInt(-1686,1686);
-      y=11482+RandomInt(-818,818);
+    if(i>0 || Math.abs(x-cx)>rx || Math.abs(y-cy)>ry) {
+      x=cx+RandomInt(-rx,rx);
+      y=cy+RandomInt(-ry,ry);
     }
     const p=GetGroundPosition(Vector(x,y,start.z),u);
     if(!GridNav.IsTraversable(p) || GridNav.IsBlocked(p) || !GridNav.CanFindPath(start,p)) continue;
@@ -156,6 +161,7 @@ function evade(u:Unit) {
 // 并非 GetEnumUnit。周围单位越多，原目标受到的次数越多，施法者只回复一次。
 function coil(u:Unit,v:Unit) {
   if(!foe(u,v) || v.IsMagicImmune()) return;
+  enemySpell(u,"ACdc",v);
   beam(u,v,"rubick/rubick_fade_bolt_head");
   const count=around(u,v.GetAbsOrigin(),375,UnitTargetFlags.MAGIC_IMMUNE_ENEMIES+UnitTargetFlags.INVULNERABLE).length;
   for(let i=0;i<count && live(u) && live(v);i++) burn(u,v);
@@ -178,6 +184,7 @@ function flame(u:Unit,p:Vector,phoenix:boolean) {
   };
   later(u,windup,()=>{
     if(u.IsStunned() || u.IsSilenced()) return;
+    enemySpell(u,phoenix?"A0FR":"Abof",undefined,p);
     pulse(true);
     const step=phoenix ? .33 : .5;
     for(let i=1;i<=(phoenix?5:2);i++) later(u,step*i,()=>pulse(false));
@@ -198,15 +205,19 @@ export function wildBossTick(raw:string,u:Unit,now:number) {
     u.CanEntityBeSeenByMyTeam(target)?target:around(u,p,range,UnitTargetFlags.FOW_VISIBLE+UnitTargetFlags.NO_INVIS)[0];
   if(!foe(u,v)) return;
   if(raw==="ninf" && ready(u,s,now,1,2)) {
+    enemySpell(u,"A065",v);
     // A065 凤凰火焰，J31804–08 负标记命中后再等半秒。
     ground(u,v.GetAbsOrigin(),"leshrac/leshrac_split_earth_aoe",100,.5);
     later(u,.5,()=>{if(foe(u,v)) {ground(u,v.GetAbsOrigin(),visuals.fire,100);burn(u,v);}});
   } else if(raw==="nsbm" && ready(u,s,now,20,10)) rush(u,s,v);
   else if(raw==="nbld" && ready(u,s,now,75,8)) coil(u,v);
-  else if(raw==="ngrk" && !v.HasModifier(slow) && ready(u,s,now,50,8))
+  else if(raw==="ngrk" && !v.HasModifier(slow) && ready(u,s,now,50,8)) {
+    enemySpell(u,"ACsw",v);
     v.AddNewModifier(u,undefined,slow,{duration:v.IsHero()?10:20});
+  }
   else if(raw==="otbr" && ready(u,s,now,10,10)) flame(u,v.GetAbsOrigin(),false);
   else if(raw==="nwwd" && ready(u,s,now,0,30)) {
+    enemySpell(u,"A0FT");
     u.AddNewModifier(u,undefined,frenzy,{duration:10});
     ground(u,p,visuals.blood,150);
   }
@@ -248,6 +259,7 @@ function attack(u:Unit,s:Fight,v:Unit) {
   } else if(s.raw==="nbzd") {
     dragonReward(u,v);
     if(RandomInt(1,10)<=3) {
+      enemySpell(u,"Alit",v);
       ground(u,v.GetAbsOrigin(),visuals.storm,100);
       later(u,.1,()=>burn(u,v));
     }
@@ -257,12 +269,14 @@ function attack(u:Unit,s:Fight,v:Unit) {
     if(ready(u,s,now,100,10)) flame(u,v.GetAbsOrigin(),true);
   } else if(s.raw==="ntrd" && RandomInt(1,7)===1 && ready(u,s,now,100,25)) {
     // J32417–21 A0FS 风雪之力。
+    enemySpell(u,"A0FS");
     ground(u,u.GetAbsOrigin(),visuals.ice,800);
     for(const enemy of around(u,u.GetAbsOrigin(),800))
       enemy.AddNewModifier(u,undefined,howl,{duration:10});
   } else if(s.raw==="nlrv" && !u.IsIllusion() && RandomInt(1,7)===1) {
     // J32462–75 首次为 A0FV 魔免，之后每次触发交替 A0FW +9999 护甲。
     const physical=u.HasModifier(magic);
+    enemySpell(u,physical?"A0FW":"A0FV");
     u.RemoveModifierByName(physical?magic:armor);
     u.AddNewModifier(u,undefined,physical?armor:magic,{});
     ground(u,u.GetAbsOrigin(),physical?visuals.light:visuals.dark,180);
@@ -271,8 +285,8 @@ function attack(u:Unit,s:Fight,v:Unit) {
 
 // J28981–90 双头年兽只有 AInv。仅华雄攻击年兽的剧情特判将其移至 129 中心。
 function relocate(u:Unit,s:Fight) {
-  const p=GetGroundPosition(Vector(7415,868,0),u);
-  if(!GridNav.IsTraversable(p) || GridNav.IsBlocked(p)) return;
+  const p=point("wtd_c05_tree");
+  if(!p) return;
   FindClearSpaceForUnit(u,p,true);
   s.home=u.GetAbsOrigin();
 }
@@ -304,7 +318,12 @@ env[core]={
     const s=active(u);
     if(!s) return;
     if(s.raw==="nsbm" || s.raw==="nssp") {
-      if(foe(u,e.target) && !e.target.IsMagicImmune()) e.target.AddNewModifier(u,undefined,poison,{duration:3.05});
+      if(foe(u,e.target) && !e.target.IsMagicImmune()) {
+        enemySpell(u,"ACvs",e.target);
+        e.target.AddNewModifier(u,undefined,poison,{duration:3.05});
+      }
+    } else if(s.raw==="otbr" && foe(u,e.target)) {
+      enemySpell(u,"A06C",e.target);
     } else if((s.raw==="nwwd" || s.raw==="H00G") && e.original_damage>0) {
       const zhao=s.raw==="H00G",damage=e.original_damage*(zhao ? .55 : .4);
       if(zhao && s.pierce) {

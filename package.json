@@ -13,6 +13,7 @@
     "dota:check": "node src/scripts/links.mjs dota",
     "dota:link": "node src/scripts/links.mjs dota --link",
     "heroes": "node src/scripts/build-heroes.mjs",
+    "audio": "node src/scripts/build-audio.mjs",
     "heroes:report": "node src/scripts/hero-report.mjs",
     "build": "npm run heroes && tstl --project src/vscripts/tsconfig.json",
     "dev": "npm run build -- --watch",

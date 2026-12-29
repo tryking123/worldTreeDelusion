@@ -2,7 +2,7 @@ import {Actor,Combat,live} from "../combat";
 import {award,playerOf} from "../playerHero";
 import {exchange,idOf,Instance,inventory,labels,notify} from "./state";
 import {invite} from "./invitations";
-import {trialGear} from "./starting";
+import {activateVip,trialGear} from "./starting";
 import {hunts,storyItems,unlockPrices} from "./contracts";
 export {storyItems} from "./contracts";
 
@@ -223,12 +223,7 @@ export function useStory(h:Participant,item:Instance,id:string,index:number):str
     } else if(!use(id==="I0BG"?"I0BH":id==="I0HW"?"I09Q":undefined)) return "物品已变动";
     if(id==="I0BF") n.vip=1;
     else if(id==="I0HW") n.wood=(n.wood ?? 0)+1;
-    else {
-      n.pack=1;n.seed=(n.seed ?? 0)+100;
-      b.permanent.xpPct=(b.permanent.xpPct ?? 0)+30;
-      b.permanent.goldPct=(b.permanent.goldPct ?? 0)+20;
-      b.permanent.respawnReduction=(b.permanent.respawnReduction ?? 0)+3;
-    }
+    else activateVip(b);
     notify(h,"本局试用 · "+labels[id]+"，未扣平台积分");
     return;
   }

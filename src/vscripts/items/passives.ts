@@ -81,7 +81,7 @@ function refresh(m:Mod,h:Actor) {
     const item=h.GetItemInSlot(i) as Instance|undefined,id=idOf(item);
     if(!item || !id) continue;
     if(id==="I0IL") {
-      if(item.medal && !occupied[id]) {
+      if(item.medal && item.bound===playerOf(h) && !occupied[id]) {
         occupied[id]=true;
         add(stats,item.medal);
         worn.push({item,id,bonus:gear[id]});

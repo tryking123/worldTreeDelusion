@@ -1,6 +1,6 @@
 import {prepare} from "./book";
 import {Actor,live} from "./combat";
-import {roster} from "./roster";
+import {asura,roster} from "./roster";
 
 declare global {
   interface CustomGameEventDeclarations {
@@ -11,6 +11,7 @@ declare global {
 
 /** 只供显式指定 -wtd_gallery 的本地空局按页对照模型，不占用玩家英雄槽。 */
 export function installGallery() {
+  const heroes=[...roster,asura];
   let group:Actor[]=[],generation=0;
   CustomGameEventManager.RegisterListener("wtd_gallery_step",(source,e)=>{
     const pid=e.PlayerID;
@@ -20,11 +21,11 @@ export function installGallery() {
     const token=++generation;
     for(const h of group) if(IsValidEntity(h)) UTIL_Remove(h);
     group=[];
-    if(e.page<0 || e.page>=Math.ceil(roster.length/7)) return;
+    if(e.page<0 || e.page>=Math.ceil(heroes.length/7)) return;
     const page=e.page;
-    const center=GetGroundPosition(Vector(-8358,-6969,0),undefined);
+    const center=GetGroundPosition(Vector(-5392,-4496,0),undefined);
     CustomGameEventManager.Send_ServerToPlayer(client,"wtd_gallery_state",{page,x:center.x,y:center.y,z:center.z});
-    const row=roster.slice(page*7,page*7+7);
+    const row=heroes.slice(page*7,page*7+7);
     function show(i:number) {
       if(token!==generation || i>=row.length) return;
       const [id,,base]=row[i];

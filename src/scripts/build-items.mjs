@@ -146,15 +146,20 @@ function icon(name,cat,id) {
 }
 export async function buildItems(load,write,kv) {
   const {names}=await load("items/names"),{gear,gearSets}=await load("items/gear"),{workshop}=await load("items/workshop");
-  const {actions}=await load("items/actions"),{legacy}=await load("items/legacy");
+  const {actions,inspectWeapons}=await load("items/actions"),{legacy}=await load("items/legacy");
   const {growth,soulLimit,runeGrowth,runeBonuses}=await load("items/growth");
+  const englishActions={...en.englishActions};
+  for(const id of inspectWeapons) {
+    assert(growth[id] && !englishActions[id],id+" 查看武器缺少成长阶段或覆盖了其他主动效果");
+    englishActions[id]="Use in the main inventory to see this weapon's kill progress and next upgrade.";
+  }
   const {killIncome}=await load("items/killIncome");
   for(const id of Object.keys(killIncome)) assert(gear[id],id+" 缺少击杀奖励对应的装备");
   const {storyItems}=await load("items/contracts");
   const all={...actions,...legacy,...storyItems},ids=new Set(names.map(t=>t[0])),defs={},catalog=[],tokens={schinese:{},english:{}};
   assert.equal(ids.size,950);
   assert.deepEqual(Object.keys(en.englishNames).sort(),[...ids].sort());
-  assert.deepEqual(Object.keys(en.englishActions).sort(),[...Object.keys(actions),...Object.keys(legacy),...Object.keys(workshop)].sort());
+  assert.deepEqual(Object.keys(englishActions).sort(),[...Object.keys(actions),...Object.keys(legacy),...Object.keys(workshop)].sort());
   assert.deepEqual(Object.keys(en.englishSets).sort(),Object.keys(gearSets).sort());
   assert.equal(Object.keys(growth).length,49);
   for(const [id,[required,next]] of Object.entries(growth)) {
@@ -220,7 +225,7 @@ export async function buildItems(load,write,kv) {
       if(id==="I0FZ") lines.push(english?"1 in 7 chance to block damage.":"受伤时有 1/7 概率抵挡本次伤害。");
       if(["I0HJ","I0HO","I0H5"].includes(id)) lines.push(english?"Respawn in 4s. Shared cooldown 150s.":"阵亡后 4 秒复生，共享 150 秒冷却。");
       if(id==="I08A") lines.push(english?"Level 100 required. Defeat your mirror to earn a bound proof.":"需100级，击败心魔可获得本人绑定的证明。");
-      if(recipe||a) lines.push(english?(a?.english??en.englishActions[id]):recipe??a.desc);
+      if(recipe||a) lines.push(english?(a?.english??englishActions[id]):recipe??a.desc);
       if(runeGrowth[id]) {
         for(const [idx,kills] of runeGrowth[id].entries()) {
           lines.push((english?"Stage "+(idx+2)+" at "+kills+" kills · ":"累计 "+kills+" 杀升至"+(idx===0?"二":"三")+"阶 · ")+stats(runeBonuses[idx+2],english));

@@ -1,10 +1,10 @@
-import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
 import {dirname} from "node:path";
 import assert from "node:assert/strict";
 import ts from "typescript";
 import {buildItems} from "./build-items.mjs";
 import {importedModel} from "./war-models.mjs";
-import {warIcon} from "./war-art.mjs";
+import {vipIcon,warIcon} from "./war-art.mjs";
 
 // 名册和招式都是纯数据 + 回调，构建阶段只读取参数，不执行对局代码。
 function moduleURL(file) {
@@ -28,6 +28,18 @@ function kv(name,obj,pad="") {
   return pad+q(name)+"\n"+pad+"{\n"+rows.join("\n")+"\n"+pad+"}";
 }
 const {roster,asura}=await load("roster");
+// 未编译私有音频时保留载体原声，公开构建不登记本机事件。
+const sounds=".local/audio/bank.json";
+let audio={};
+if(process.env.WTD_PUBLIC!=="1" && existsSync(sounds) && existsSync("game/soundevents/wtd_war3.vsndevts_c")) {
+  const {bank,clips}=JSON.parse(readFileSync(sounds,"utf8"));
+  for(const id of clips) assert(existsSync("game/sounds/wtd_war3/"+id+".vsnd_c"),"缺少已编译音效 "+id);
+  for(const [id] of [...roster,asura]) assert(bank.hero[id]?.death,"缺少英雄死亡音 "+id);
+  for(const id of ["wtd_h000_q_fire","wtd_h01e_q_fire"]) assert(bank.skill[id]?.cast,"缺少切换音效 "+id);
+  for(const id of Object.values(bank.units)) assert(bank.monster[id],"缺少怪物音效 "+id);
+  audio=bank;
+}
+write("game/scripts/npc/wtd_sounds.txt",kv("WtdSounds",audio));
 const {heroStats}=await load("heroStats");
 const {heroLevelCap,heroXP,killExperience,chapterXpLimit,towerXpLimit}=await load("experience");
 // 用原图触发器校验累计经验和浮点精度，尤其是 75、111、150 级。
@@ -43,8 +55,15 @@ for(let i=1;i<=heroLevelCap;i++) {
   xpRows.push([i,required,heroXP[i],i===heroLevelCap?0:heroXP[i+1]-heroXP[i]].join(","));
 }
 write("docs/design/hero-experience.csv","\uFEFF"+xpRows.join("\n"));
-const {startingItems}=await load("items/starting");
+const {startingItems,openingItems,vipLevels,vipRewards}=await load("items/starting");
 const itemNames=new Map((await load("items/names")).names);
+assert.equal(vipLevels.length,vipRewards.length);
+for(const id of vipRewards) assert(itemNames.has(id),"VIP 礼包奖励不存在 "+id);
+for(const [id] of roster) {
+  const items=openingItems(id);
+  assert(items.length<=9 && items.every(key=>itemNames.has(key)) && new Set(items).size===items.length &&
+    items.includes("I0IL") && items.includes("I0BH"),"开局物品配置错误 "+id);
+}
 const {lessons,gates,bookSources}=await load("items/actions");
 const learn={};
 for(const [id,i] of Object.entries(lessons)) learn["qwer"[i]]={level:gates[i],name:itemNames.get(id),source:bookSources[i]};
@@ -103,6 +122,7 @@ for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roste
     ...heroVisuals(id,base,range),
     // 在客户端创建英雄前禁用载体穿戴。运行时替换模型无法卸下客户端独立生成的饰品。
     ...(skin?{...skin,DisableWearables:1}:{}),
+    ...(audio.hero?.[id]?{VoiceFile:""}:{}),
     Facets:""};
   for(let i=1;i<=24;i++) info["Ability"+i]="generic_hidden";
   const cards=[];
@@ -110,6 +130,7 @@ for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roste
     const key="wtd_"+id.toLowerCase()+"_"+"qwer"[i];
     assert(names[i] && sourceIds[i] && modes[s.mode] && s.desc && s.icon,key+" 缺少元数据");
     const always=s.mode==="passive";
+    if(!always && audio.skill) assert(audio.skill[key],"缺少主动技能音效 "+key);
     for(const time of [s.jobCd,s.rebirthCd]) {
       if(time!==undefined) assert(!always && Number.isFinite(time) && time>=0,key+" 成长冷却无效");
     }
@@ -133,7 +154,14 @@ for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roste
     tokens["DOTA_Tooltip_ability_"+key]=names[i];
     tokens["DOTA_Tooltip_ability_"+key+"_Description"]=s.desc.replaceAll("%","％");
     tokens["DOTA_Tooltip_ability_"+key+"_SummaryDescription"]=s.desc.replaceAll("%","％");
-    cards.push([key,names[i],s.desc,s.mode,cd,mana,ability.AbilityTextureName]);
+    const card=[key,names[i],s.desc,s.mode,cd,mana,ability.AbilityTextureName];
+    // 弓箭手的毒箭和火箭共用一个技能槽，原生栏与各个界面读取同一对图标。
+    if(key==="wtd_h000_q") {
+      const [,fire]=sourceIds[i].split("+");
+      ability.WtdAutoCastTexture=warIcon("skills",fire,"clinkz_searing_arrows");
+      card.push(ability.WtdAutoCastTexture);
+    }
+    cards.push(card);
   }
   tokens[hero]=name;tokens[custom]=name;
   heroes[custom]=info; list[hero]=1;
@@ -158,7 +186,7 @@ for(const [id,name,base,group,stat,range,promotion,names,sourceIds] of [...roste
     else icon="heroes/"+portrait;
     return {...r,icon};
   });
-  const starter=id===asura[0]?undefined:["I0IL",...(startingItems[id]??[])].map(key=>itemNames.get(key)).join("、");
+  const starter=id===asura[0]?undefined:openingItems(id).map(key=>itemNames.get(key)).join("、");
   preview.push({id,name,base,scene,tint,portrait,group,stat,range,promotion,skills:cards,extras,starter});
 }
 const units={
@@ -267,5 +295,5 @@ for(const lang of ["schinese","english"]) {
     DOTA_Tooltip_modifier_wtd_weaken:lang==="english"?"Weakened":"削弱",
     DOTA_Tooltip_modifier_wtd_weaken_Description:lang==="english"?"Base attack damage reduced.":"基础攻击力降低。"}}));
 }
-write("content/panorama/scripts/custom_game/wtd_catalog.js","// 由 npm run heroes 生成\nvar WTD_CATALOG = [\n"+preview.slice(0,-1).map(h=>JSON.stringify(h)).join(",\n")+"\n];\nvar WTD_INHERITED = "+JSON.stringify(preview.at(-1))+";\nvar WTD_LESSONS = "+JSON.stringify(learn)+";");
+write("content/panorama/scripts/custom_game/wtd_catalog.js","// 由 npm run heroes 生成\nvar WTD_CATALOG = [\n"+preview.slice(0,-1).map(h=>JSON.stringify(h)).join(",\n")+"\n];\nvar WTD_INHERITED = "+JSON.stringify(preview.at(-1))+";\nvar WTD_LESSONS = "+JSON.stringify(learn)+";\nvar WTD_VIP_ICON = "+JSON.stringify(vipIcon)+";");
 console.log("开局名册 "+roster.length+"，含继承职业 "+preview.length+"，主动 "+(4*preview.length-passive)+"，被动 "+passive+"，召唤物 "+Object.keys(summons).length+"，本机模型 "+Object.keys(previews).length);

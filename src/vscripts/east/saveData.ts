@@ -90,7 +90,7 @@ function attributes(h:Actor) {
 export function eastSnapshot(h:Survivor) {
   const pid=playerOf(h),b=inventory(h),n=b.counters,perm=h.wtdPerm ?? {},now=GameRules.GetGameTime();
   const counters=select(n,[
-    "startingGear","gift","deliveries","eastRebirth","eastLevel","titleEarned","mutant","attackFruit",
+    "startingGear","medalGift","vip","pack","gift","deliveries","eastRebirth","eastLevel","titleEarned","mutant","attackFruit",
     "starGold","starClaimed","starOwed","I000","I003","soulKills","centuryXp","wins","champions",
     "championArmor","emptyCity","A0U4","A0VC","A0K6"
   ]);

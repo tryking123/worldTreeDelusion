@@ -4,7 +4,7 @@ import { kits as b } from "./kits/b";
 import { kits as c } from "./kits/c";
 import type { Kits, Skill } from "./kits/types";
 import { abilityName, Actor, augment, Combat, live } from "./combat";
-import { applyAppearance } from "./skin";
+import { applyAppearance,appearanceModel } from "./skin";
 import { prepareAppearance } from "./heroAppearance";
 import { bindVisual,contactVisual } from "./skillVisuals";
 import { kits as inherited } from "./kits/asura";
@@ -50,13 +50,16 @@ export function learnSkill(hero:Actor,i:number,level:number) {
 export function prepare(hero:Actor,id:string,requireBooks=false) {
   if(!live(hero) || hero.IsIllusion() || !book[id]) return;
   hero.wtdId=id;
+  // 选将、复活、转生与修罗继承共用此处。只抬高基础视野下限，保留夜视道具的提升。
+  if(hero.GetBaseDayTimeVisionRange()<2400) hero.SetDayTimeVisionRange(2400);
+  if(hero.GetBaseNightTimeVisionRange()<1800) hero.SetNightTimeVisionRange(1800);
   if(requireBooks) {
     const pid=playerOf(hero);
     hero.wtdLessons=playerLessons[pid] ?? (playerLessons[pid]={});
   }
   if(!hero.wtdSpawn) hero.wtdSpawn=hero.GetAbsOrigin();
   if(!hero.HasModifier("modifier_wtd_runtime")) {
-    prepareAppearance(hero,id);
+    if(!appearanceModel(id)) prepareAppearance(hero,id);
     hero.wtdState={};
     hero.AddNewModifier(hero,undefined,"modifier_wtd_runtime",{});
   }

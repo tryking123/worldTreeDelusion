@@ -87,6 +87,16 @@
 .HudColumn { flow-children: down; }
 #HudItems .HudCell { width: 60px; height: 42px; margin-right: 4px; margin-bottom: 4px; }
 #HudItems .HudCell.Reserve { width: 53px; height: 27px; margin-left: 10px; margin-bottom: 3px; margin-right: 0px; }
+.ItemDragIcon {
+  width: 52px; height: 40px;
+  border: 1px solid #ffdb89; border-radius: 3px;
+  box-shadow: #000b 0px 2px 6px 1px;
+}
+#HudItems .HudCell.ItemDragging, #CmdBackpack .CmdSlot.ItemDragging { opacity: .42; }
+#HudItems .HudCell.ItemDropTarget, #CmdBackpack .CmdSlot.ItemDropTarget {
+  border-color: #ffdb89; background-color: #55452b; opacity: 1;
+  box-shadow: inset #f6c16288 0px 0px 6px 1px;
+}
 #BattleBar #HudItems .HudCell .HudCD { font-size: 18px; }
 #BattleBar #HudItems .HudCell .HudKey, #BattleBar #HudItems .HudCell .HudCost { font-size: 13px; padding: 0px 2px; }
 #BattleBar #HudItems .HudCell .HudCost { color: #f3e7c9; }

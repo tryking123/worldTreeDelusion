@@ -240,17 +240,80 @@
     armed = undefined;
     messageUntil = 0;
   }
-  function chooseItem(i) {
-    messageUntil = 0;
-    if (moving && i !== cell) {
-      if (Entities.GetItemInSlot(hero, cell) === moving && Entities.GetItemInSlot(hero, i) === bagRows[i].ent) {
-        Game.PrepareUnitOrders({
-          OrderType:dotaunitorder_t.DOTA_UNIT_ORDER_MOVE_ITEM, TargetIndex:i, AbilityIndex:moving,
-          UnitIndex:hero, OrderIssuer:PlayerOrderIssuer_t.DOTA_ORDER_ISSUER_PASSED_UNIT_ONLY,
-          Queue:false, ShowEffects:false
-        });
-      } else notify("物品位置发生变化，请重新选择");
+  // 行囊和战斗栏共用引擎的换格指令，物品实体、充能和背包冷却交给引擎维护。
+  function moveItem(from, to, source, target) {
+    if (from === to || source < 0 || !currentPanel() || hero < 0 || !Entities.IsValidEntity(hero) ||
+        hero !== Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID())) return;
+    if (Entities.GetItemInSlot(hero, from) !== source || Entities.GetItemInSlot(hero, to) !== target) {
+      if (tab === "Bag") notify("物品位置发生变化，请重新选择");
+      return;
     }
+    Game.PrepareUnitOrders({
+      OrderType:dotaunitorder_t.DOTA_UNIT_ORDER_MOVE_ITEM, TargetIndex:to, AbilityIndex:source,
+      UnitIndex:hero, OrderIssuer:PlayerOrderIssuer_t.DOTA_ORDER_ISSUER_PASSED_UNIT_ONLY,
+      Queue:false, ShowEffects:false
+    });
+    cell = to;
+  }
+  let itemDrag, released = false;
+  function draggingItem() { return !!itemDrag || released; }
+  function bindItemDrag(button, row, slot) {
+    button.SetDraggable(true);
+    $.RegisterEventHandler("DragStart", button, (_, callbacks) => {
+      if (itemDrag || !currentPanel() || hero < 0 || row.ent < 0 || !Entities.IsValidEntity(hero) ||
+          hero !== Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID()) ||
+          Players.GetLocalPlayerPortraitUnit() !== hero || Entities.GetItemInSlot(hero,slot) !== row.ent) return false;
+      // 拖动期间九格仍在刷新。只允许换到起拖时看到的物品或空格。
+      const before = [];
+      for (let i = 0; i < 9; i++) before.push(Entities.GetItemInSlot(hero,i));
+      const ghost = create("Image",root,"ItemDragIcon");
+      picture(ghost,row.pic.wtdFile);
+      callbacks.displayPanel = ghost;
+      callbacks.offsetX = 26;
+      callbacks.offsetY = 20;
+      moving = undefined;
+      itemDrag = {hero,slot,before,ghost};
+      button.AddClass("ItemDragging");
+      $.DispatchEvent("DOTAHideTextTooltip",button);
+      return true;
+    });
+    function canDrop(ghost) {
+      return itemDrag && itemDrag.ghost === ghost && itemDrag.slot !== slot && !itemDrag.dropped &&
+        itemDrag.hero === hero && currentPanel() && Players.GetLocalPlayerPortraitUnit() === hero &&
+        itemDrag.before[slot] === row.ent;
+    }
+    $.RegisterEventHandler("DragEnter", button, (_, ghost) => {
+      if (!canDrop(ghost)) return false;
+      button.AddClass("ItemDropTarget");
+      itemDrag.over = button;
+      return true;
+    });
+    $.RegisterEventHandler("DragLeave", button, () => {
+      button.RemoveClass("ItemDropTarget");
+      return true;
+    });
+    $.RegisterEventHandler("DragDrop", button, (_, ghost) => {
+      if (!canDrop(ghost)) return false;
+      itemDrag.dropped = true;
+      moveItem(itemDrag.slot,slot,itemDrag.before[itemDrag.slot],itemDrag.before[slot]);
+      return true;
+    });
+    $.RegisterEventHandler("DragEnd", button, (_, ghost) => {
+      if (!itemDrag || itemDrag.ghost !== ghost) return false;
+      button.RemoveClass("ItemDragging");
+      if (itemDrag.over) itemDrag.over.RemoveClass("ItemDropTarget");
+      ghost.DeleteAsync(0);
+      itemDrag = undefined;
+      // 同一帧的松键不再触发使用物品或打开行囊。
+      released = true;
+      $.Schedule(0, () => { released = false; });
+      return true;
+    });
+  }
+  function chooseItem(i) {
+    if (draggingItem()) return;
+    messageUntil = 0;
+    if (moving && i !== cell) moveItem(cell,i,moving,bagRows[i].ent);
     moving = undefined;
     cell = i;
   }
@@ -324,6 +387,7 @@
       const entry = info.slots && info.slots[String(i)];
       const current = entry && Number(entry.ent) === ent ? entry : undefined;
       row.medalRank = current && current.medalRank !== undefined ? Number(current.medalRank) : -1;
+      row.medalGift = row.medalRank >= 0 && Number(current.medalGift) === 1;
       row.quick = i >= 6 && row.medalRank < 0 && !!current && Number(current.quick) === 1;
       const active = current ? current.state : (i >= 6 ? "背包" : item ? "同步中" : passive ? "持有" : "可使用");
       const title = item ? item.name : (key ? $.Localize("#DOTA_Tooltip_ability_" + key) : "空位 " + (i + 1));
@@ -346,22 +410,22 @@
         detail(ent, title, key ? active : "", meta.join("  ·  ") + (medal ? "" : costs(ent, passive)),
           item ? item.desc : (key ? $.Localize("#DOTA_Tooltip_ability_" + key + "_Description") :
             "主栏有 6 格，背包有 3 格。选中一件物品，点击「移动到…」后再点目标格，可移动或交换物品。"),
-          !moving && (medal ? active === "生效中" && row.medalRank < 15 && (i >= 6 || !Abilities.IsMuted(ent))
+          !moving && (medal ? active === "生效中" && (row.medalGift || row.medalRank < 15) && (i >= 6 || !Abilities.IsMuted(ent))
             : rune || row.quick || (i < 6 && !passive && !Abilities.IsMuted(ent))));
         if (rune && !moving && !cooldown(ent)) {
           label($("#CmdUseText"), current.rune === "self" ? "施放符石" : (alt ? "调整符石按键" : "绑定符石按键"));
         }
-        if (medal && !cooldown(ent)) label($("#CmdUseText"), row.medalRank >= 15 ? "已满级" : "强化勋章");
+        if (medal && !cooldown(ent)) label($("#CmdUseText"), row.medalGift ? "领取补给" : row.medalRank >= 15 ? "已满级" : "强化勋章");
         if (row.quick && !moving && !cooldown(ent)) {
           const waiting = quickWait && quickWait.ent === ent;
           $("#CmdUse").enabled = !waiting && Entities.IsAlive(hero);
-          label($("#CmdUseText"), waiting ? "使用中…" : "快捷使用");
+          label($("#CmdUseText"), waiting ? "使用中…" : item && item.id === "I0BH" ? "领取礼包" : "快捷使用");
         }
       }
     }
     label($("#CmdTitle"), "装备与道具");
     label($("#CmdNote"), "主栏 " + occupied + " / 6" + (Number(info.fit) === 1 ? "    测试试穿中" : ""));
-    return moving ? "请选择目标格，再点原格可取消" : "点击物品查看说明与成长进度，交换时保留原有冷却";
+    return moving ? "请选择目标格，再点原格可取消" : "左键拖动物品可移动或交换，单击查看详情";
   }
   // 主栏、随身背包与仓库分别占 0–5、6–8、9–44。仓库实体不一定对客户端可见。
   function sendStore(action, from = -1, to = -1, source = -1, target = -1) {
@@ -523,7 +587,7 @@
       const lesson = locked(ent);
       const state = lesson ? lesson.text : mode + costs(ent, passive);
       const keys = key + (alt ? " / " + alt : "");
-      paint(rows[i], ent, !editingRune && spell === i, "spellicons/" + (fire ? "clinkz_searing_arrows" : s[6]), s[1], editing ?
+      paint(rows[i], ent, !editingRune && spell === i, "spellicons/" + (fire && s[7] ? s[7] : s[6]), s[1], editing ?
         (armed && armed.i === i ? "已选中，点另一行交换位置" : (passive ? "被动  ·  可交换位置" : alt ? "副键 " + alt : "可设置额外快捷键")) :
         state, 0, keys);
       if (spell === i && !editing) detail(ent, s[1], lesson ? "未学习" : passive ? "常驻" : keys, state, s[2], !passive && !lesson);
@@ -558,7 +622,8 @@
     label($("#CmdTitle"),"英雄属性");
     label($("#CmdNote"),"白字为基础，绿字为加成，红字为减益");
     label($("#CmdStatCombat"),heroStats.combat());
-    return "攻击按平均值显示，装备、技能与临时效果均计入合计。";
+    return Number(info.vip) === 1 ? "本局 VIP · 击杀经验 +30%  ·  击杀金币 +20%  ·  复活缩短 3 秒" :
+      "攻击按平均值显示，装备、技能与临时效果均计入合计。";
   }
   function draw() {
     if (!tab || !data || hero < 0) return;
@@ -568,7 +633,7 @@
     $("#CmdPortrait").SetHasClass("SquarePortrait",data.portrait.indexOf("npc_dota_hero_") !== 0);
     picture($("#CmdPortrait"), "heroes/" + (data.portrait || "npc_dota_hero_" + data.base));
     label($("#CmdHero"), (Number(info.job) ? data.promotion : data.name) + "   Lv." + Entities.GetLevel(hero) + " · " + (info.rebirth || 0) + " 转");
-    label($("#CmdHeroSub"), data.group + "  ·  " + ({力:"力量",敏:"敏捷",智:"智力"})[data.stat] + "  ·  " + "射程 " + Entities.GetAttackRange(hero));
+    label($("#CmdHeroSub"), (Number(info.vip) === 1 ? "VIP  ·  " : "") + data.group + "  ·  " + ({力:"力量",敏:"敏捷",智:"智力"})[data.stat] + "  ·  射程 " + Entities.GetAttackRange(hero));
     label($("#CmdWood"), "木材  " + (info.wood || 0));
     label($("#CmdSeed"), "种子  " + (info.seed || 0));
     const hint = tab === "Stats" ? drawStats() : tab === "Storage" ? drawStore() : tab === "Bag" ? drawBag() : tab === "Skills" && !basic ?
@@ -576,6 +641,7 @@
     if (Date.now() >= messageUntil) label($("#CmdMessage"), hint);
   }
   const hud = WtdBattleHud({execute, picture, skillAt, shortcut, runeHotkey, mainKey, costs, locked, toggle:toggleAuto,
+    bindItemDrag, draggingItem,
     stats:() => show(tab === "Stats" ? "" : "Stats"),
     bag:i => { cell = i; show("Bag"); }});
   // 换体时选将表、英雄实体、背包消息可能先后到达。操作和接收面板数据前也核对一次。
@@ -620,7 +686,11 @@
     orderRows.push(makeRow("#CmdOrder", false, i, chooseOrder));
   }
   const runeRow = makeRow("#CmdOrder", false, 4, chooseRune);
-  for (let i = 0; i < 9; i++) bagRows.push(makeRow(i < 6 ? "#CmdBelt" : "#CmdReserve", true, i, chooseItem));
+  for (let i = 0; i < 9; i++) {
+    const row = makeRow(i < 6 ? "#CmdBelt" : "#CmdReserve", true, i, chooseItem);
+    bindItemDrag(row.button,row,i);
+    bagRows.push(row);
+  }
   for (let i = 0; i < 45; i++) storeRows.push(makeStoreCell(i));
   for (const k of "1234567890QWERTYUIOPASDFGHJKLZXCVBNM".split("")) {
     const button = create("Button", $("#CmdKeyboard"), "CmdLetter");
@@ -657,9 +727,9 @@
     const bag = tab === "Bag";
     const ent = bag ? bagRows[cell].ent : skillRows[spell].ent;
     if (ent !== (bag ? Entities.GetItemInSlot(hero, cell) : Entities.GetAbility(hero, slots[spell]))) return;
-    if (bag && cell >= 6 && bagRows[cell].medalRank >= 0) {
+    if (bag && bagRows[cell].medalRank >= 0) {
       GameEvents.SendCustomGameEventToServer("wtd_panel", {
-        action:"medal", from:cell, to:bagRows[cell].medalRank, source:ent, target:hero
+        action:bagRows[cell].medalGift ? "medalGift" : "medal", from:cell, to:bagRows[cell].medalRank, source:ent, target:hero
       });
       return;
     }
@@ -695,6 +765,11 @@
   $("#CmdReset").SetPanelEvent("onactivate", () => {
     armed = undefined;
     send("reset");
+  });
+  GameEvents.Subscribe("dota_player_update_selected_unit", () => {
+    if (currentPanel() && hero > 0 && Players.GetLocalPlayerPortraitUnit() === hero &&
+        Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID()) === hero)
+      GameEvents.SendCustomGameEventToServer("wtd_voice_select",{id:""});
   });
   GameEvents.Subscribe("wtd_storage_info", e => {
     if (!currentPanel() || tab !== "Storage" || !store ||

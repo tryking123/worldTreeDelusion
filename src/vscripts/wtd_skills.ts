@@ -1,5 +1,6 @@
 import {sameBattle} from "./east/arenaRules";
 import {castVisual} from "./skillVisuals";
+import {deathSound,launchSound,strikeSound} from "./audio";
 import { afterCast, byAbility, byUnit, fire } from "./book";
 import {heroStats} from "./heroStats";
 import {warStats} from "./warStats";
@@ -58,10 +59,14 @@ for(const name of ["wtd_e007_q","wtd_h01q_w","wtd_n01l_w","wtd_o00f_r","wtd_h007
   };
 }
 
-// 毒箭和火箭共用一个按钮，切换箭种时同步原生技能栏。
-env.wtd_h000_q.GetAbilityTextureName=function(this:CDOTABaseAbility) {
-  return this.GetAutoCastState?.()?"clinkz_searing_arrows":"viper_poison_attack";
-};
+// 毒箭和火箭共用一个按钮，原生技能栏和状态图标都从生成的技能配置取图。
+function skillTexture(ability:CDOTABaseAbility) {
+  const name=ability.GetAbilityName();
+  const kv=GetAbilityKeyValuesByName(name) as {AbilityTextureName?:string;WtdAutoCastTexture?:string};
+  if(kv?.WtdAutoCastTexture && ability.GetAutoCastState?.()) return kv.WtdAutoCastTexture;
+  return kv?.AbilityTextureName ?? byAbility[name].icon;
+}
+env.wtd_h000_q.GetAbilityTextureName=function(this:CDOTABaseAbility) {return skillTexture(this);};
 
 type Mod=CDOTA_Modifier_Lua;
 function owner(m:Mod) { return m.GetParent() as Actor; }
@@ -77,7 +82,7 @@ env.modifier_wtd_runtime={
     fire(h,"tick");
   },
   DeclareFunctions() {
-    return [ModifierFunction.ON_ATTACK_LANDED, ModifierFunction.ON_TAKEDAMAGE,
+    return [ModifierFunction.ON_ATTACK,ModifierFunction.ON_ATTACK_LANDED, ModifierFunction.ON_TAKEDAMAGE,
       ModifierFunction.ON_ATTACK_START,ModifierFunction.ABSORB_SPELL,ModifierFunction.CAST_RANGE_BONUS_STACKING,
       ModifierFunction.ON_DEATH,ModifierFunction.TOTAL_CONSTANT_BLOCK,ModifierFunction.HEALTH_BONUS,
       ModifierFunction.BASE_HP_REGEN_PER_STR_BONUS_PERCENTAGE,ModifierFunction.BASE_MP_REGEN_PER_INT_BONUS_PERCENTAGE,
@@ -108,7 +113,13 @@ env.modifier_wtd_runtime={
   GetModifierCastRangeBonusStacking(this:Mod,e:ModifierAbilityEvent) {
     return this.GetStackCount()===2 && e?.ability?.GetAbilityName()==="wtd_h01t_q"?500:0;
   },
+  OnAttack(this:Mod,e:ModifierAttackEvent) {
+    if(IsServer() && live(e.attacker) && live(e.target) && e.attacker.GetTeamNumber()!==e.target.GetTeamNumber())
+      launchSound(e.attacker);
+  },
   OnAttackLanded(this:Mod,e:ModifierAttackEvent) {
+    if(IsServer() && live(e.attacker) && e.target && e.attacker.GetTeamNumber()!==e.target.GetTeamNumber())
+      strikeSound(e.attacker,e.target);
     if(!IsServer() || !live(e.target) || !live(e.attacker) || e.target.GetTeamNumber()===e.attacker.GetTeamNumber() || e.target.IsBuilding()) return;
     const h=owner(this);
     if(e.attacker===h) fire(h,"hit",e.target,e.damage,e.damage_type);
@@ -130,6 +141,7 @@ env.modifier_wtd_runtime={
   },
   OnDeath(this:Mod,e:ModifierInstanceEvent) {
     if(!IsServer()) return;
+    deathSound(e.unit);
     const h=owner(this);
     if(e.unit===h) {
       h.wtdLife=(h.wtdLife ?? 0)+1;
@@ -153,8 +165,7 @@ env.modifier_wtd_effect={
     const ability=this.GetAbility();
     const skill=ability && byAbility[ability.GetAbilityName()];
     if(!skill || !ability) return "omniknight_purification";
-    const kv=GetAbilityKeyValuesByName(ability.GetAbilityName()) as {AbilityTextureName?:string};
-    return kv?.AbilityTextureName ?? skill.icon;
+    return skillTexture(ability);
   },
   OnCreated(this:Effect) { if(IsServer()) this.SetHasCustomTransmitterData(true); },
   AddCustomTransmitterData(this:Effect) { return this.values ?? {}; },

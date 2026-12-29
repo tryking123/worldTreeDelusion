@@ -20,14 +20,14 @@ const routes:[string,string,string][]=[
   ["I082","R00B","建议一转 100 级 · 北端通往魔神山巅，掉落八阶装备或魔魂符石"]
 ];
 
-// 原图 J6333–6379，四兽在同一区域，无需额外传送。外岛 049 / 058 取入口可达的东岸格。
+// 原图 J6333–6379，四兽在同一区域，无需额外传送。区域 049 的中心在燃烧岛可走区内。
 type Region=[x:number,y:number,rx:number,ry:number];
 export const grounds:Record<string,Region>={
-  ngrk:[-13020,6002,670,496],nssp:[-13367,9796,620,471],otbr:[-12672,13300,192,128],
-  nwen:[124,8333,471,397],ngh2:[248,13094,446,397],
-  ninf:[-12871,7886,1711,843],nsbm:[-12896,11482,1686,818],nbld:[-2877,13318,1587,670],
-  ntrd:[1314,10738,273,223],nbzd:[-2455,11458,1017,694],nwwd:[-3274,8779,1091,942],
-  hphx:[-3571,6076,942,1265],nlrv:[2926,13119,1538,1116]
+  ngrk:[-8400,3872,432,320],nssp:[-8624,6320,400,304],otbr:[-7888,8576,432,128],
+  nwen:[80,5376,304,256],ngh2:[160,8448,288,256],
+  ninf:[-8304,5088,1104,544],nsbm:[-8320,7408,1088,528],nbld:[-1856,8592,1024,432],
+  ntrd:[848,6928,176,144],nbzd:[-1584,7392,656,448],nwwd:[-2112,5664,704,608],
+  hphx:[-2304,3920,608,816],nlrv:[1888,8464,992,720]
 };
 const camps=Object.keys(grounds).map(raw=>({
   raw,anchor:"wild_"+raw,count:["ngrk","nssp","otbr","nwen","ngh2"].includes(raw)?8:1
@@ -139,10 +139,10 @@ export function wildAct(h:Actor,action:string):string {
   return jump(h,x,y)?name+" · "+option.detail+"，输入 -hc 回荆州":"当前无法抵达，请稍后再试";
 }
 
-// 区域 034、057、058、063 的单向短传。靠近可走的入口才触发，防止隔墙传送。
+// 区域 034、057、058、063 的单向短传。058 的原中心在外岛，入口沿用燃烧岛可达的东岸格。
 export const approaches:[number,number,string,string][]=[
-  [-14533,6150,"ninf","地狱火"],[-14458,9771,"nsbm","血浴之母"],
-  [-12480,13440,"nbld","死亡骑士"],[223,14186,"nlrv","魔神"]
+  [-9376,3968,"ninf","地狱火"],[-9328,6304,"nsbm","血浴之母"],
+  [-7072,8544,"nbld","死亡骑士"],[144,9152,"nlrv","魔神"]
 ];
 export function wildApproach(h:Actor) {
   const pos=h.GetAbsOrigin();
@@ -151,7 +151,7 @@ export function wildApproach(h:Actor) {
     const from=ground(x,y);
     if(!from || pos.__sub(from).Length2D()>256 || !GridNav.CanFindPath(pos,from)) continue;
     const [tx,ty]=grounds[raw];
-    if(jump(h,tx-500,ty)) notify(h,"已抵达"+name+"领地 · 输入 -hc 回荆州");
+    if(jump(h,tx-320,ty)) notify(h,"已抵达"+name+"领地 · 输入 -hc 回荆州");
     return;
   }
 }

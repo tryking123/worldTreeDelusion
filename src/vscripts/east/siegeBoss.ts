@@ -1,4 +1,5 @@
 import {live,particle,visuals} from "../combat";
+import {enemySpell} from "../audio";
 import {eastUnit} from "./cast";
 import {arenaBoundary} from "./arenaRules";
 import {city} from "./city";
@@ -103,6 +104,7 @@ export function commandTick(u:General,now:number) {
   if(!v || !pay(u,150)) return;
   // J32677–32690，负伤害信号触发瞬击，拉向技能命中当刻的位置。
   f.strike=now+20;
+  enemySpell(u,"A0G2",v);
   const p=u.GetAbsOrigin();
   fx(u,v.GetAbsOrigin(),visuals.dark,145);
   v.AddNewModifier(u,undefined,"modifier_stunned",{duration:1.5});
@@ -131,13 +133,16 @@ function attack(u:General,f:Fight,v:CDOTA_BaseNPC) {
   const now=GameRules.GetGameTime();
   if(now<f.ready || !enemy(v)) return;
   if(f.raw==="O008" && RandomInt(1,3)===1 && pay(u,90)) {
+    enemySpell(u,"A0FY");
     f.ready=now+35;ravage(u,f);
   } else if(f.raw==="N00F" && v!==city.fort && !v.IsMagicImmune() && RandomInt(1,7)===1 && pay(u,500)) {
     // A0G0 最高物编等级 5，每秒 1000，持续 5 秒。
     f.ready=now+60;f.targets=[v];
+    enemySpell(u,"A0G0",v);
     fx(u,v.GetAbsOrigin(),visuals.fire,150);
     v.AddNewModifier(u,undefined,curse,{duration:5});
   } else if(f.raw==="E003" && RandomInt(1,7)===1 && pay(u,50)) {
+    enemySpell(u,"A0G1");
     f.ready=now+40;split(u,f);
   }
 }
@@ -173,6 +178,7 @@ env[master]={
     const u=e.attacker as General,f=u.wtdCommand,v=e.target;
     if(!f || !active(u,f) || !live(v) || v.GetTeamNumber()!==DotaTeam.GOODGUYS) return;
     if(f.raw==="O007") {
+      enemySpell(u,"A0HG",v);
       // J32487–32517 太史慈，A0HG 主箭以外至多六个目标。额外伤害不再触发箭矢。
       const hits=[v,...area(u.GetAbsOrigin(),750).filter(t=>t!==v).slice(0,6)];
       for(const t of hits) {

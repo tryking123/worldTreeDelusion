@@ -17,55 +17,55 @@ const fruit="种子换果实，选好当场吃。三种变异果实共用本局�
 place("zhao","H00G","赵云","Zhao Yun","常山主将","huskar","c01_guide",0,0,"山下五条岔路都有黄巾军。先清掉士兵和精英各二十人，再回来报我。","story",1.12);
 place("tuska","n000","图斯卡","Tuska","送水与补给","tuskarr","c01_west",0,0,"伤兵等着换药。沿西岸往北走，看见浅滩的水纹就能装水。满瓶带回我这里。","story");
 place("shore","well","取水岸","Water's Edge","浅滩","props_gameplay/rune_water","c01_well",0,0,"带上图斯卡给的空瓶。想换称号，沿东北坡绕上高地，或点旁边的称号使者自动寻路。","story",1.4);
-place("county","n00T","县榜","County Board","悬赏",board,"c01_patrol_01",1807,-172,"剿匪令按战果分批张榜。各自揭榜，同行者须在战场附近，回到这里领赏。","board",.5);
+place("county","n00T","县榜","County Board","悬赏",board,"c01_patrol_01",1166,-111,"剿匪令按战果分批张榜。各自揭榜，同行者须在战场附近，回到这里领赏。","board",.5);
 place("titleBank","n01H","称号使者","Title Keeper","剧情点换称号","invoker","shop_c01",0,0,"本局剧情点不写入账号。首次送水得 15 点，送满七瓶共 100 点。常山终报、击败吕布、秦琪、曹操各得 100 点。","shop");
-place("scout","guide","巡路斥候","Scout","常山驿卒",guard,"shop_c01",320,-320,"顺坡往西南是图斯卡的渡口，取水岸在这儿西边。北边的称号使者可用本局剧情点兑换称号。");
+place("scout","guide","巡路斥候","Scout","常山驿卒",guard,"shop_c01",206,-206,"顺坡往西南是图斯卡的渡口，取水岸在这儿西边。北边的称号使者可用本局剧情点兑换称号。");
 place("ferry","north","北口渡夫","North Ferry","渡口","kunkka","c01_exit",0,0,"赵将军接到三营捷报，我就送你去虎牢关。","travel");
-place("south","south","关南渡夫","South Ferry","渡口","kunkka","c02_entry",296,235,"回常山的船在这儿等着。");
-place("imperial","n00W","皇榜","Imperial Board","悬赏",board,"c02_commission_01",2374,-1320,"豺狼林、白骨坡、蜥蜴谷的委托陆续在此张榜。骷髅出没在白骨坡南面。","board",.57);
-place("li","n001","李儒","Li Ru","豺狼林","warlock","c02_commission_01",-180,440,"林道清了，我才敢让药车过去。往南去，留意成群的豺狼。","story");
-place("apprentice","n006","药剂师学徒","Apothecary","白骨坡","witchdoctor","c02_commission_02",-560,450,"坡上的狗头人带着药引。骨头凑齐十根，就够我熬这一锅了。","story");
-place("seeds","n005","果实能力者","Seed Merchant","蜥蜴谷","treant_protector","c02_commission_03",300,600,"谷里那头背生巨角的才是领主。小蜥蜴不算。","story",.85);
-place("rich","nvil","富商","Wealthy Trader","商路见闻","shopkeeper","shop_c02",440,-64,"想靠顺手牵羊扬名？得先有村民的案卷。如今这条路上只剩我的商队了。");
+place("south","south","关南渡夫","South Ferry","渡口","kunkka","c02_entry",191,152,"回常山的船在这儿等着。");
+place("imperial","n00W","皇榜","Imperial Board","悬赏",board,"c02_commission_01",1532,-852,"豺狼林、白骨坡、蜥蜴谷的委托陆续在此张榜。骷髅出没在白骨坡南面。","board",.57);
+place("li","n001","李儒","Li Ru","豺狼林","warlock","c02_commission_01",-116,284,"林道清了，我才敢让药车过去。往南去，留意成群的豺狼。","story");
+place("apprentice","n006","药剂师学徒","Apothecary","白骨坡","witchdoctor","c02_commission_02",-361,290,"坡上的狗头人带着药引。骨头凑齐十根，就够我熬这一锅了。","story");
+place("seeds","n005","果实能力者","Seed Merchant","蜥蜴谷","treant_protector","c02_commission_03",194,387,"谷里那头背生巨角的才是领主。小蜥蜴不算。","story",.85);
+place("rich","nvil","富商","Wealthy Trader","商路见闻","shopkeeper","shop_c02",284,-41,"想靠顺手牵羊扬名？得先有村民的案卷。如今这条路上只剩我的商队了。");
 place("hunter","n003","猎人图斯罗","Tusro","虎牢猎人",hunter,"shop_c02",0,0,"往南走，先找豺狼林的李儒。林子东边的皇榜也有悬赏。","shop");
-place("mercenary","n004","佣兵马里恩","Marion","佣兵商人","bounty_hunter","shop_c02",0,-540,"想穿过峡谷，得先把家伙备齐。");
+place("mercenary","n004","佣兵马里恩","Marion","佣兵商人","bounty_hunter","shop_c02",0,-348,"想穿过峡谷，得先把家伙备齐。");
 place("hua","N00R","华雄","Hua Xiong","虎牢守将","beastmaster","c02_axe",0,0,"想进后山亭？先替关外三处百姓解围，再来会我。","story",1.15);
 place("dong","n002","董卓","Dong Zhuo","后山亭","brewmaster","c02_mirror",0,0,"奉先的赤兔不见了。你若有本事，就替他把马找回来。");
 place("lu","O005","吕布","Lu Bu","寻马","sven","c02_arena",0,0,"赤兔在关南马场。它认得路，别走太快，带到我身边来。","story",1.17);
 place("horse","h00I","赤兔","Red Hare","马场","courier/godhorse/godhorse","c02_steed",0,0,"赤兔扬起前蹄，朝虎牢关的方向长嘶。","story",1.8);
 place("dragon","n007","冰龙","Ice Drake","渡海","courier/baby_winter_wyvern/baby_winter_wyvern_flying","c02_exit",0,0,"吕布伏诛之时，便是飞渡五关之日。","travel",1.7);
-place("phoenix","n008","凤凰","Phoenix","返程","phoenix","c03_entry",-1067,1810,"要回虎牢关？我送你去北岸渡口。");
+place("phoenix","n008","凤凰","Phoenix","返程","phoenix","c03_entry",-688,1168,"要回虎牢关？我送你去北岸渡口。");
 place("gatekeeper","n00S","五关传送员","Gate Keeper","驿路","keeper_of_the_light","shop_c03",0,0,"前一关守将落败后，才能雇马前往下一关。","travel");
-place("apprentice3","n006","药剂师学徒","Apothecary","五关药铺","witchdoctor","shop_c03",-268,448,medicine);
-place("seeds3","n005","果实能力者","Seed Merchant","五关果摊","treant_protector","shop_c03",600,448,fruit,undefined,.8);
-place("hunter3","n00A","猎人图斯特","Tust","五关猎人",hunter,"shop_c03",-2586,-224,"凑齐高级技能书和宝箱，再去闯五关。","shop");
-place("mercenary3","n00B","佣兵马里奥","Mario","五关佣兵","juggernaut","shop_c03",-450,900,"第二关的两位守将，少一个都过不了关。");
-place("guard","h00H","守关兵","Gate Sentry","关前盘问",guard,"c03_gate_01",690,240,"来者何人？没有通行手令，就得从我这五道关闯过去。","story",1.2);
-place("guard2","h00H","守关兵","Gate Sentry","关前警戒",guard,"c03_gate_01",690,-240,"往西依次是孔秀、韩福和孟坦、卞喜、王植、秦琪。",undefined,1.2);
+place("apprentice3","n006","药剂师学徒","Apothecary","五关药铺","witchdoctor","shop_c03",-173,289,medicine);
+place("seeds3","n005","果实能力者","Seed Merchant","五关果摊","treant_protector","shop_c03",387,289,fruit,undefined,.8);
+place("hunter3","n00A","猎人图斯特","Tust","五关猎人",hunter,"shop_c03",-1668,-145,"凑齐高级技能书和宝箱，再去闯五关。","shop");
+place("mercenary3","n00B","佣兵马里奥","Mario","五关佣兵","juggernaut","shop_c03",-256,672,"第二关的两位守将，少一个都过不了关。");
+place("guard","h00H","守关兵","Gate Sentry","关前盘问",guard,"c03_gate_01",445,155,"来者何人？没有通行手令，就得从我这五道关闯过去。","story",1.2);
+place("guard2","h00H","守关兵","Gate Sentry","关前警戒",guard,"c03_gate_01",445,-155,"往西依次是孔秀、韩福和孟坦、卞喜、王植、秦琪。",undefined,1.2);
 place("dock","nshp","地精船坞","Shipyard","江东水路","props_structures/secretshop_asian001","shop_c04",0,0,"水深不能徒涉。你守住登船的地方，我来掌舵。","travel",.48);
-place("doctor4","n00D","华佗","Hua Tuo","江东行医","witchdoctor","c04_entry",-320,180,"东岸战事紧急。等荆州通路开放，到心魔场南面来找我问诊。");
+place("doctor4","n00D","华佗","Hua Tuo","江东行医","witchdoctor","c04_entry",-206,116,"东岸战事紧急。等荆州通路开放，到心魔场南面来找我问诊。");
 place("pier","pier","水寨船夫","Fleet Ferryman","水寨渡口","kunkka","c04_exit",0,0,"水寨以北是曹操的坐舰，打通水路后便可往荆州。","travel");
 place("city","haro","荆州主城","Jingzhou","城防与兑换","props_structures/radiant_tower001","c05_city",0,0,"三路兵马在城北汇合。城西有军需市集，城东可寻副本传送员。","story",.52);
 place("donkey","nfbr","木牛流马","Wooden Ox","军需驮兽","courier/mech_donkey/mech_donkey","shop_c05",0,0,"木牌上刻着各路军需的去向。",undefined,1.6);
-place("travel","n00G","副本传送","Expedition Guide","荆州驿站","chen","shop_c05",4550,200,"只送你本人。回程可向沿路驿使问路，或输入 -hc。","travel");
-place("vault","n00I","宝箱专卖店","Magic Vault","宝箱与书","shopkeeper","shop_c05",-496,992,"四阶起要凭战绩进货。击败王植，最先开的是四阶。","shop");
-place("medicine","n00H","药剂师大师","Master Apothecary","药剂","dazzle","shop_c05",2380,0,"想练得更快，先看看你现在能喝哪一瓶。");
-place("seeds5","n005","果实能力者","Seed Merchant","荆州果摊","treant_protector","shop_c05",992,0,fruit,undefined,.8);
-place("seedsPlus","n01G","果实能力者二世","Orchard Keeper","荆州果摊","enchantress","shop_c05",560,0,fruit);
-place("supply","n00P","军需商人","Quartermaster","杂货","lina","shop_c05",-400,0,"补给在我这儿，强化和合翼要去西边的地精实验室。");
-place("lab","ngad","地精实验室","Workshop","工坊","tinker","shop_c05",-1440,-32,"加工只用你主栏里的材料，请先核对摆放顺序。");
+place("travel","n00G","副本传送","Expedition Guide","荆州驿站","chen","shop_c05",2935,129,"只送你本人。回程可向沿路驿使问路，或输入 -hc。","travel");
+place("vault","n00I","宝箱专卖店","Magic Vault","宝箱与书","shopkeeper","shop_c05",-320,640,"四阶起要凭战绩进货。击败王植，最先开的是四阶。","shop");
+place("medicine","n00H","药剂师大师","Master Apothecary","药剂","dazzle","shop_c05",1535,0,"想练得更快，先看看你现在能喝哪一瓶。");
+place("seeds5","n005","果实能力者","Seed Merchant","荆州果摊","treant_protector","shop_c05",640,0,fruit,undefined,.8);
+place("seedsPlus","n01G","果实能力者二世","Orchard Keeper","荆州果摊","enchantress","shop_c05",361,0,fruit);
+place("supply","n00P","军需商人","Quartermaster","杂货","lina","shop_c05",-258,0,"补给在我这儿，强化和合翼要去西边的地精实验室。");
+place("lab","ngad","地精实验室","Workshop","工坊","tinker","shop_c05",-929,-21,"加工只用你主栏里的材料，请先核对摆放顺序。");
 for(const [raw,tier,en,x,y,model] of [
-  ["n00O","白品","Common",-800,0,"sniper"],["n00N","高级","Advanced",-1200,420,"rattletrap"],
-  ["n00K","稀有","Rare",-1560,640,"ogre_magi"],["n00L","罕见","Exceptional",-1560,1130,"alchemist"],
-  ["n00M","极品","Epic",-1560,1600,"rubick"]
+  ["n00O","白品","Common",-516,0,"sniper"],["n00N","高级","Advanced",-774,271,"rattletrap"],
+  ["n00K","稀有","Rare",-1006,413,"ogre_magi"],["n00L","罕见","Exceptional",-1006,729,"alchemist"],
+  ["n00M","极品","Epic",-1006,1032,"rubick"]
 ] as const) place(raw,raw,tier+"装备店",en+" Gear","装备",model,"shop_c05",x,y,"这里是"+tier+"装备铺。主栏同部位只认第一件，买前先看属性要求。");
 place("manager","n00Y","战场管理员","Field Marshal","战场服务","omniknight","hub",0,0,"购买邀请函后对附近的队友使用，对方应战即可进入比武场。个人决斗与红蓝团队竞技均为三条命。","shop");
-place("asura","n00X","修罗使者","Asura Envoy","职业继承","terrorblade","hub",-390,20,"修罗一途不可回头。须在第一次转生前，基础力量达到一百，智力达到五十。");
-place("post","n00S","驿站传送员","Station Keeper","驿路","keeper_of_the_light","hub",390,20,"此处只通往你们已经抵达的章节。");
-place("titles","n01H","称号使者","Title Keeper","剧情点换称号","invoker","hub",0,-355,"本局称号与取水岸旁的使者互通。兑换即获得加成，再次选择即可显示。换下称号仍保留加成。");
+place("asura","n00X","修罗使者","Asura Envoy","职业继承","terrorblade","hub",-252,13,"修罗一途不可回头。须在第一次转生前，基础力量达到一百，智力达到五十。");
+place("post","n00S","驿站传送员","Station Keeper","驿路","keeper_of_the_light","hub",252,13,"此处只通往你们已经抵达的章节。");
+place("titles","n01H","称号使者","Title Keeper","剧情点换称号","invoker","hub",0,-229,"本局称号与取水岸旁的使者互通。兑换即获得加成，再次选择即可显示。换下称号仍保留加成。");
 place("mind","mind","试炼守卫","Trial Keeper","心魔挑战","abaddon","trial_mind_entry",0,0,"心魔会化作你的模样。百级以后方可挑战，击败它可得本人的心魔证明。","story");
 place("doctor","n00D","华佗","Hua Tuo","问诊与转职","witchdoctor","trial_huatuo",0,0,"三转以后，带着自己的心魔证明来问诊。我要先验一件信物。");
-place("temple","nshr","神殿碑文","Temple Inscription","神殿线索",board,"c05_temple",-320,-240,"先于骷髅法王击破东北侧神殿，可完成暗渡陈仓。神殿只掉落一次宝箱。",undefined,.43);
+place("temple","nshr","神殿碑文","Temple Inscription","神殿线索",board,"c05_temple",-206,-155,"先于骷髅法王击破东北侧神殿，可完成暗渡陈仓。神殿只掉落一次宝箱。",undefined,.43);
 
 export type Foe={raw:string;name:string;english:string;model:string;scale:number;boss:boolean};
 export const foes:Record<string,Foe>={};
@@ -110,8 +110,8 @@ foe("U003","秦琪","Qin Qi","warlock",1.1,true);
 foe("U008","曹操","Cao Cao","kunkka",1.25,true);
 export function eastUnit(raw:string,enemy=false) {return "npc_wtd_east_"+(enemy?"foe_":"")+raw.toLowerCase();}
 
-place("beach","landing","登陆接应使","Beach Pilot","江东浅滩","tidehunter","c04_switch",0,-160,"先毁掉军营开关，才能攻打九处塔阵。我会领你到两边的浅滩。");
-place("eastBank","eastBank","西岸接应使","West Pilot","塔阵渡口","tidehunter","c04_tower_01",-430,0,"从这里可以去东岸塔阵，或回船坞。");
+place("beach","landing","登陆接应使","Beach Pilot","江东浅滩","tidehunter","c04_switch",240,-80,"先毁掉军营开关，才能攻打九处塔阵。我会领你到两边的浅滩。");
+place("eastBank","eastBank","西岸接应使","West Pilot","塔阵渡口","tidehunter","c04_tower_01",32,-352,"从这里可以去东岸塔阵，或回船坞。");
 place("bridge","hprt","前线栈桥","Gangplank","水寨捷径","props_structures/boat_dragonknight","c04_pier",0,0,"九处塔阵全部拔除后，便可直达水寨。",undefined,.43);
 foe("hSwitch","军营开关","Camp Switch","props_gameplay/rune_point001",1.1);
 foe("hTower","水寨箭塔","Watchtower","props_structures/dire_tower001",.46);

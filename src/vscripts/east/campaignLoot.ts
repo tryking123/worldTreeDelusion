@@ -12,9 +12,7 @@ const gates=["E002","N009","H00K","H00L","H00M","U003"];
 // J5398–99、26925–27。三营首领若死在隔岸望台，九格送到岸边，符石仍按死亡点结算。
 // 东卷地标取自接收区域中心 (8240,-4192)，与出生点共用可走格校验。
 function campCenter(pos:Vector) {
-  const scale=1.55;
-  if(pos.x>=Math.round(8384*scale) && pos.x<=Math.round(8832*scale) &&
-     pos.y>=Math.round(-4064*scale) && pos.y<=Math.round(-3680*scale)) return point("wtd_c01_tower") ?? pos;
+  if(pos.x>=8384 && pos.x<=8832 && pos.y>=-4064 && pos.y<=-3680) return point("wtd_c01_tower") ?? pos;
   return pos;
 }
 

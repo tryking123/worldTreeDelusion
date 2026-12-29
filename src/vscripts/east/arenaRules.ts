@@ -11,7 +11,7 @@ export function arenaBoundary(source:EntityIndex|undefined,target:EntityIndex) {
   return !a || !b || !a.IsBaseNPC() || !b.IsBaseNPC() || sameBattle(a,b);
 }
 
-// 原图 gg_rct_PK___u，使用东卷 1.55 倍坐标。红蓝出生带分别是区域 102、103。
+// 原图 gg_rct_PK___u。红蓝出生带分别是区域 102、103。
 export function insideArena(p:Vector) {
-  return p.x>=-11358 && p.x<=-4960 && p.y>=-4216 && p.y<=-1538;
+  return p.x>=-7328 && p.x<=-3200 && p.y>=-2720 && p.y<=-992;
 }

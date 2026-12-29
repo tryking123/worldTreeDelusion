@@ -150,8 +150,8 @@ function start(heroes:Actor[],sides:number[],round:number,team:boolean,token:num
   for(let i=0;i<heroes.length;i++) {
     const h=heroes[i],side=sides[i];
     const index=team?members.filter(m=>m.side===side).length:i;
-    const dx=team?(side===0?-2586:2566):(i%2===0?-1:1)*(round>0?1550:1100);
-    const dy=team?[638,-682,0][index]:heroes.length>2?(index<2?650:-720):420;
+    const dx=team?(side===0?-1668:1655):(i%2===0?-1:1)*(round>0?1000:710);
+    const dy=team?[412,-440,0][index]:heroes.length>2?(index<2?419:-465):271;
     const spawn=point("wtd_hub",dx,dy);
     if(!spawn || !insideArena(spawn) || !available(h)) return false;
     members.push({h,pid:playerOf(h),side,lives:round>0?1:3,damage:0,spawn,origin:h.GetAbsOrigin(),
@@ -226,7 +226,7 @@ function updateMatch(game:Match,t:number) {
   const score=game.members.map(m=>(game.team?(m.side===0?"红":"蓝"):"")+name(m.pid,12)+" "+
     (game.round>0?Math.floor(m.damage):m.lives+"命")).join("   ");
   const center=point("wtd_hub");
-  if(center) for(const team of [DotaTeam.GOODGUYS,...teams]) AddFOWViewer(team,center,3650,1.2,false);
+  if(center) for(const team of [DotaTeam.GOODGUYS,...teams]) AddFOWViewer(team,center,2355,1.2,false);
   for(const m of game.members) {
     const state=m.lives===0?"已淘汰":m.returnAt>0?Math.ceil(m.returnAt-t)+" 秒后复活":t<game.start?"开战倒计时 "+Math.ceil(game.start-t):
       (game.team?(m.side===0?"红队 · ":"蓝队 · "):"")+(game.round>0?"一命混战 · 超时按伤害决胜":"剩余 "+m.lives+" 命 · 击败对手获胜");

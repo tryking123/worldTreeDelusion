@@ -748,8 +748,11 @@ export function useLegacy(id:string,c:Combat,b:Inventory):string|undefined {
       u.SetNightTimeVisionRange(Math.max(u.GetDayTimeVisionRange(),u.GetNightTimeVisionRange()));
   } else if(id==="dust") reveal(h,o,1000,20);
   else if(id==="gomn" || id==="pomn") {
-    for(let x=-14000;x<=14000;x+=4000) for(let y=-14000;y<=14000;y+=4000)
-      AddFOWViewer(h.GetTeamNumber(),Vector(x,y,0),3000,5,false);
+    // 以每卷实际边界铺满视野。每块最长边 4000，半径 3000 可以覆盖四角。
+    const x0=GetWorldMinX(),y0=GetWorldMinY(),width=GetWorldMaxX()-x0,height=GetWorldMaxY()-y0;
+    const cols=Math.ceil(width/4000),rows=Math.ceil(height/4000);
+    for(let i=0;i<cols;i++) for(let j=0;j<rows;j++)
+      AddFOWViewer(h.GetTeamNumber(),Vector(x0+(i+.5)*width/cols,y0+(j+.5)*height/rows,0),3000,5,false);
   } else if(id==="crys") report(h,p);
   else if(id==="fgun") AddFOWViewer(h.GetTeamNumber(),p,1800,45,false);
   else if(id==="wshs") {

@@ -7,20 +7,20 @@
   const nativeMap = DotaDefaultUIElement_t.DOTA_DEFAULT_UI_ACTION_MINIMAP;
   const kinds = {story:"剧情", shop:"商人", board:"悬赏", travel:"通行", place:"地标"};
   const chapters = {
-    east:[["常山",13250,-10200],["虎牢关",10100,11700],["五关",-6400,-11950],
-      ["江东",-2300,-1750],["荆州",-7600,8900]],
-    west:[["龙之幻境",2600,-7800],["帝都",2400,1650],["八卦迷阵",-4700,5200]]
+    east:[["常山",8548,-6581],["虎牢关",6516,7548],["五关",-4129,-7710],
+      ["江东",-1484,-1129],["荆州",-4903,5742]],
+    west:[["龙之幻境",1677,-5032],["帝都",1548,1065],["八卦迷阵",-3032,3355]]
   };
   const west = [
-    ["龙印结界",4762,-14086],["飞狼侧谷",1042,-14483],["龙巢",956,-6135],
-    ["帝都入口",5282,-4390],["帝都主城",3174,8630],["英雄台",3199,12053],
-    ["八阵入口",50,10118],["水阵",-4538,6944],["阵心终战",-1786,-12946]
+    ["龙印结界",3072,-9088],["飞狼侧谷",672,-9344],["龙巢",617,-3958],
+    ["帝都入口",3408,-2832],["帝都主城",2048,5568],["英雄台",2064,7776],
+    ["八阵入口",32,6528],["水阵",-2928,4480],["阵心终战",-1152,-8352]
   ].map(p => ({name:p[0], x:p[1], y:p[2], kind:"place"}));
   let volume, pins = [], expanded = false, active = false, pendingLayout = false, pinKey = "";
   cfg.wtdMapOpen = () => current() && expanded;
 
   // J5745、5857–5889。距离是客户端个人设置，和小地图缩放、单位视野相互独立。
-  const normal = 2000, near = 500, far = 3500;
+  const normal = 2300, near = 500, far = 3500;
   let distance = cfg.wtdCameraDistance || normal, cameraReady = false, cameraEnabled = false, cameraNote;
   function camera(value, flight, quiet) {
     if (!current() || !volume || !Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_GAME_IN_PROGRESS)) return;
@@ -51,8 +51,10 @@
   // 两卷总览中心均在原点，西卷两侧的留白也要计入。坐标只供标记层显示，
   // 缩放后的移动、镜头拖动、单位视野和战争迷雾由 DOTAMinimap 自身处理。
   function position(p, x, y, dx, dy) {
-    p.SetPositionInPixels(Math.round((15872 + Number(x)) * 648 / 31744 - dx),
-      Math.round((15872 - Number(y)) * 648 / 31744 - dy), 0);
+    // 两卷的 overview 均居中铺在 80 × 80 地块的方图上，西卷两侧留空。
+    const span = 80 * 256;
+    p.SetPositionInPixels(Math.round((span / 2 + Number(x)) * 648 / span - dx),
+      Math.round((span / 2 - Number(y)) * 648 / span - dy), 0);
   }
   function text(parent, cls, value) {
     const label = $.CreatePanel("Label", parent, "");
@@ -176,7 +178,7 @@
     const value = Number(e.distance);
     // 手动设置始终优先。装置只临时拉远画面，落地恢复用户上次指定的镜头。
     if (Number(e.flight) === 1 && value === 0) camera(cfg.wtdCameraDistance || normal, false, true);
-    else camera(value, Number(e.flight) === 1);
+    else camera(value === 0 ? normal : value, Number(e.flight) === 1);
   });
   update();
   collision();

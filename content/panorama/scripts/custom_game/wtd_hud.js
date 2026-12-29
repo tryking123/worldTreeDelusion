@@ -113,18 +113,19 @@ function WtdBattleHud(api) {
       pic:panel(btn,"Image","HudIcon"), dark:panel(btn,"Panel","HudDark"), key:panel(btn,"Label","HudKey"),
       cost:panel(btn,"Label","HudCost"), time:panel(btn,"Label","HudCD")};
     if (bag && slot >= 6) btn.AddClass("Reserve");
+    if (bag) api.bindItemDrag(btn,row,slot);
     if (!bag && slot === 3) btn.AddClass("Last");
     label(row.empty, slot + 1);
     btn.SetPanelEvent("onactivate", () => {
-      if (!activeSlot(row)) return;
+      if ((bag && api.draggingItem()) || !activeSlot(row)) return;
       if (bag && (slot >= 6 || Abilities.IsPassive(row.ent))) { api.bag(slot); return; }
       api.execute(row.ent);
     });
     btn.SetPanelEvent("oncontextmenu", () => {
-      if (bag) api.bag(slot);
+      if (bag) { if (!api.draggingItem()) api.bag(slot); }
       else if (activeSlot(row)) api.toggle(slot);
     });
-    tip(btn, () => row.tip);
+    tip(btn, () => !api.draggingItem() && row.tip);
     return row;
   }
   function paint(row, ent, path, key, cost, tooltip, warn, lit, auto) {
@@ -163,7 +164,7 @@ function WtdBattleHud(api) {
       const key = api.mainKey(i), extra = api.shortcut(s[0]);
       const hint = s[1] + "   " + (passive ? "被动" : key + (extra ? " / " + extra : "")) +
         (s[3] === "auto" ? "  ·  右键切换" : "") + api.costs(e,passive) + "\n" + s[2];
-      const texture = s[0] === "wtd_h000_q" && auto ? "clinkz_searing_arrows" : s[6];
+      const texture = auto && s[7] ? s[7] : s[6];
       const mana = passive ? 0 : Abilities.GetManaCost(e);
       paint(skill[i],e,"spellicons/"+texture,passive ? "被动" : key + (extra ? "/"+extra : ""),mana,hint,
         mana > Entities.GetMana(hero),false,auto);
@@ -182,7 +183,7 @@ function WtdBattleHud(api) {
       const hot = [i < 6 && Game.GetKeybindForInventorySlot(i),state && api.runeHotkey(status)].filter(Boolean).join("/");
       const title = item ? item.name : k ? $.Localize("#DOTA_Tooltip_ability_"+k) : i < 6 ? "装备空位" : "背包空位";
       const description = title + (state ? "  ·  " + state : "") + (item ? "\n" + item.desc : "") +
-        (state && status.detail ? "\n" + status.detail : "") + "\n右键打开行囊，查看详情或换位";
+        (state && status.detail ? "\n" + status.detail : "") + "\n左键拖动换格，右键打开行囊";
       paint(items[i],ent,image ? "items/"+image : "",hot && hot.toUpperCase(),ent<0 ? 0 : Items.GetCurrentCharges(ent),
         description,["部位冲突","属性不足","暂时失效"].indexOf(state)>=0,state==="生效中");
     }
@@ -206,7 +207,7 @@ function WtdBattleHud(api) {
     bar.SetHasClass("Narrow",Game.GetScreenWidth()/Game.GetScreenHeight() < 1.55);
     label("#HudName",Number(info.job) ? data.promotion : data.name);
     label("#HudLevel","Lv. " + level);
-    label("#HudStage",(info.rebirth || 0) + " 转");
+    label("#HudStage",(Number(info.vip) === 1 ? "VIP  ·  " : "") + (info.rebirth || 0) + " 转");
     const alive = Entities.IsAlive(h);
     $("#HudFallen").visible = !alive;
     if (!alive) label("#HudRevive",Math.max(0,Math.ceil(Players.GetRespawnSeconds(Game.GetLocalPlayerID()))));

@@ -240,6 +240,7 @@
       el.SetPanelEvent("onactivate",() => {
         if (blocked() || !card.hero) return;
         show(card.hero);
+        GameEvents.SendCustomGameEventToServer("wtd_voice_select",{id:card.hero.id});
         controls();
       });
       cards.push(card);

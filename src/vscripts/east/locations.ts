@@ -35,6 +35,7 @@ export function precacheEast(context:CScriptPrecacheContext) {
     }
     return;
   }
+  PrecacheUnitByNameSync("npc_wtd_alchemy_rock",context);
   for(const c of cast) PrecacheUnitByNameSync(eastUnit(c.id),context);
   for(const raw in foes) PrecacheUnitByNameSync(eastUnit(raw,true),context);
 }
@@ -46,7 +47,8 @@ export function spawnActors() {
     if(!p) {print("[WTD-EAST] blocked",c.id,c.anchor);continue;}
     const u=CreateUnitByName(eastUnit(c.id),p,false,undefined,undefined,DotaTeam.GOODGUYS);
     if(!live(u)) {print("[WTD-EAST] failed",c.id);continue;}
-    u.SetForwardVector(Vector(.28,-.96,0));
+    const angle=(c.yaw ?? 270)*Math.PI/180;
+    u.SetForwardVector(Vector(Math.cos(angle),Math.sin(angle),0));
     u.SetNeverMoveToClearSpace(c.id!=="horse");
     u.AddNewModifier(u,undefined,"modifier_wtd_npc",{});
     // 原图模型的队色和物编染色已烘入材质，对话头像也取自同一模型。

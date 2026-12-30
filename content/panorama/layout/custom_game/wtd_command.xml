@@ -72,6 +72,11 @@
           <Label id="CmdTitle" />
           <Panel class="CmdSpacer" />
           <Label id="CmdNote" />
+          <Panel id="CmdStoreTools" visible="false">
+            <Button id="CmdDepositAll" class="CmdButton"><Label text="← 一键存入" /></Button>
+            <Button id="CmdWithdrawAll" class="CmdButton"><Label text="一键取出 →" /></Button>
+            <Button id="CmdSellAll" class="CmdButton CmdSellAction"><Label text="批量出售" /></Button>
+          </Panel>
         </Panel>
         <Panel id="CmdGuideTabs" class="GuideTabs" visible="false" />
         <Panel id="CmdGuideRows" class="GuideRows" visible="false" />
@@ -116,7 +121,7 @@
               <Panel id="CmdCarryMain" />
               <Label id="CmdPackTitle" class="CmdCarryTitle" />
               <Panel id="CmdCarryPack" />
-              <Label class="CmdStoreHelp" text="右键快速存取，优先取回主栏" />
+              <Label class="CmdStoreHelp" text="拖动可换位，右键快速存取" />
             </Panel>
           </Panel>
           <Panel class="CmdStoreFooter">
@@ -124,11 +129,21 @@
               <Label id="CmdStoreName" />
               <Panel id="CmdStoreScroll"><Label id="CmdStoreDescription" /></Panel>
             </Panel>
-            <Panel class="CmdStoreActions">
+            <Panel id="CmdStoreActions">
               <Button id="CmdDeposit" class="CmdButton CmdGold"><Label text="存入仓库" /></Button>
               <Button id="CmdRelocate" class="CmdButton"><Label id="CmdRelocateText" text="移动或交换" /></Button>
               <Button id="CmdTakeMain" class="CmdButton CmdGold"><Label text="取到主栏" /></Button>
               <Button id="CmdTakePack" class="CmdButton"><Label text="取到背包" /></Button>
+              <Button id="CmdSell" class="CmdButton CmdSellAction"><Label id="CmdSellText" text="出售" /></Button>
+              <Button id="CmdStoreDrop" class="CmdButton CmdDropAction"><Label text="丢在地上" /></Button>
+            </Panel>
+            <Panel id="CmdSellReview" visible="false">
+              <Label id="CmdSellTotal" />
+              <Label class="CmdStoreHelp" text="确认后无法撤销" />
+              <Panel class="CmdReviewActions">
+                <Button id="CmdSellCancel" class="CmdButton"><Label text="取消" /></Button>
+                <Button id="CmdSellConfirm" class="CmdButton CmdSellAction"><Label text="确认出售" /></Button>
+              </Panel>
             </Panel>
           </Panel>
         </Panel>
@@ -152,6 +167,7 @@
           <Panel id="CmdTextScroll"><Label id="CmdDescription" /></Panel>
           <Panel class="CmdActions">
             <Button id="CmdEdit" class="CmdButton"><Label id="CmdEditText" /></Button>
+            <Button id="CmdBagDrop" class="CmdButton CmdDropAction" visible="false"><Label text="丢在地上" /></Button>
             <Panel class="CmdSpacer" />
             <Button id="CmdUse" class="CmdButton CmdGold"><Label id="CmdUseText" /></Button>
           </Panel>

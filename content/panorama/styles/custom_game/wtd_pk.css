@@ -1,5 +1,6 @@
 /* 左上角物品测试入口下方，避开右侧任务栏和中央战斗区域。 */
 #PkCard {
+  visibility: collapse;
   width: 352px;
   margin: 204px 0px 0px 16px;
   flow-children: down;
@@ -9,6 +10,17 @@
   border-top: 3px solid #d2ad68;
   box-shadow: #000a 0px 4px 14px 0px;
 }
+#PkCard.PkShown { visibility: visible; }
+#PkCard.PkCompact {
+  width: 191px;
+  padding: 4px 9px;
+  border-top: 1px solid #d2ad68;
+}
+#PkCard.PkCompact .PkHeader { padding-bottom: 0; border-bottom: 0px solid transparent; }
+#PkCard.PkCompact #PkTitle { font-size: 17px; }
+#PkCard.PkCompact #PkTime { font-size: 17px; padding: 1px 4px; }
+#PkFold:hover { brightness: 1.45; }
+#PkFoldHint { vertical-align: center; margin-left: 9px; color: #aee6d5; font-size: 16px; }
 .PkHeader {
   width: 100%;
   flow-children: right;

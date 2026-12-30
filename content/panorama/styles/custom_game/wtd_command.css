@@ -184,6 +184,16 @@
 
 /* 仓库和主栏同时呈现。36 格按六列排列，窄屏同样保留底部战斗栏。 */
 #CmdSheet.StorageOpen { width: 870px; }
+#CmdStoreTools, .CmdReviewActions { flow-children: right; vertical-align: center; }
+#CmdStoreTools .CmdButton { height: 35px; margin-left: 8px; }
+#CmdStoreTools Label, #CmdStoreActions Label, #CmdSellReview .CmdButton Label { font-size: 17px; white-space: nowrap; text-overflow: shrink; }
+.CmdSellAction { background-color: #56391e; border-color: #b18347; }
+.CmdSellAction Label { color: #ffdc8e; }
+.CmdSellAction:hover:enabled { background-color: #754f28; }
+.CmdDropAction { background-color: #3d3030; border-color: #916350; }
+.CmdDropAction Label { color: #efbba6; }
+.CmdDropAction:hover:enabled { background-color: #643b2e; }
+#CmdBagDrop { margin-left: 12px; }
 #CmdStore { width: 100%; flow-children: down; }
 .CmdStoreBody { flow-children: right; width: 100%; height: 342px; }
 #CmdVault, #CmdCarryMain, #CmdCarryPack { flow-children: right-wrap; }
@@ -229,6 +239,12 @@
 .StoreCell.Target { border-color: #81b5a3; background-color: #24584566; }
 .StoreCell:hover { border-color: #bad6bc; brightness: 1.35; }
 .StoreCell.Selected { border: 2px solid #ffcf75; background-color: #73513488; box-shadow: #e8c57d44 0px 0px 5px 1px; }
+.StoreCell.ItemDragging { opacity: .42; }
+.StoreCell.ItemDropTarget {
+  border: 2px solid #ffdb89;
+  background-color: #55452b;
+  box-shadow: inset #f6c16288 0px 0px 6px 1px;
+}
 .CmdStoreFooter {
   width: 100%;
   height: 162px;
@@ -241,8 +257,12 @@
 #CmdStoreName { height: 30px; width: 100%; color: #ffe2a4; font-size: 21px; text-overflow: shrink; }
 #CmdStoreScroll { margin-top: 5px; width: 100%; height: fill-parent-flow(1.0); overflow: squish scroll; }
 #CmdStoreDescription { width: 100%; color: #cadfd6; font-size: 17px; line-height: 23px; padding-right: 7px; }
-.CmdStoreActions { width: 298px; height: 104px; flow-children: right-wrap; vertical-align: center; }
-.CmdStoreActions .CmdButton { width: 140px; height: 44px; margin: 4px; padding: 0px 7px; }
+#CmdStoreActions { width: 298px; height: 138px; flow-children: right-wrap; vertical-align: center; }
+#CmdStoreActions .CmdButton, #CmdSellReview .CmdButton { width: 140px; height: 38px; margin: 4px; padding: 0px 7px; }
+#CmdSellText { max-width: 124px; }
+#CmdSellReview { width: 298px; flow-children: down; vertical-align: center; }
+#CmdSellTotal { width: 100%; color: #ffda86; font-size: 22px; text-overflow: shrink; white-space: nowrap; text-align: center; }
+#CmdSellReview .CmdStoreHelp { horizontal-align: center; margin-bottom: 9px; }
 
 /* 属性明细与行囊共用基础和加成两列。行囊保留原有三列物品宽度。 */
 #CmdSheet.BagOpen { width: 900px; }

@@ -19,7 +19,7 @@ export function beginDefense(now:number) {
   u.SetDayTimeVisionRange(900);u.SetNightTimeVisionRange(600);
   u.RemoveModifierByName("modifier_wtd_npc");
   u.AddNewModifier(u,undefined,"modifier_wtd_fort",{});
-  GameRules.SendCustomMessage("第五章 · 势守荆州　150 秒后吴军分三路进攻，点击主城可升级城防。",0,0);
+  GameRules.SendCustomMessage("第五章 · 势守荆州　经验增长率翻倍，守到第 41 波并击败卢瑟儿本体！150 秒后吴军分三路进攻，点击主城可升级城防。",0,0);
 }
 
 export function grantRescue() {

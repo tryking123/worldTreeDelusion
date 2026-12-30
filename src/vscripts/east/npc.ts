@@ -3,6 +3,14 @@ import {fleetDamage} from "./stratagems";
 
 // 头顶标牌交给 Panorama。多人同时对话时可以从单位身旁穿过。
 const env=getfenv();
+env.modifier_wtd_rock={
+  // 开局站在附近不会自行砍岩石，玩家仍可主动攻击。
+  CanParentBeAutoAttacked(){return false;},
+  IsHidden(){return true;},
+  IsPurgable(){return false;},
+  CheckState(){return {[ModifierState.NO_UNIT_COLLISION]:true,[ModifierState.LOW_ATTACK_PRIORITY]:true,
+    [ModifierState.MAGIC_IMMUNE]:true,[ModifierState.ROOTED]:true,[ModifierState.DISARMED]:true};}
+};
 env.modifier_wtd_npc={
   IsHidden(){return true;},
   IsPurgable(){return false;},

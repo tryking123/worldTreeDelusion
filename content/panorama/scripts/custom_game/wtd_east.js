@@ -46,7 +46,7 @@
     ], false);
     group("任务与成就", [
       ["zdss", "在西岸图斯卡旁自动送水。再输一次或手动下令可停止。"],
-      ["-36", "查看队伍和个人的三十六计进度。"]
+      ["-36", "查计策进度。击碎常山五处岩石堆后，按 A 攻击地面装备可点金。"]
     ], false);
     group("勋章与称号", [
       ["-xz", "花金币强化主栏或随身背包中的首枚纪念勋章。"],
@@ -384,6 +384,19 @@
     const o = reviewing();
     if (o && !o.disabled && review.ready) interact(o.id, state.npc);
   });
+  // 剧情与交易菜单独立，重连和面板重载都从本局正在播放的句子继续。
+  function story(data) {
+    if (!current()) return;
+    $("#EastStory").visible = !!(data && data.text);
+    if (!data || !data.text) return;
+    label($("#EastStoryName"), data.speaker);
+    label($("#EastStoryIndex"), data.index + " / " + data.total);
+    label($("#EastStoryText"), data.text);
+  }
+  CustomNetTables.SubscribeNetTableListener("wtd_story", (_, key, data) => {
+    if (key === "current") story(data);
+  });
+  story(CustomNetTables.GetTableValue("wtd_story", "current"));
   GameEvents.Subscribe("wtd_east_state", receive);
   GameEvents.Subscribe("game_rules_state_change", sync);
   sync();

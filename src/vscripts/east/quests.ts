@@ -3,6 +3,7 @@ import {hunts} from "../items/contracts";
 import {exchange, inventory, labels} from "../items/state";
 import {award, playerOf} from "../playerHero";
 import {drop, storyParticipant} from "./loot";
+import {heroName, playScene, sceneDone, scenePending} from "./story";
 import {waterAct, waterNear, waterOptions, waterTrack} from "./questWater";
 import type {EastOption} from "./types";
 
@@ -62,6 +63,7 @@ export function dropQuestReward(id: string, position: Vector) {
 }
 
 export function questStage() {return stage;}
+export function northOpen() {return stage >= 3 && !scenePending("changshanDone");}
 export function questChallenge(id: string): boolean {return (side[id] ?? 0) > 0;}
 
 function cleared() {return shared.nban >= 20 && shared.nbrg >= 20;}
@@ -78,12 +80,12 @@ function objective() {
       const remaining = remainingCamps();
       return remaining.length > 0 ? "三营 · 讨伐" + remaining.join("、") : "回常山大牢向赵云终报";
     }
-    case 3: return "从常山北口过岸，到豺狼林找李儒";
-    case 4: return shared.ngno >= 20 ? "返回豺狼林向李儒交付" : "豺狼林 · 豺狼 " + shared.ngno + "/20";
-    case 5: return "去白骨坡找药师";
-    case 6: return shared.nkob >= 10 ? "返回白骨坡向药师交付" : "白骨坡 · 狗头人骨头 " + shared.nkob + "/10";
-    case 7: return "去蜥蜴谷找种子商";
-    case 8: return shared.N00J === 1 ? "回蜥蜴谷向种子商交付" : "蜥蜴谷 · 击败蜥蜴领主";
+    case 3: return "虎牢关 · 进城后到城西找李儒";
+    case 4: return shared.ngno >= 20 ? "回虎牢关城西向李儒交付" : "南门外西南方的豺狼林 · 豺狼 " + shared.ngno + "/20";
+    case 5: return "到虎牢关城中找药剂师学徒";
+    case 6: return shared.nkob >= 10 ? "回虎牢关城中向药剂师学徒交付" : "南门外东南方的白骨坡 · 狗头人骨头 " + shared.nkob + "/10";
+    case 7: return "到虎牢关城东北找果实能力者";
+    case 8: return shared.N00J === 1 ? "回虎牢关城东北向果实能力者交付" : "城外西南河边的蜥蜴谷 · 击败蜥蜴领主";
     default: return "虎牢三项委托已交清，前往关口找华雄";
   }
 }
@@ -149,31 +151,40 @@ export function questKill(raw: string, position: Vector, allied: boolean): void 
   });
 }
 
-function storyNear(npc: string) {
+// J27286–27433、27911–28155。先登记接取或交付，队友在对话期间完成的目标也会计数。
+// 下一次交付要等上一段对白结束。队友已站在下一人身边时，下一轮靠近检查会自动接续。
+const stageScenes = ["opening", "zhaoReport", "tuska", "changshanDone", "liAccept", "liDone",
+  "apothecaryAccept", "apothecaryDone", "seedsAccept", "seedsDone"];
+function advance(h: Actor, next: number, reward?: string) {
+  stage = next;
+  playScene(stageScenes[next], undefined, heroName(h));
+  if (reward) shareQuestReward(reward);
+}
+function storyNear(h: Actor, npc: string) {
+  if (scenePending(stageScenes[stage]) || (stage === 3 && !sceneDone("hulao"))) return "";
   if (stage === 0 && npc === "H00G" && cleared()) {
-    stage = 1;
-    shareQuestReward("I001");
+    advance(h, 1, "I001");
     return "赵云首报 · 每人一本初级技能书，去西岸找图斯卡";
   }
   if (stage === 1 && npc === "n000") {
-    stage = 2;
+    advance(h, 2);
     return "图斯卡已指明三营，从现在起分别击败张梁、张宝、张角";
   }
   if (stage === 2 && npc === "H00G" && remainingCamps().length === 0) {
-    stage = 3;
-    return "三营已平，常山北口开放";
+    advance(h, 3);
+    return "三营已平，听完赵云的话再去常山北口过河";
   }
   if (npc === "n001") {
-    if (stage === 3) {stage = 4; return "李儒委托 · 合力消灭 20 只豺狼";}
-    if (stage === 4 && shared.ngno >= 20) {stage = 5; shareQuestReward("I00X"); return "李儒已收报 · 每人宝箱 +2，去白骨坡找药师";}
+    if (stage === 3) {advance(h, 4); return "李儒委托 · 合力消灭 20 只豺狼";}
+    if (stage === 4 && shared.ngno >= 20) {advance(h, 5, "I00X"); return "李儒已收报 · 每人宝箱 +2，去城中找药剂师学徒";}
   }
   if (npc === "n006") {
-    if (stage === 5) {stage = 6; return "药师委托 · 击败狗头人，合力收集 10 根骨头";}
-    if (stage === 6 && shared.nkob >= 10) {stage = 7; shareQuestReward("I01F"); return "药师已收骨头 · 每人小型双倍经验药水，去找种子商";}
+    if (stage === 5) {advance(h, 6); return "药师委托 · 击败狗头人，合力收集 10 根骨头";}
+    if (stage === 6 && shared.nkob >= 10) {advance(h, 7, "I01F"); return "药师已收骨头 · 每人小型双倍经验药水，去城东北找果实能力者";}
   }
   if (npc === "n005") {
-    if (stage === 7) {stage = 8; return "种子商委托 · 合力消灭蜥蜴领主";}
-    if (stage === 8 && shared.N00J === 1) {stage = 9; shareQuestReward("seed"); return "蜥蜴领主已伏诛 · 每人 10 种子，县榜已张贴宝刀初现";}
+    if (stage === 7) {advance(h, 8); return "种子商委托 · 合力消灭蜥蜴领主";}
+    if (stage === 8 && shared.N00J === 1) {advance(h, 9, "seed"); return "蜥蜴领主已伏诛 · 每人 10 种子，县榜已张贴宝刀初现";}
   }
   return "";
 }
@@ -181,7 +192,7 @@ function storyNear(npc: string) {
 /** 仅由东卷交互层核对存活主英雄、指定实例及 256 距离后调用。 */
 export function questNear(h: Actor, npc: string): string {
   if (npc === "n00T" || npc === "n00W") return collect(h, npc);
-  const story = storyNear(npc);
+  const story = storyNear(h, npc);
   const water = npc === "n000" || npc === "well" ? waterNear(h, npc) : "";
   return story + (story.length > 0 && water.length > 0 ? " · " : "") + water;
 }

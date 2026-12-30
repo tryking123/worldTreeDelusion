@@ -452,6 +452,9 @@ function death(h:Actor,m:Mod) {
       b.counters.reviveAt=GameRules.GetGameTime()+150;delay=4;revive=true;
     }
   }
+  // 十字章和重生符石只覆盖本次阵亡。普通减时效果仍使用全队剧情复活点。
+  if(revive) b.reviveHere=h.GetAbsOrigin();
+  else delete b.reviveHere;
   if(revive || b.bonuses.respawnReduction || b.counters.I0DI) h.SetTimeUntilRespawn(delay);
 }
 

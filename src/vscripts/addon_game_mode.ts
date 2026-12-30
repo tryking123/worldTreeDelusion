@@ -14,6 +14,7 @@ import {installPanel} from "./command_panel";
 import {growthTrialEnabled,beginGrowthTrial} from "./growthTrial";
 import {installDifficulty} from "./difficulty";
 import {arenaOrder,installArena} from "./east/arena";
+import {alchemyOrder} from "./east/alchemy";
 import {setupLevels} from "./experience";
 import {attachArmor,setupAttributes} from "./armor";
 import {installLab} from "./items/lab";
@@ -101,7 +102,9 @@ function setup() {
     if(east && (!arenaOrder(e) || order===UnitOrder.TRAIN_ABILITY || (order===UnitOrder.PICKUP_ITEM && !canPickEastLoot(e)))) return false;
     if(order===UnitOrder.PURCHASE_ITEM || order===UnitOrder.SELL_ITEM ||
         order===UnitOrder.SET_ITEM_MARK_FOR_SELL || order===UnitOrder.PREGAME_ADJUST_ITEM_ASSIGNMENT) return false;
+    // 点金会接管攻击指令，也要先取消自动前往 NPC 和送水。
     eastOrder(e.issuer_player_id_const);
+    if(east && !alchemyOrder(e)) return false;
     if(!gallery) orderSound(e);
     return true;
   },mode);

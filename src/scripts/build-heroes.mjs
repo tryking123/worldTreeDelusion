@@ -266,6 +266,13 @@ for(const [shop,goods] of Object.entries(catalogue)) {
 }
 const east={},labels={schinese:{},english:{}};
 labels.english.npc_wtd_bear="War Bear";
+// 常山的五块可破坏岩石不参加战斗难度缩放和怪物掉落。
+const rocks={npc_wtd_alchemy_rock:{BaseClass:"npc_dota_creature",Model:"models/props_rock/land_rock001a.vmdl",
+  ModelScale:.72,Level:1,StatusHealth:250,StatusHealthRegen:0,ArmorPhysical:0,
+  AttackCapabilities:"DOTA_UNIT_CAP_NO_ATTACK",MovementCapabilities:"DOTA_UNIT_CAP_MOVE_NONE",
+  VisionDaytimeRange:0,VisionNighttimeRange:0,BountyGoldMin:0,BountyGoldMax:0,BountyXP:0,ConsideredHero:0}};
+labels.schinese.npc_wtd_alchemy_rock="树上开花 · 岩石堆";
+labels.english.npc_wtd_alchemy_rock="Flowering Tree · Rock Chunks";
 assert.equal(new Set(cast.map(c=>c.id)).size,cast.length,"东卷实例名重复");
 for(const row of [...cast,...Object.values(foes)]) {
   const enemy=!("id" in row), name=eastUnit(enemy?row.raw:row.id,enemy);
@@ -287,7 +294,7 @@ for(const row of [...cast,...Object.values(foes)]) {
   labels.english[name]=row.english;
 }
 for(const [file,key,obj] of [["npc_heroes_custom","DOTAHeroes",heroes],["npc_abilities_custom","DOTAAbilities",abilities],
-  ["herolist","CustomHeroList",list],["npc_units_custom","DOTAUnits",{...summons,...previews,...east}]]) {
+  ["herolist","CustomHeroList",list],["npc_units_custom","DOTAUnits",{...summons,...previews,...east,...rocks}]]) {
   write("game/scripts/npc/"+file+".txt",kv(key,obj));
 }
 const title="猛男三国";

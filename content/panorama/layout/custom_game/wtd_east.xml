@@ -10,6 +10,14 @@
     <include src="file://{resources}/scripts/custom_game/wtd_save.js" />
   </scripts>
   <Panel class="EastRoot" hittest="false">
+    <Panel id="EastStory" hittest="false" hittestchildren="false" visible="false">
+      <Panel class="EastStoryHeader">
+        <Label id="EastStoryName" />
+        <Panel class="EastFill" />
+        <Label id="EastStoryIndex" />
+      </Panel>
+      <Label id="EastStoryText" />
+    </Panel>
     <Panel id="EastUI" hittest="false" visible="false">
       <Panel id="EastPlates" hittest="false" />
       <Panel id="EastDock" hittest="false">
@@ -89,13 +97,14 @@
       </Panel>
       <Label id="EastToast" hittest="false" visible="false" />
       <Panel id="PkCard" visible="false" hittest="false">
-        <Panel class="PkHeader" hittest="false">
+        <Button id="PkFold" class="PkHeader">
           <Label id="PkTitle" hittest="false" />
           <Label id="PkTime" hittest="false" />
-        </Panel>
+          <Label id="PkFoldHint" text="展开" hittest="false" />
+        </Button>
         <Label id="PkScore" hittest="false" />
         <Label id="PkDetail" hittest="false" />
-        <Panel id="PkActions" hittest="false">
+        <Panel id="PkActions" visible="false" hittest="false">
           <Button id="PkAccept" class="PkButton PkPositive"><Label text="接受挑战" /></Button>
           <Button id="PkDecline" class="PkButton"><Label text="拒绝" /></Button>
           <Button id="PkCancel" class="PkButton"><Label text="取消邀请" /></Button>

@@ -7,6 +7,7 @@ import {point} from "./locations";
 import {monsterStats,units} from "./monsters";
 import {applyMonster} from "./monsterUnit";
 import {riverState} from "./river";
+import {playScene,scenePending} from "./story";
 import {siegeBatches,siegeInterval,siegePrizes,siegeTick,siegeWaves} from "./siegeData";
 import {alliedKiller,drop,festivalLoot} from "./loot";
 import {campaignLoot,siegeGrowth} from "./campaignLoot";
@@ -37,7 +38,11 @@ function missionName(index:number) {
 export function defenseTrack() {
   const now=GameRules.GetGameTime();
   if(city.stage==="waiting") return "";
-  if(city.stage==="saved") return "荆州守成 · 卢瑟儿已败，东卷主线完成";
+  if(city.stage==="saved") {
+    if(scenePending("epilogue")) return "荆州守住了 · 听诸葛亮交代龙族的消息";
+    if(tournamentPending(4)) return "荆州守住了 · 第四届比武大会结束后可以存档";
+    return "荆州守成 · 卢瑟儿已败，东卷主线完成";
+  }
   if(city.stage==="fallen") return "荆州失守 · "+Math.max(0,Math.ceil(city.finish-now))+" 秒后结束";
   const u=city.fort;
   const hp=live(u)?Math.ceil(u.GetHealth())+"/"+u.GetMaxHealth():"失守";
@@ -183,7 +188,7 @@ function killed(this:void,e:EntityKilledEvent) {
   siegeLoot(raw,level,pos,!!killer);
   if(raw==="E003") {
     endDefense(true);cleanup();
-    if((city.stage as string)==="saved") tournament(4);
+    if((city.stage as string)==="saved") playScene("epilogue",()=>tournament(4));
   }
 }
 

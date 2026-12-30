@@ -3,26 +3,29 @@ import {syncModelFx} from "../modelFx";
 import {balance,playerOf} from "../playerHero";
 import {inventory} from "../items/state";
 import {cast,Character} from "./cast";
-import {findActor,point,spawnActors} from "./locations";
+import {findActor,spawnActors} from "./locations";
 import {eastAtlas} from "./atlas";
 import {installEncounters} from "./encounters";
 import {defenseTrack} from "./siege";
 import {city} from "./city";
 import {eastCleared,installEastSave} from "./save";
 import {storyParticipant} from "./loot";
-import {questAct,questCancelWater,questLevel,questNear,questOptions,questStage,questTrack,questWaterAuto} from "./quests";
-import {passageAct,passageHidden,passageNear,passageOptions,passageTrack} from "./passage";
-import {chapter,riverTrack} from "./river";
-import {serviceAct,serviceOptions,home,shortcut} from "./services";
+import {heroName,playScene,tickStory} from "./story";
+import {northOpen,questAct,questCancelWater,questLevel,questNear,questOptions,questStage,questTrack,questWaterAuto} from "./quests";
+import {passageAct,passageHidden,passageNear,passageOptions,passageProgress,passageTrack} from "./passage";
+import {chapter,enterHulao,jiangdongReach,riverHidden,riverTrack} from "./river";
+import {crossRiver,riverBank,serviceAct,serviceOptions,shortcut} from "./services";
+import {bindHome,installEastRespawns,markDead,respawnTrack} from "./respawn";
 import {buy,shopOptions} from "./shop";
 import {wildAct,wildOptions} from "./wild";
 import {installStratagems,record} from "./stratagems";
+import {alchemyProgress,installAlchemy} from "./alchemy";
 import {customTitle,syncTitles,titleWallet} from "./titles";
 import {installZhao,zhaoFighting,zhaoRecord} from "./zhaoChallenge";
 import type {EastOption,EastState} from "./types";
 
 type Session={hero:Actor;token:number;npc:string;last:string;atlas?:string;heading?:string;until:number;chapter:number;
-  offers:Record<string,string>;message:string;next:number};
+  offers:Record<string,string>;message:string;next:number;bank?:string};
 const sessions:Partial<Record<PlayerID,Session>>={};
 const byId:Record<string,Character>={};
 const hidden:Record<string,boolean>={};
@@ -49,7 +52,7 @@ function open(s:Session,id="") {
 }
 
 function offStage(id:string) {
-  return passageHidden(id) || (id==="zhao" && zhaoFighting());
+  return passageHidden(id) || riverHidden(id) || (id==="zhao" && zhaoFighting());
 }
 
 function inRange(h:Actor,c:Character,range:number) {
@@ -63,13 +66,15 @@ function inRange(h:Actor,c:Character,range:number) {
 
 // 位移技能能越岸。按所在摊位限制菜单和自动交付，不拦截试炼道具或强制移动英雄。
 const requirements:Record<number,[string,string]>={
-  2:["虎牢关","向赵云终报后，找常山北口渡夫过岸"],
+  2:["虎牢关","向赵云终报后从常山北口过河，北上走进虎牢关南门"],
   3:["五关","击败吕布后，找冰龙飞渡"],
-  4:["江东","通过五关，击败第五关的秦琪"],
+  4:["江东","击败第五关的秦琪，到船坞南侧找华佗"],
   5:["荆州","击败水寨的曹操"]
 };
 function chapterLock(c:Character) {
   const a=c.anchor;
+  // 北岸返程不要求进城。五关商人和守兵位于第三章开场触发点之前。
+  if(c.id==="south" || ((a.startsWith("wtd_c03_") || a==="wtd_shop_c03") && passageProgress().luDead)) return;
   // 神殿侧台在虎牢关一侧，仅提供树王线索。
   const need=a==="wtd_c05_temple" || a.startsWith("wtd_c02_") || a==="wtd_shop_c02"?2:
     a.startsWith("wtd_c03_") || a==="wtd_shop_c03"?3:
@@ -126,13 +131,25 @@ function handle(s:Session,npc:string,action:string,token:number) {
 function update(pid:PlayerID,s:Session) {
   const h=s.hero,player=PlayerResource.GetPlayer(pid);
   if(!player || !IsValidEntity(h) || PlayerResource.GetSelectedHeroEntity(pid)!==h) return;
-  const alive=live(h),near:EastState["near"]=[],pos=h.GetAbsOrigin();
+  const alive=live(h),near:EastState["near"]=[];
+  let pos=h.GetAbsOrigin();
   const n=inventory(h).counters;
-  if(s.chapter!==chapter()) {
-    const p=point(home());
-    if(p) {h.wtdSpawn=p;h.SetRespawnPosition(p);s.chapter=chapter();}
-  }
-  if(!alive) questCancelWater(pid);
+  if(alive && n.sparring!==1 && (h as Actor & {trial?:unknown}).trial===undefined) {
+    // 只响应进入区域的那一刻。多人挤占落点或英雄受控时，离开再进入可重试。
+    const bank=riverBank(pos);
+    if(bank && (bank==="south" || northOpen())) {
+      if(s.bank!==bank) {
+        open(s);
+        s.message=crossRiver(h,bank);
+        pos=h.GetAbsOrigin();
+      }
+      s.bank=riverBank(pos);
+    } else delete s.bank;
+    if(enterHulao(pos)) s.message="已进入虎牢关，队伍回城和复活点改为城内";
+    jiangdongReach(h);
+  } else delete s.bank;
+  if(s.chapter!==chapter() && bindHome(h)) s.chapter=chapter();
+  if(!alive) {markDead(pid,h);questCancelWater(pid);}
   if(s.heading && (GameRules.GetGameTime()>s.until || !alive || offStage(s.heading))) {
     if(alive && GameRules.GetGameTime()>s.until) s.message="尚未走到交谈范围，请靠近后再点名牌。";
     delete s.heading;
@@ -142,7 +159,7 @@ function update(pid:PlayerID,s:Session) {
     if(!u || offStage(c.id)) continue;
     const distance=pos.__sub(u.GetAbsOrigin()).Length2D();
     if(distance>1500 || !GridNav.CanFindPath(pos,u.GetAbsOrigin())) continue;
-    const radius=c.id==="guard"?800:c.id==="horse"?275:c.id==="lu"?550:256;
+    const radius=c.id==="guard"?800:c.id==="horse"?275:c.id==="lu"?500:256;
     if(distance<=radius && u.GetTeamNumber()===DotaTeam.GOODGUYS) {
       if(distance<=256 && s.heading===c.id) {h.Stop();open(s,c.id);}
       if(!chapterLock(c)) {
@@ -158,8 +175,8 @@ function update(pid:PlayerID,s:Session) {
   if(earned.length>0) s.message=s.message.length>0?s.message+" · "+earned:earned;
   if(s.npc!=="" && !inRange(h,byId[s.npc],256)) open(s);
   const c=byId[s.npc],options=c!==undefined?menu(h,c):[],tasks=questTrack(h);
-  const river=city.stage==="waiting"?riverTrack():defenseTrack(),passage=passageTrack();
-  const track=river.length>0?river:passage.length>0?passage:tasks.track;
+  const river=city.stage==="waiting"?riverTrack(pos):defenseTrack(),passage=passageTrack();
+  const track=!alive?respawnTrack(h):river.length>0?river:passage.length>0?passage:tasks.track;
   const wallet=s.npc==="titleBank" || s.npc==="titles"?titleWallet(h):
     c!==undefined?balance(h)+" 金    "+(n.wood ?? 0)+" 木    "+(n.seed ?? 0)+" 种子":"";
   const atlas=eastAtlas();
@@ -192,16 +209,18 @@ export function installEast() {
   for(const c of cast) byId[c.id]=c;
   byId.remote=remote;
   LinkLuaModifier("modifier_wtd_npc","east/npc",LuaModifierMotionType.NONE);
+  installEastRespawns();
   installEastSave();
   installStratagems();
   installZhao();
-  let started=false;
+  let started=false,opening=false;
   mode.SetContextThink("wtd_east",()=>{
     if(GameRules.State_Get()>=GameState.POST_GAME) return undefined;
     if(GameRules.State_Get()!==GameState.GAME_IN_PROGRESS) return .25;
     if(!started) {
       started=true;
       spawnActors();
+      installAlchemy();
       remote.portrait=byId.post.portrait;
       installEncounters();
     }
@@ -215,9 +234,18 @@ export function installEast() {
     }
     for(let i=0;i<DOTA_MAX_TEAM_PLAYERS;i++) {
       const pid=i as PlayerID,s=session(pid);
-      if(s) update(pid,s);
+      if(s) {
+        if(!opening) {
+          opening=true;
+          playScene("opening",()=>{
+            GameRules.SendCustomMessage("第一章 · 黄巾之乱　剿灭黄巾士兵和精英，取得赵云的信任。",0,0);
+          },heroName(s.hero));
+        }
+        update(pid,s);
+      }
       else if(sessions[pid]) {questCancelWater(pid);delete sessions[pid];}
     }
+    tickStory();
     return .2;
   },.25);
   CustomGameEventManager.RegisterListener("wtd_east_act",(source,e)=>{
@@ -241,7 +269,7 @@ export function installEast() {
     else if(text.startsWith("-ch")) s.message=customTitle(s.hero,e.text);
     else if(text==="-36") {
       const n=inventory(s.hero).counters;
-      s.message=record()+"　指桑骂槐"+(city.rescued?"已救城":city.rescue?"已完成":"待完成")+"　"+zhaoRecord()+
+      s.message=alchemyProgress()+"\n"+record()+"　指桑骂槐"+(city.rescued?"已救城":city.rescue?"已完成":"待完成")+"　"+zhaoRecord()+
         "\n个人 · 空城计"+(n.emptyCity===1?"已完成":"待完成")+
         "　远交近攻"+(n.A0VC===1?"已完成":"待完成")+"　调虎离山"+(n.A0K6===1?"已完成":"待完成");
     }

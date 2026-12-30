@@ -9,6 +9,7 @@ import {questSnapshot} from "./quests";
 import {riverState} from "./river";
 import {shopRequirement} from "./shop";
 import {stratagemSnapshot} from "./stratagems";
+import {brokenRocks} from "./alchemy";
 import {titleSnapshot} from "./titles";
 import {zhaoCompleted} from "./zhaoChallenge";
 
@@ -110,6 +111,6 @@ export function eastSnapshot(h:Survivor) {
     skills:learned(h),items:carried(h,b,pid,now),titles:titleSnapshot(h),
     quests:questSnapshot(pid),nian:nianSnapshot(pid),
     campaign:{passage:passageProgress(),river:riverState(),fortLevel:city.level,shops,
-      stratagems:{...stratagemSnapshot(),zhao:zhaoCompleted(),rescue:city.rescue,rescued:city.rescued}}
+      stratagems:{...stratagemSnapshot(),rocks:brokenRocks(),zhao:zhaoCompleted(),rescue:city.rescue,rescued:city.rescued}}
   };
 }

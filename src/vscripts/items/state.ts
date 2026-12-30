@@ -31,6 +31,7 @@ export type Inventory = {
   permanent:GearBonus;
   xpPotions:{end:number,multiplier:number}[];
   counters:Record<string,number>;
+  reviveHere?:Vector;
   nextRune?:number;
   audit?:{result?:boolean;message?:string};
   familiar?:CDOTA_BaseNPC;

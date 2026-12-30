@@ -2,6 +2,8 @@ import {Actor, live} from "../combat";
 import {playerOf} from "../playerHero";
 import {findActor, point} from "./locations";
 import {dropQuestReward, questStage, shareQuestReward} from "./quests";
+import {tournament, tournamentPending} from "./arena";
+import {heroName, playScene, scenePending} from "./story";
 import {feint,qualified} from "./stratagems";
 import type {EastOption} from "./types";
 
@@ -22,14 +24,15 @@ const defeated: Record<string, boolean> = {};
 let escort: Actor | undefined, checkpoint = 0, lastMoved = 0, previous: Vector | undefined;
 
 export function passageProgress() {
-  return {luDead: phase === "cross" || phase === "gates", gates: passed};
+  // J28540、28749–56。第一届比武结束或人数不足跳过，冰龙才现身。
+  return {luDead: phase === "gates" || (phase === "cross" && !scenePending("luDone") && !tournamentPending(1)), gates: passed};
 }
 
 /** 对话单位与敌人由两个不同的实体承载。试探期间保留交谈身份，不计入正式击杀。 */
 export function passageHidden(id: string): boolean {
-  if (id === "dong") return phase === "lu" || passageProgress().luDead;
+  if (id === "dragon") return !passageProgress().luDead;
   if (id === "hua") return phase === "hua";
-  if (id === "lu" || id === "horse") return phase === "lu" || passageProgress().luDead;
+  if (id === "dong" || id === "lu" || id === "horse") return phase === "lu" || phase === "cross" || phase === "gates";
   return false;
 }
 
@@ -47,6 +50,7 @@ function escortTick() {
     horse.Stop();
     escort = undefined;
     phase = "lu";
+    playScene("horseReturned");
     dongOpen=true;
     dongUntil=now+4;
     return;
@@ -95,12 +99,14 @@ export function passageKill(raw: string, position: Vector): void {
   if (phase === "hua" && raw === "N00R") {
     phase = "audience";
     dropQuestReward("I09I", position);
+    playScene("huaDone");
     return;
   }
   if (phase === "lu" && raw === "O005") {
     phase = "cross";
     shareQuestReward("I021");
     dropQuestReward("I0A2", position);
+    playScene("luDone", () => tournament(1));
     return;
   }
   if (phase !== "gates" || passed >= gates.length) return;
@@ -118,6 +124,9 @@ export function passageKill(raw: string, position: Vector): void {
 }
 
 export function passageTrack(): string {
+  if (phase === "cross" && !passageProgress().luDead) {
+    return scenePending("luDone") ? "虎牢关 · 吕布已伏诛，听取下一步线索" : "第一届比武大会结束后，冰龙会在城西出现";
+  }
   switch (phase) {
     case "waiting": return "";
     case "hua": return "虎牢关 · 击败守将华雄";
@@ -125,7 +134,7 @@ export function passageTrack(): string {
     case "test": return "吕布试探 · 只剩 1 血时输入 -hc 完成走为上计 · " + Math.max(0, Math.ceil(testUntil - GameRules.GetGameTime())) + " 秒";
     case "seek": return escort ? "护送赤兔到吕布身旁，别甩下马匹" : "到" + checkpointName() + "找赤兔，带回吕布身旁";
     case "lu": return dongOpen?"美人计 · 抢在吕布前击杀董卓 "+Math.max(0,Math.ceil(dongUntil-GameRules.GetGameTime()))+" 秒":"赤兔已归还 · 在后山亭击败吕布";
-    case "cross": return "找西边的冰龙渡海，西行到第一关接受盘问";
+    case "cross": return scenePending("gate") ? "五关 · 等守卫盘问结束" : "找冰龙渡海，从五关东岸向西北找守关兵";
     case "gates": {
       if (passed >= gates.length) return "";
       const gate = gates[passed];
@@ -138,13 +147,15 @@ export function passageTrack(): string {
 
 export function passageNear(h: Actor, id: string): string {
   if (questStage() < 9) return "";
-  if (phase === "waiting" && id === "hua") {
-    phase = "hua";
-    return "华雄拔斧拦路，击败他方可进关";
+  // J28178–28203、28234–52、28267–92。战斗和十秒试探都从对白结束时算起。
+  if (phase === "waiting" && id === "hua" && !scenePending("seedsDone") && !scenePending("huaChallenge")) {
+    if (playScene("huaChallenge", () => {phase = "hua";})) return "华雄拔斧拦路，击败他方可进关";
   }
-  if (phase === "audience" && id === "dong") {
-    phase = "test";
-    testUntil = GameRules.GetGameTime() + 10;
+  if (phase === "audience" && id === "dong" && !scenePending("huaDone") && !scenePending("dong")) {
+    playScene("dong", () => {
+      phase = "test";
+      testUntil = GameRules.GetGameTime() + 10;
+    }, heroName(h));
   }
   if(phase==="test" && (id==="dong" || id==="lu") && !struck[playerOf(h)] && GameRules.GetGameTime()<testUntil) {
     const lu=findActor("lu");
@@ -166,9 +177,12 @@ export function passageNear(h: Actor, id: string): string {
     horse.MoveToNPC(h);
     return "赤兔已跟随你。"+beautyHint(h);
   }
-  if (phase === "cross" && id === "guard") {
-    phase = "gates";
-    return "守关兵 · 何人闯关？盾阵，列队！";
+  if (phase === "cross" && id === "guard" && passageProgress().luDead && !scenePending("gate")) {
+    // J29710–88。守卫盘问完毕才解除第一关的保护，重复靠近不会重开关卡。
+    playScene("gate", () => {
+      phase = "gates";
+      GameRules.SendCustomMessage("第三章 · 卢瑟儿的影子　击破五关，消灭影子军团的六名头领。",0,0);
+    }, heroName(h));
   }
   return "";
 }

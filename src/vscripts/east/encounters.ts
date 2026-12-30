@@ -7,7 +7,6 @@ import {camps} from "./camps";
 import type {Camp} from "./camps";
 import {eastUnit,foes} from "./cast";
 import {bearLevel,monsterStats,storyXpRate,units} from "./monsters";
-import {tournament} from "./arena";
 import {bountyShare,inResourceRoom,rollBounty} from "./bounty";
 import {nianSpawns,nianPoint,nianBorn,nianKill,nianBonus} from "./nian";
 import {point} from "./locations";
@@ -15,7 +14,7 @@ import {dongExpired,passageKill,passageSpawns} from "./passage";
 import {dongDefeated,templeFallen,twinDefeated} from "./stratagems";
 import {alliedKiller,drop,festivalLoot,onlineHeroes,storyParticipant} from "./loot";
 import {questChallenge,questKill} from "./quests";
-import {arrived,chapter,experienceChapter,riverKill,riverSpawns,riverState} from "./river";
+import {chapter,experienceChapter,riverKill,riverSpawns} from "./river";
 import {unlockShop} from "./shop";
 import {beastLoot,wildApproach,wildPoint,wildSpawns} from "./wild";
 import {grantRescue} from "./city";
@@ -102,9 +101,9 @@ function spawnPoint(g:Group,index:number) {
   let dx=0,dy=0;
   if(raw==="n00U" || raw==="n00V") {dx=raw==="n00U"?-103:103;dy=348;}
   if(g.count>1) {
-    // 关兵与资源怪在各自场地内换位。塔阵、舰队的实例仍保留归属点。
+    // 守关兵、资源怪和舰队在各自场地内换位。军营开关和箭塔每个点只生成一个实例。
     const angle=g.serial*2.4;
-    const radius=raw==="hTower"?145:110+(g.serial%4)*62;
+    const radius=110+(g.serial%4)*62;
     const p=point(anchor,dx+Math.cos(angle)*radius,dy+Math.sin(angle)*radius);
     if(p) return p;
   }
@@ -116,8 +115,10 @@ function spawn(g:Group,index:number,slot:Slot) {
   // J36520 练功房补位时按当前攻城波次取下一档。
   const raw=slot.trained?trainingRaw():g.raw;
   if(!p || !foes[raw]) return false;
-  const u=CreateUnitByName(eastUnit(raw,true),p,true,undefined,undefined,DotaTeam.BADGUYS);
+  const fixed=raw==="hTower" || raw==="hSwitch";
+  const u=CreateUnitByName(eastUnit(raw,true),p,!fixed,undefined,undefined,DotaTeam.BADGUYS);
   if(!live(u)) return false;
+  if(fixed) u.SetNeverMoveToClearSpace(true);
   const member={unit:u,index:u.entindex(),group:g,slot,home:p,raw,players,bonusLevels:raw==="N01W"?nianBonus():0};
   applyStats(member,true);
   if(raw==="N01W") nianBorn(u);
@@ -126,7 +127,7 @@ function spawn(g:Group,index:number,slot:Slot) {
     MinimapEvent(DotaTeam.GOODGUYS,u,pos.x,pos.y,MinimapEventType.HINT_LOCATION,4);
     GameRules.SendCustomMessage("美人计 · 赤兔已归还！请符合条件的队员在 4 秒内抢先击杀董卓。",0,0);
   }
-  if(g.raw==="hTower" || g.raw==="hSwitch" || raw==="nshr") u.SetMoveCapability(UnitMoveCapability.NONE);
+  if(fixed || raw==="nshr") u.SetMoveCapability(UnitMoveCapability.NONE);
   if(g.raw==="hSwitch" || g.raw==="n002" || raw==="nshr") {
     u.SetAttackCapability(UnitAttackCapability.NO_ATTACK);
     u.SetIdleAcquire(false);
@@ -230,16 +231,7 @@ function refresh() {
     }
   }
   for(const key in groups) groups[key].count=0;
-  if(chapter()===5) {
-    // 复活或位移直接落到主城时也要触发守城，避免绕过渡口后只开练功房。
-    const waiting=!riverState().entered;
-    const entry=waiting?point("wtd_c05_entry"):undefined,fort=waiting?point("wtd_c05_city"):undefined;
-    for(const h of onlineHeroes()) {
-      const p=h.GetAbsOrigin();
-      if((entry && p.__sub(entry).Length2D()<=380) || (fort && p.__sub(fort).Length2D()<=900)) arrived("wtd_c05_entry");
-      wildApproach(h);
-    }
-  }
+  if(chapter()===5) for(const h of onlineHeroes()) wildApproach(h);
   for(const row of regionalSpawns().concat(passageSpawns(),riverSpawns(),wildSpawns(),nianSpawns(),zhaoSpawns())) {
     if(row.count<=0) continue;
     const key=row.anchor+"_"+row.raw;
@@ -348,7 +340,6 @@ function killed(this:void,e:EntityKilledEvent) {
   questKill(raw,pos,!!killer);
   passageKill(raw,pos);
   riverKill(raw,pos,g.anchor);
-  if(raw==="O005" || raw==="U008") tournament(raw==="O005"?1:2);
   unlockShop(raw);
   if(!room(g.anchor)) campaignLoot(raw,level,pos,!!killer);
   beastLoot(raw,pos,!!killer);

@@ -1,10 +1,11 @@
 import {Actor,live} from "../combat";
 import {orbXpLimit} from "../experience";
 import {Instance,inventory,key,notify} from "../items/state";
+import {droppedBy,markDropped} from "../items/sale";
 import {award,playerOf} from "../playerHero";
 
 // 保护只随首次落地的实物存在，不用物品模板、购买者或永久绑定标记。
-type MarkedItem=Instance & {eastLoot?:Loot};
+type MarkedItem=Instance & {eastLoot?:Loot;wtdSold?:boolean};
 type Ground=CDOTA_Item_Physical & {eastLoot?:Loot};
 type Loot={
   id:string;pos:Vector;item:MarkedItem;ground:Ground;
@@ -84,13 +85,40 @@ export function festivalLoot(level:number,pos:Vector,killer?:CDOTA_BaseNPC) {
   return true;
 }
 
-function allowed(h:Actor,d:Loot) {
+function canClaim(h:Actor,d:Loot) {
   if(d.claimed || d.amount!==undefined) return false;
   const pid=playerOf(h),remaining=Math.ceil(d.until-GameRules.GetGameTime());
   if(d.owner!==undefined && d.owner!==pid && remaining>0) {
     notify(h,"此物品归 "+PlayerResource.GetPlayerName(d.owner)+"，"+remaining+" 秒后可自由拾取",false);
     return false;
   }
+  return true;
+}
+
+/** 点金不占用包裹格。先核验实物与容器，再和拾取共用同一份归属和终态。 */
+export function canTransmute(h:Actor,ground:Ground,item:MarkedItem) {
+  if(!IsValidEntity(ground) || !IsValidEntity(item) || item.wtdSold || item.GetContainer()!==ground ||
+    ground.GetContainedItem()!==item) return false;
+  const owner=droppedBy(item);
+  if(owner!==undefined && owner!==playerOf(h)) {
+    notify(h,"队友放下的装备不能直接点金",false);
+    return false;
+  }
+  const d=item.eastLoot;
+  return !d || (!d.restoring && d.item===item && d.ground===ground && canClaim(h,d));
+}
+
+export function consumeForGold(h:Actor,ground:Ground,item:MarkedItem) {
+  if(!canTransmute(h,ground,item)) return false;
+  item.wtdSold=true;
+  if(item.eastLoot) release(item.eastLoot);
+  UTIL_Remove(ground);
+  if(IsValidEntity(item)) UTIL_Remove(item);
+  return true;
+}
+
+function allowed(h:Actor,d:Loot) {
+  if(!canClaim(h,d)) return false;
   for(let i=0;i<9;i++) {
     const item=h.GetItemInSlot(i);
     if(!item || item===d.item) return true;
@@ -194,6 +222,8 @@ export function installEastLoot() {
   mode.SetContextThink("wtd_east_supplies",collectSupplies,.15);
   mode.SetItemAddedToInventoryFilter(function(e) {
     const item=EntIndexToHScript(e.item_entindex_const) as MarkedItem|undefined;
+    if(item?.wtdSold) return false;
+    if(item && droppedBy(item)!==undefined) markDropped(item,undefined);
     const d=item?.eastLoot;
     if(!d) return true;
     if(d.claimed) return false;

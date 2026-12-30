@@ -5,6 +5,7 @@ import {tournamentPending} from "./arena";
 import {city} from "./city";
 import {storyParticipant} from "./loot";
 import {storyDifficulty} from "./monsters";
+import {sceneDone} from "./story";
 import {eastSnapshot} from "./saveData";
 
 declare global {
@@ -14,9 +15,9 @@ declare global {
   }
 }
 
-// 胜利后第三秒发最后一笔剧情点。第四届比武结算时还会恢复血蓝、发奖和还原阵营。
+// 胜利后第三秒发最后一笔剧情点。诸葛亮的对白结束才启动第四届比武，等待结算后再生成存档。
 export function eastCleared() {
-  return city.stage==="saved" && GameRules.GetGameTime()>=city.finish && !tournamentPending(4);
+  return city.stage==="saved" && GameRules.GetGameTime()>=city.finish && sceneDone("epilogue") && !tournamentPending(4);
 }
 
 // 在服务端编码，保留空对象、布尔值和小数。快照中的槽位都有明确键名，不依赖 Lua 数组长度。

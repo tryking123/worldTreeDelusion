@@ -5,34 +5,63 @@ import {exchange,idOf,inventory,labels,stored} from "../items/state";
 import {shoals} from "./camps";
 import {feint,markRetreat} from "./stratagems";
 import {point} from "./locations";
-import {questCancelWater,questStage} from "./quests";
+import {northOpen,questCancelWater} from "./quests";
+import {sceneDone} from "./story";
 import {passageProgress} from "./passage";
-import {arrived,chapter,riverState,rooms} from "./river";
+import {arrived,chapter,riverState,rooms,type Shore,towersLeft} from "./river";
 import {titleAct,titleOptions} from "./titles";
 import {challengeZhao,zhaoOffer} from "./zhaoChallenge";
 import type {EastOption} from "./types";
 
-type Route={label:string;anchor:string;gold:number;lock?:string};
+type Route={label:string;anchor:string;gold:number;lock?:string;dx?:number;dy?:number};
 const cityCooldown:Partial<Record<PlayerID,number>>={};
 const chapterNames=["常山大牢","虎牢关","五关东岸","江东起岸","荆州入口"];
 const signs:Record<string,string>={
   scout:"图斯卡在西岸渡口，取水岸在西北。沿北路到县榜，往东西岔路清营。",
   rich:"顺手牵羊需要有效的村民事件。此地没有可供计数的村民。",
-  doctor4:"拆完水寨九处塔阵，船坞西边的栈桥就能通往前线。",
+  doctor4:"拆完两岸和侧岛的 27 座箭塔，船坞西边的栈桥就能通往前线。",
   temple:"想找树王，先去荆州木头房累计击败一百名树人，再到皇榜揭榜。",
   donkey:"城西由南向北依次是稀有、罕见、极品三家装备店。金币和木材可在主城互换。"
 };
 export function home() {return "wtd_c0"+chapter()+"_entry";}
+export function homeName() {return chapterNames[chapter()-1];}
+
+export function followArrival(pid:PlayerID,h:Actor) {
+  PlayerResource.SetCameraTarget(pid,h);
+  GameRules.GetGameModeEntity().SetContextThink("east_camera_"+pid,()=>{
+    PlayerResource.SetCameraTarget(pid,undefined);return undefined;
+  },.25);
+}
+
+// J5401–02、27431–66。两岸的触发区错开。走入时保留相对中心的偏移，北行 700、南行 650。
+const banks={
+  ferry:{x:6400,y:-3216,halfHeight:80,anchor:"wtd_c02_landing",label:"过河至北岸"},
+  south:{x:6208,y:-2688,halfHeight:64,anchor:"wtd_c01_landing",label:"返回常山北口"}
+};
+type Bank=keyof typeof banks;
+export function riverBank(pos:Vector):Bank|undefined {
+  for(const id of ["ferry","south"] as const) {
+    const bank=banks[id];
+    if(Math.abs(pos.x-bank.x)<=64 && Math.abs(pos.y-bank.y)<=bank.halfHeight) return id;
+  }
+}
+function ferryRoute(id:Bank,pos?:Vector):Route {
+  const bank=banks[id];
+  return {label:bank.label,anchor:bank.anchor,gold:0,dx:pos?pos.x-bank.x:0,dy:pos?pos.y-bank.y:0,
+    lock:id==="ferry" && !northOpen()?"听完赵云终报后开放":undefined};
+}
+export function crossRiver(h:Actor,id:Bank) {
+  return travel(h,ferryRoute(id,h.GetAbsOrigin()));
+}
 
 // 所有选项在执行前从当前进度重新生成。客户端只能传回选项编号。
 function routes(h:Actor,id:string) {
+  if(id==="ferry" || id==="south") return [ferryRoute(id)];
   const list:Route[]=[],p=passageProgress(),r=riverState();
   const add=(label:string,anchor:string,gold=0,lock?:string)=>{list.push({label,anchor,gold,lock});};
   const gate=(ready:boolean,reason:string)=>ready?undefined:reason;
-  if(id==="ferry") add("北渡虎牢关","wtd_c02_entry",0,gate(questStage()>=3,"向赵云终报后开放"));
-  if(id==="south") add("返回常山北口","wtd_c01_exit");
   if(id==="dragon") add("飞渡五关","wtd_c03_entry",0,gate(p.luDead,"先击败吕布"));
-  if(id==="phoenix") add("返回北岸","wtd_c02_exit");
+  if(id==="phoenix") add("返回北岸","wtd_c02_return");
   if(id==="scout" || id==="hunter" || id==="gatekeeper" || id==="travel" || id==="city")
     add("中央驿站","wtd_hub");
   if(id==="post" || id==="travel") for(let i=0;i<chapter();i++) add(chapterNames[i],"wtd_c0"+(i+1)+"_entry");
@@ -40,12 +69,19 @@ function routes(h:Actor,id:string) {
     for(let i=2;i<=5;i++) if(p.gates>=i-1) add("第"+i+"关","wtd_c03_gate_0"+i,i*10);
   }
   const landing=gate(r.landed,"请先在船坞雇船登陆");
-  if(id==="dock") add("雇船登陆 · 本人","wtd_c04_switch",r.landed?0:100,gate(p.gates===5,"须通过五关"));
+  if(id==="dock") add("雇船登陆 · 本人","wtd_c04_switch",r.landed?0:100,
+    gate(p.gates===5,"须通过五关") ?? gate(sceneDone("jiangdong"),"到船坞南侧听华佗说完"));
+  if(id==="beach" && r.landed && !r.opened) list.push({label:"潜入西岸军营",anchor:"wtd_c04_lever",
+    dx:-320,dy:0,gold:0,lock:gate(sceneDone("shield"),"听完防护罩情报")});
   if(id==="bridge" || id==="dock") add("栈桥直达前线","wtd_c04_exit",0,gate(r.towers===27,"须拆除 27 座塔"));
   if(id==="dock") for(const anchor in shoals) add("海妖浅滩 "+anchor.slice(-2),anchor,0,landing);
-  if(id==="beach" || id==="eastBank" || id==="pier") {
-    if(id!=="eastBank") add("西岸塔阵","wtd_c04_tower_01",0,gate(r.opened,"须击破军营开关"));
-    if(id!=="pier") add("东岸塔阵","wtd_c04_exit",0,gate(r.opened,"须击破军营开关"));
+  if(id==="beach" || id==="eastBank" || id==="pier" || id==="sideBank") {
+    const lock=gate(r.opened,"须击破军营开关");
+    const shore=(name:Shore)=>name+(r.opened?" · 剩余 "+towersLeft(name)+" 座箭塔":"塔阵");
+    // 西岸落在接应使旁，避开 01 号塔本身。侧岛三座塔与两岸之间都隔着深水。
+    if(id!=="eastBank") list.push({label:shore("西岸"),anchor:"wtd_c04_tower_01",dx:32,dy:-352,gold:0,lock});
+    if(id!=="pier") add(shore("东岸"),"wtd_c04_exit",0,lock);
+    if(id!=="sideBank") add(shore("侧岛"),"wtd_c04_side",0,lock);
     add("返回江东船坞","wtd_shop_c04",0,landing);
   }
   if(id==="pier") add("进驻荆州","wtd_c05_entry",0,gate(r.cao,"须击败曹操"));
@@ -58,7 +94,7 @@ function routes(h:Actor,id:string) {
       for(const [name,,anchor] of rooms) add(name,anchor);
     }
   }
-  if(id==="remote") add("返回"+chapterNames[chapter()-1],home());
+  if(id==="remote") add("返回"+homeName(),home());
   return list;
 }
 
@@ -68,14 +104,16 @@ function travel(h:Actor,route:Route,recall=false) {
   if((h as Actor & {trial?:unknown}).trial!==undefined || inventory(h).counters.sparring===1 || h.IsChanneling() ||
     (h.IsStunned() && !(recall && h.HasModifier(feint))) || h.IsRooted() || h.HasModifier("modifier_wtd_recast")) return "当前无法离开";
   if(balance(h)<route.gold) return "金币不足";
-  const to=point(route.anchor);
+  const to=point(route.anchor,route.dx,route.dy);
   if(!to) return "落点不可用，未扣款";
   const original=h.GetAbsOrigin();
   const escape=recall && h.GetHealth()>0 && h.GetHealth()*50<=h.GetMaxHealth();
   questCancelWater(pid);
   h.Stop();
   FindClearSpaceForUnit(h,to,true);
-  if(h.GetAbsOrigin().__sub(to).Length2D()>370 || !GridNav.CanFindPath(h.GetAbsOrigin(),to)) {
+  const landing=h.GetAbsOrigin();
+  // 多人同渡时引擎会将英雄挤到邻格。落进返程区会立即折返，此次通行应回滚。
+  if(landing.__sub(to).Length2D()>370 || !GridNav.CanFindPath(landing,to) || riverBank(landing)) {
     FindClearSpaceForUnit(h,original,true);
     return "落点拥挤，未扣款";
   }
@@ -83,12 +121,9 @@ function travel(h:Actor,route:Route,recall=false) {
   if(route.anchor==="wtd_c05_exit") cityCooldown[pid]=GameRules.GetGameTime()+10;
   arrived(route.anchor);
   if(recall) h.RemoveModifierByName(feint);
-  PlayerResource.SetCameraTarget(pid,h);
-  GameRules.GetGameModeEntity().SetContextThink("east_camera_"+pid,()=>{
-    PlayerResource.SetCameraTarget(pid,undefined);return undefined;
-  },.25);
+  followArrival(pid,h);
   const earned=escape?markRetreat():"";
-  return earned.length>0?earned:route.label+(shoals[route.anchor]?" · 输入 -hc 返回"+chapterNames[chapter()-1]:" · 已抵达");
+  return earned.length>0?earned:route.label+(shoals[route.anchor]?" · 输入 -hc 返回"+homeName():" · 已抵达");
 }
 
 export function shortcut(h:Actor,text:string) {
@@ -125,7 +160,7 @@ export function serviceOptions(h:Actor,id:string):EastOption[] {
       confirm:slot<0?"领取到本人行囊，使用时复核条件。":w.detail+" 确认使用？"});
   }
   for(const r of routes(h,id)) result.push({id:"go_"+r.anchor+"_"+r.gold,label:r.label,tag:"通行",
-    detail:r.gold>0?r.gold+" 金 · 余额 "+balance(h):shoals[r.anchor]?"可选狩猎 · 免费 · 输入 -hc 返回"+chapterNames[chapter()-1]:"本人通行 · 免费",
+    detail:r.gold>0?r.gold+" 金 · 余额 "+balance(h):shoals[r.anchor]?"可选狩猎 · 免费 · 输入 -hc 返回"+homeName():"本人通行 · 免费",
     disabled:r.lock ?? (balance(h)<r.gold?"金币不足":undefined),
     confirm:r.gold>0?"支付 "+r.gold+" 金前往"+r.label+"，余 "+(balance(h)-r.gold)+" 金。":undefined});
   return result;

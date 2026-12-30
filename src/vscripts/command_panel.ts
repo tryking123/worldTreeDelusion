@@ -6,6 +6,7 @@ import {gear} from "./items/gear";
 import {growth,runeGrowth,runeStage,soulLimit} from "./items/growth";
 import {carriedMedal,claimMedalGift,medalGiftMessage,medalGiftReady,medalStatus,upgradeMedal} from "./items/medal";
 import {idOf,Instance,inventory,notify} from "./items/state";
+import {canDrop} from "./items/storage";
 import {canQuickUse,quickRune,quickUse,runeMode} from "./items/use";
 import {killIncome} from "./items/killIncome";
 import {vipLevels} from "./items/starting";
@@ -13,7 +14,7 @@ import {physicalMultiplier} from "./warStats";
 import {chapterXpLimit,heroLevelCap,heroXP} from "./experience";
 import {experienceChapter} from "./east/river";
 
-type Slot={ent:number;state:string;detail:string;medalRank?:number;medalGift?:number;quick?:number;rune?:ReturnType<typeof runeMode>};
+type Slot={ent:number;state:string;detail:string;drop:number;medalRank?:number;medalGift?:number;quick?:number;rune?:ReturnType<typeof runeMode>};
 type Data=ReturnType<typeof progress> & {hero:number;gold:number;wood:number;seed:number;fit:number;vip:number;
   stats:Record<string,number>;slots:Record<string,Slot>};
 declare global {
@@ -98,11 +99,12 @@ function contents(h:Actor) {
     if(it.medal) hints.push((gift?"补给可领 · ":"")+medalStatus(it)+" · 力 "+it.medal.str+" 敏 "+it.medal.agi+" 智 "+it.medal.int);
     if(it.labOwner!==undefined) hints.push("测试品");
     const ent=it.entindex(),detail=hints.join("   ");
-    data.slots[String(i)]={ent,state,detail,rune};
+    const drop=canDrop(it)?1:0;
+    data.slots[String(i)]={ent,state,detail,rune,drop};
     if(i>=6 && canQuickUse(id)) data.slots[String(i)].quick=1;
     if(it.medal && worn) data.slots[String(i)].medalRank=it.ranks ?? 0;
     if(gift) data.slots[String(i)].medalGift=1;
-    stamp+="|"+i+","+ent+","+state+","+detail+","+(rune ?? "");
+    stamp+="|"+i+","+ent+","+state+","+detail+","+(rune ?? "")+","+drop;
   }
   return {data,stamp};
 }

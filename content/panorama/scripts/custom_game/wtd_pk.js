@@ -13,13 +13,27 @@
     invite: ["accept", "decline"], waiting: ["cancel"], join: ["red", "blue", "skip"],
     ready: [], notice: [], fight: ["ask"], result: []
   };
-  let phase = "hide", token = 0, detail = "", confirming = false, pending = false, timeout;
+  const shortTitle = {invite:"比武邀请", waiting:"等待应战", join:"比武选队", ready:"比武准备",
+    notice:"比武预告", fight:"比武中", result:"比武结果"};
+  let phase = "hide", token = 0, title = "", detail = "", expanded = false;
+  let confirming = false, pending = false, timeout;
+  // 尚未收到服务端状态时不要露出 XML 中的全套操作按钮。
+  function showCard(show) {
+    card.SetHasClass("PkShown", show);
+    card.visible = show;
+  }
+  showCard(false);
+  $("#PkActions").visible = false;
 
   function renderActions() {
-    const choices = confirming ? ["forfeit", "resume"] : actions[phase];
+    const choices = !expanded ? [] : confirming ? ["forfeit", "resume"] : actions[phase];
+    card.SetHasClass("PkCompact", !expanded);
+    $("#PkTitle").text = expanded ? title : shortTitle[phase];
+    $("#PkFoldHint").text = expanded ? "收起" : "展开";
+    $("#PkScore").visible = expanded && !!$("#PkScore").text;
     card.SetHasClass("Confirming", confirming);
     $("#PkDetail").text = confirming ? "确定认输并退出本场战斗？" : detail;
-    $("#PkDetail").visible = confirming || !!detail;
+    $("#PkDetail").visible = expanded && (confirming || !!detail);
     $("#PkActions").visible = choices.length > 0;
     // 确认认输放在左边，原按钮的位置变为继续战斗，双击不会直接退出。
     $("#PkSpacer").visible = phase === "fight" && !confirming;
@@ -33,8 +47,14 @@
     timeout = undefined;
     confirming = pending = false;
   }
+  $("#PkFold").SetPanelEvent("onactivate", () => {
+    if (!current() || !card.visible || !actions[phase]) return;
+    expanded = !expanded;
+    if (confirming) clearAction();
+    renderActions();
+  });
   function act(action) {
-    if (!current() || !$("#EastUI").visible || !card.visible || pending || !buttons[action].visible) return;
+    if (!current() || !expanded || !$("#EastUI").visible || !card.visible || pending || !buttons[action].visible) return;
     clearAction();
     confirming = action === "ask";
     pending = !confirming && action !== "resume";
@@ -54,22 +74,22 @@
   GameEvents.Subscribe("wtd_pk_state", next => {
     if (!current()) return;
     const changed = next.phase !== phase || next.token !== token;
+    if (next.token !== token || phase === "hide") expanded = false;
     if (changed) clearAction();
     phase = next.phase;
     token = next.token;
-    card.visible = !!actions[phase];
+    showCard(!!actions[phase]);
     if (!card.visible) return;
     detail = next.detail || "";
-    $("#PkTitle").text = next.title || "比武";
+    title = next.title || "比武";
     $("#PkScore").text = next.score || "";
-    $("#PkScore").visible = !!next.score;
     const seconds = Math.max(0, Math.ceil(Number(next.remaining) || 0));
     // 若其他玩家已发起下一轮，上一场的非参赛者可能不再收到关闭消息。
     if (changed && phase === "result") {
       timeout = $.Schedule(seconds || 6, () => {
         if (!current()) return;
         timeout = undefined;
-        card.visible = false;
+        showCard(false);
       });
     }
     const timer = $("#PkTime");

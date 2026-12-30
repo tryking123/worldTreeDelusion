@@ -63,7 +63,7 @@ const specials={
   oslo:["命中普通单位、英雄、召唤物的减速概率分别为 15%、5%、35%。","Slow on hit against creeps, heroes and summons: 15%, 5%, 35%."],
   oli2:["命中普通单位、英雄、召唤物的净化概率分别为 35%、10%、35%。","Purge on hit against creeps, heroes and summons: 35%, 10%, 35%."],
   shcw:["命中普通单位、英雄、召唤物的净化概率分别为 35%、10%、35%。","Purge on hit against creeps, heroes and summons: 35%, 10%, 35%."],
-  ankh:["死亡后 7 秒复生，生命为 500。消耗一件。","Revive after 7s with 500 HP, consuming one."],
+  ankh:["阵亡 7 秒后复生，生命为 500。东卷在原地复生。消耗一件。","Revive after 7s with 500 HP, consuming one. In the Eastern Campaign, revive where you fell."],
   clsd:["夜间静止时隐身。","Invisible when stationary at night."],gemt:["显露 1100 范围的隐形敌人。","Reveals invisible enemies within 1100."],
   tels:["夜间视野 +800。","Night vision +800."],spsh:["抵挡一次指向性法术，冷却 40 秒。","Blocks one targeted spell every 40s."],
   I0IL:["三围各随机增加 5 至 20。击杀有 20% 概率使一项随机属性成长 1，三项总和上限 600。","Roll +5–20 to each stat. 20% chance to gain +1 to a random stat on kill, up to a combined 600."],
@@ -223,7 +223,7 @@ export async function buildItems(load,write,kv) {
       if(soulLimit[id]) lines.push(english?"Soul capacity: "+soulLimit[id]:"最多储存 "+soulLimit[id]+" 个灵魂。");
       if(["I0HS","I0FZ"].includes(id)) lines.push(english?"Block lethal damage and become invulnerable for 2s. Shared cooldown 35s.":"抵挡致命伤害并无敌 2 秒，共享 35 秒冷却。");
       if(id==="I0FZ") lines.push(english?"1 in 7 chance to block damage.":"受伤时有 1/7 概率抵挡本次伤害。");
-      if(["I0HJ","I0HO","I0H5"].includes(id)) lines.push(english?"Respawn in 4s. Shared cooldown 150s.":"阵亡后 4 秒复生，共享 150 秒冷却。");
+      if(["I0HJ","I0HO","I0H5"].includes(id)) lines.push(english?"Respawn in 4s, where you fell in the Eastern Campaign. Shared cooldown 150s.":"阵亡 4 秒后复生，东卷在原地复生。共享 150 秒冷却。");
       if(id==="I08A") lines.push(english?"Level 100 required. Defeat your mirror to earn a bound proof.":"需100级，击败心魔可获得本人绑定的证明。");
       if(recipe||a) lines.push(english?(a?.english??englishActions[id]):recipe??a.desc);
       if(runeGrowth[id]) {

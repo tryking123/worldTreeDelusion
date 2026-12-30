@@ -12,7 +12,7 @@
   const bagStats = WtdStatRows($("#CmdBagStatRows"),null,false);
   const skillRows = [], bagRows = [], orderRows = [], letters = [], items = {}, byId = {};
   const storeRows = [];
-  let store, quickWait, lastQuick = 0;
+  let store, bagDrop, quickWait, lastQuick = 0;
   const extra = cfg.wtdExtraKeys || (cfg.wtdExtraKeys = {});
   const registered = cfg.wtdKeyCommands || (cfg.wtdKeyCommands = {});
   // 符石键跟随生效的物品，不占用英雄的四个技能槽。
@@ -257,30 +257,33 @@
   }
   let itemDrag, released = false;
   function draggingItem() { return !!itemDrag || released; }
-  function bindItemDrag(button, row, slot) {
+  function bindItemDrag(button, row, slot, inStore = false) {
     button.SetDraggable(true);
     $.RegisterEventHandler("DragStart", button, (_, callbacks) => {
+      const session = readyStore() && !store.review ? store : undefined;
       if (itemDrag || !currentPanel() || hero < 0 || row.ent < 0 || !Entities.IsValidEntity(hero) ||
           hero !== Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID()) ||
-          Players.GetLocalPlayerPortraitUnit() !== hero || Entities.GetItemInSlot(hero,slot) !== row.ent) return false;
-      // 拖动期间九格仍在刷新。只允许换到起拖时看到的物品或空格。
+          (inStore ? !session || !Entities.IsAlive(hero) : Players.GetLocalPlayerPortraitUnit() !== hero) ||
+          storeEntity(slot) !== row.ent) return false;
+      // 仓库和战斗栏可交叉拖动。源格、目标格都必须保持起拖时的实体，避免刷新后误换。
       const before = [];
-      for (let i = 0; i < 9; i++) before.push(Entities.GetItemInSlot(hero,i));
+      for (let i = 0; i < (session ? 45 : 9); i++) before.push(storeEntity(i));
       const ghost = create("Image",root,"ItemDragIcon");
       picture(ghost,row.pic.wtdFile);
       callbacks.displayPanel = ghost;
       callbacks.offsetX = 26;
       callbacks.offsetY = 20;
       moving = undefined;
-      itemDrag = {hero,slot,before,ghost};
+      itemDrag = {hero,slot,before,ghost,inStore,session};
       button.AddClass("ItemDragging");
       $.DispatchEvent("DOTAHideTextTooltip",button);
       return true;
     });
     function canDrop(ghost) {
       return itemDrag && itemDrag.ghost === ghost && itemDrag.slot !== slot && !itemDrag.dropped &&
-        itemDrag.hero === hero && currentPanel() && Players.GetLocalPlayerPortraitUnit() === hero &&
-        itemDrag.before[slot] === row.ent;
+        itemDrag.hero === hero && currentPanel() && (inStore || Players.GetLocalPlayerPortraitUnit() === hero) &&
+        (!(inStore || itemDrag.inStore) || (readyStore() && !store.review && itemDrag.session === store)) &&
+        itemDrag.before[slot] === row.ent && storeEntity(slot) === row.ent;
     }
     $.RegisterEventHandler("DragEnter", button, (_, ghost) => {
       if (!canDrop(ghost)) return false;
@@ -295,7 +298,10 @@
     $.RegisterEventHandler("DragDrop", button, (_, ghost) => {
       if (!canDrop(ghost)) return false;
       itemDrag.dropped = true;
-      moveItem(itemDrag.slot,slot,itemDrag.before[itemDrag.slot],itemDrag.before[slot]);
+      if (inStore || itemDrag.inStore) {
+        store.chosen = {i:itemDrag.slot,ent:itemDrag.before[itemDrag.slot]};
+        transfer(slot);
+      } else moveItem(itemDrag.slot,slot,itemDrag.before[itemDrag.slot],itemDrag.before[slot]);
       return true;
     });
     $.RegisterEventHandler("DragEnd", button, (_, ghost) => {
@@ -333,11 +339,14 @@
     $("#CmdSheet").SetHasClass("StorageOpen", next === "Storage");
     $("#CmdSheet").SetHasClass("BagOpen", next === "Bag");
     $("#CmdStore").visible = next === "Storage";
+    $("#CmdStoreTools").visible = next === "Storage";
+    $("#CmdNote").visible = next !== "Storage";
+    $("#CmdBagDrop").visible = next === "Bag";
     $("#CmdStatsPage").visible = next === "Stats";
     $("#CmdBagPage").visible = next === "Bag";
     if (!next) return;
     if (tab === "Storage") {
-      store = {slots:{}, ready:false, moving:false};
+      store = {slots:{}, carried:{}, ready:false, moving:false};
       if (carry >= 0 && bagRows[carry].ent >= 0) store.chosen = {i:carry, ent:bagRows[carry].ent};
       requestStore();
     }
@@ -402,6 +411,7 @@
         key ? active + (alt ? " · " + alt : "") : (moving ? "移到此处" : i < 6 ? "主栏" : "背包"), ent >= 0 ? Items.GetCurrentCharges(ent) : 0);
       if (i === cell) {
         if (moving && moving !== ent) moving = undefined;
+        $("#CmdBagDrop").enabled = !!current && Number(current.drop) === 1 && !moving && !quickWait && !bagDrop && Entities.IsAlive(hero);
         const meta = [];
         if (item && row.medalRank < 0) meta.push(item.id, item.quality || item.category, item.kind);
         if (current && current.detail) meta.push(current.detail);
@@ -428,8 +438,24 @@
     return moving ? "请选择目标格，再点原格可取消" : "左键拖动物品可移动或交换，单击查看详情";
   }
   // 主栏、随身背包与仓库分别占 0–5、6–8、9–44。仓库实体不一定对客户端可见。
-  function sendStore(action, from = -1, to = -1, source = -1, target = -1) {
-    GameEvents.SendCustomGameEventToServer("wtd_storage", {action,from,to,source,target});
+  function sendStore(action, from = -1, to = -1, source = -1, target = -1, sale = {}) {
+    const token = store ? store.token || 0 : 0;
+    GameEvents.SendCustomGameEventToServer("wtd_storage", {action,from,to,source,target,hero,token,
+      count:sale.count || 0,gold:sale.gold || 0,wood:sale.wood || 0});
+  }
+  function dropBagItem() {
+    if (!currentPanel() || tab !== "Bag" || draggingItem() || !$("#CmdBagDrop").enabled ||
+        hero !== Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID()) || !Entities.IsAlive(hero)) return;
+    const ent = bagRows[cell].ent;
+    if (ent < 0 || Entities.GetItemInSlot(hero,cell) !== ent) { notify("物品位置已变化，请重新选择"); return; }
+    const ticket = bagDrop = {ent};
+    sendStore("drop",cell,-1,ent);
+    draw();
+    $.Schedule(3, () => {
+      if (!currentPanel() || bagDrop !== ticket) return;
+      bagDrop = undefined;
+      if (tab === "Bag") { send("open"); notify("请核对行囊和脚下的物品"); draw(); }
+    });
   }
   function requestStore() {
     const session = store;
@@ -454,8 +480,25 @@
     return currentPanel() && tab === "Storage" && store && store.ready && !store.pending &&
       hero === Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID()) && Entities.IsValidEntity(hero);
   }
+  function submitStore(action, from, to, source, target, sale) {
+    if (!readyStore() || Date.now() < (store.next || 0) || !Entities.IsAlive(hero)) return;
+    const ticket = store.pending = {action};
+    store.next = Date.now()+200;
+    store.chosen = store.review = undefined;
+    store.moving = false;
+    messageUntil = 0;
+    draw();
+    sendStore(action,from,to,source,target,sale);
+    $.Schedule(3, () => {
+      if (!currentPanel() || !store || store.pending !== ticket) return;
+      store.pending = undefined;
+      store.ready = false;
+      notify("未收到回执，正在核对库存");
+      requestStore();
+    });
+  }
   function transfer(to) {
-    if (!readyStore() || !store.chosen || Date.now() < (store.next || 0)) return;
+    if (!readyStore() || store.review || !store.chosen || Date.now() < (store.next || 0)) return;
     const {i,ent} = store.chosen;
     if (to === i || (to === -1 && i >= 9) || (to < -1 && i < 9)) return;
     if (!Entities.IsAlive(hero)) { notify("请在英雄复活后存取物品"); return; }
@@ -470,23 +513,39 @@
     if (to === -1 && !room(9,45)) { notify("仓库已满，可用「移动或交换」替换已有物品"); return; }
     if (to === -2 && !room(0,6)) { notify("主栏已满，请取到背包或与主栏物品交换"); return; }
     if (to === -3 && !room(6,9)) { notify("随身背包已满，请取到主栏或指定交换位置"); return; }
-    const ticket = store.pending = {from:i};
-    store.next = Date.now()+250;
-    store.chosen = undefined;
+    submitStore("move",i,to,ent,target);
+  }
+  function saleValue(gold,wood) {
+    return [gold ? gold + " 金" : "",wood ? wood + " 木" : ""].filter(Boolean).join(" + ");
+  }
+  function singleStoreAction(action) {
+    if (!readyStore() || !store.chosen || store.review || store.moving || draggingItem()) return;
+    const {i,ent} = store.chosen, row = storeRows[i];
+    if (ent < 0 || row.ent !== ent || storeEntity(i) !== ent) { notify("物品位置已变化，请重新选择"); return; }
+    if (action === "drop" && row.drop) submitStore("drop",i,-1,ent);
+    if (action === "sell" && row.value) submitStore("sell",i,-1,ent,-1,{count:1,gold:row.gold,wood:row.wood});
+  }
+  // 批量出售只处理仓库内的装备。确认页锁定同一批次、件数和金额，物品有变化就重新预览。
+  function reviewSale() {
+    if (!readyStore() || draggingItem() || store.review || !Entities.IsAlive(hero)) return;
+    const sale = {token:store.token,count:0,gold:0,wood:0}, names = [];
+    for (let i = 9; i < 45; i++) {
+      const row = storeRows[i];
+      if (!row.value) continue;
+      names.push(row.name);
+      sale.count++;
+      sale.gold += row.gold;
+      sale.wood += row.wood;
+    }
+    if (!sale.count) return;
+    sale.list = names.join("、");
+    store.review = sale;
     store.moving = false;
     messageUntil = 0;
     draw();
-    sendStore("move",i,to,ent,target);
-    $.Schedule(3, () => {
-      if (!currentPanel() || !store || store.pending !== ticket) return;
-      store.pending = undefined;
-      store.ready = false;
-      notify("未收到回执，正在核对库存");
-      requestStore();
-    });
   }
   function chooseStore(i, fast) {
-    if (!readyStore() || Date.now() < (store.next || 0)) return;
+    if (!readyStore() || store.review || draggingItem() || Date.now() < (store.next || 0)) return;
     messageUntil = 0;
     const row = storeRows[i], previous = store.chosen;
     if (row.ent !== storeEntity(i)) {
@@ -513,42 +572,56 @@
     btn.AddClass(i < 9 ? "Carried" : "Stored");
     const row = {btn,ent:-1,index:create("Label",btn,"StoreIndex"),pic:create("Image",btn,"StoreImage"),
       count:create("Label",btn,"CmdCount"),caption:i < 9 ? create("Label",btn,"StoreCaption") : undefined};
+    bindItemDrag(btn,row,i,true);
     label(row.index, String(i < 6 ? i+1 : i < 9 ? i-5 : i-8));
     btn.SetPanelEvent("onactivate", () => chooseStore(i,false));
     btn.SetPanelEvent("oncontextmenu", () => chooseStore(i,true));
     btn.SetPanelEvent("onmouseover", () => {
-      if (store && row.ent >= 0) $.DispatchEvent("DOTAShowTextTooltip",btn,row.tip);
+      if (store && row.ent >= 0 && !draggingItem()) $.DispatchEvent("DOTAShowTextTooltip",btn,row.tip);
     });
     btn.SetPanelEvent("onmouseout", () => $.DispatchEvent("DOTAHideTextTooltip",btn));
     return row;
   }
   function drawStore() {
     indexItems();
-    let used = 0, main = 0, pack = 0;
+    let used = 0, main = 0, pack = 0, sellable = 0;
     if (store.chosen && store.chosen.ent !== storeEntity(store.chosen.i)) {
       store.chosen = undefined;
       store.moving = false;
     }
-    const choice = store.chosen;
+    if (store.review && (store.review.token !== store.token || !Entities.IsAlive(hero))) {
+      store.review = undefined;
+      notify("出售已取消，请重新核对装备");
+    }
+    const choice = store.chosen, review = store.review;
+    const active = store.ready && !store.pending && !review && Entities.IsAlive(hero);
     for (let i = 0; i < 45; i++) {
       const row = storeRows[i], ent = storeEntity(i), present = ent >= 0;
-      const entry = i < 9 ? info.slots && info.slots[i] : store.slots[i];
+      const snapshot = i < 9 ? store.carried[i] : store.slots[i];
+      const entry = present && snapshot && Number(snapshot.ent) === ent ? snapshot : undefined;
       const key = i < 9 && present ? Abilities.GetAbilityName(ent) : "";
       const item = i < 9 ? items[key] : entry && byId[entry.id];
-      const detail = entry && Number(entry.ent) === ent && entry.detail || "";
+      const carried = i < 9 && info.slots && info.slots[i];
+      const detail = (carried && Number(carried.ent) === ent && carried.detail) || (entry && entry.detail) || "";
       const count = !present ? 0 : i < 9 ? Items.GetCurrentCharges(ent) : Number(entry.count || 0);
       const icon = item ? item.icon : key.replace(/^item_/, "");
       const title = item ? item.name : key ? $.Localize("#DOTA_Tooltip_ability_" + key) : "物品";
       if (present) { if (i < 6) main++; else if (i < 9) pack++; else used++; }
       row.ent = ent;
       row.name = title;
+      row.drop = i < 9 && !!entry && Number(entry.drop) === 1;
+      row.gold = entry ? Number(entry.price) || 0 : 0;
+      row.wood = entry ? Number(entry.wood) || 0 : 0;
+      row.value = saleValue(row.gold,row.wood);
+      if (i >= 9 && row.value) sellable++;
       row.desc = [detail,item && item.desc].filter(Boolean).join("\n");
       row.tip = title + "  ·  " + storeName(i) + (count > 0 ? " ×" + count : "") +
-        (detail ? "\n" + detail : "") + (i >= 9 ? "\n存放期间不生效" : "");
-      row.btn.enabled = store.ready && !store.pending;
-      row.btn.SetHasClass("Selected",!!choice && choice.i === i);
+        (detail ? "\n" + detail : "") + (i >= 9 ? "\n存放期间不生效" : "") +
+        (row.value ? "\n售价  " + row.value : "\n不可出售");
+      row.btn.enabled = !!itemDrag || (store.ready && !store.pending && !review);
+      row.btn.SetHasClass("Selected",review ? i >= 9 && !!row.value : !!choice && choice.i === i);
       row.btn.SetHasClass("Empty",!present);
-      row.btn.SetHasClass("Target",!!choice && choice.i !== i && (store.moving || !present));
+      row.btn.SetHasClass("Target",!review && !!choice && choice.i !== i && (store.moving || !present));
       row.index.visible = !present || !icon;
       picture(row.pic,present && icon ? "items/" + icon : "");
       if (row.caption) label(row.caption,present ? title : "");
@@ -556,24 +629,40 @@
       if (count > 0) label(row.count,String(count));
     }
     label($("#CmdTitle"), store.ready ? "个人仓库    " + used + " / 36" : "个人仓库    同步中…");
-    label($("#CmdNote"), "存放期间不生效，取回后方可使用");
     label($("#CmdCarryTitle"), "主栏    " + main + " / 6");
     label($("#CmdPackTitle"), "随身背包    " + pack + " / 3");
     const picked = choice && storeRows[choice.i];
-    label($("#CmdStoreName"), picked ? picked.name + "    ·    " + storeName(choice.i) : "存取与整理");
-    label($("#CmdStoreDescription"), picked ? picked.desc || "这件物品没有额外说明。" :
-      "选中物品后点击空格，可放到指定位置。要与已有物品换位，请先点「移动或交换」，再点目标格。\n随身背包支持符石快捷键，也可从行囊快捷使用部分消耗品。");
-    const key = "Storage/" + (choice ? choice.ent : "");
+    $("#CmdStoreActions").visible = !review;
+    $("#CmdSellReview").visible = !!review;
+    if (review) {
+      label($("#CmdStoreName"), "出售仓库中的 " + review.count + " 件装备？");
+      label($("#CmdStoreDescription"), review.list);
+      label($("#CmdSellTotal"), "可得  " + saleValue(review.gold,review.wood));
+    } else {
+      label($("#CmdStoreName"), picked ? picked.name + "    ·    " + storeName(choice.i) : "存取与整理");
+      label($("#CmdStoreDescription"), picked ? picked.desc || "这件物品没有额外说明。" :
+        "一键存入会收起主栏和随身背包的物品。取出时优先放入主栏，格满即停。\n仓库里的物品不生效。批量出售只处理仓库中的可售装备。");
+    }
+    const key = "Storage/" + (review ? "sale" : choice ? choice.ent : "");
     if (key !== detailKey) { detailKey = key; $("#CmdStoreScroll").ScrollToTop(); }
-    const can = !!choice && store.ready && !store.pending && Entities.IsAlive(hero);
+    $("#CmdDepositAll").enabled = active && main + pack > 0 && used < 36;
+    $("#CmdWithdrawAll").enabled = active && used > 0 && main + pack < 9;
+    $("#CmdSellAll").enabled = active && sellable > 0;
+    const can = !!choice && active;
     $("#CmdDeposit").enabled = can && choice.i < 9;
     $("#CmdTakeMain").enabled = $("#CmdTakePack").enabled = can && choice.i >= 9;
     $("#CmdRelocate").enabled = can;
+    $("#CmdSell").enabled = can && !store.moving && !!picked.value;
+    $("#CmdStoreDrop").enabled = can && !store.moving && picked.drop;
+    label($("#CmdSellText"), picked ? (picked.value ? "出售 " + picked.value : "不可出售") : "出售");
     label($("#CmdRelocateText"), store.moving ? "取消移动" : "移动或交换");
     if (!store.ready) return "正在读取个人仓库…";
     if (store.pending) return "正在核对物品位置…";
     if (!Entities.IsAlive(hero)) return "复活后可存取物品";
-    return store.moving ? "请点击目标格，点击原格可取消" : "左键查看，点空格移动。右键快速存取。";
+    if (review) return "只出售金框内的仓库装备，保留主栏和随身背包里的物品。";
+    if (store.moving) return "请点击目标格，点击原格可取消";
+    return picked ? "物品存入仓库后暂时失效。选中主栏或随身背包中的物品，可丢在脚下。" :
+      "选中单件装备可直接出售。按住左键拖到空格或另一件物品上即可移动或交换。";
   }
   function drawSkills() {
     const editing = tab === "Keys";
@@ -653,7 +742,7 @@
     if (h !== hero || (!data && h >= 0) || (pick && data && pick.id !== data.id)) {
       if (tab) show("");
       hero = h;
-      quickWait = undefined;
+      quickWait = bagDrop = undefined;
       lastOpen = 0;
       spell = cell = 0;
       // 选将表晚于新实体的首份属性抵达时，继续显示已经匹配的资料。
@@ -709,8 +798,26 @@
   $("#CmdDeposit").SetPanelEvent("onactivate", () => transfer(-1));
   $("#CmdTakeMain").SetPanelEvent("onactivate", () => transfer(-2));
   $("#CmdTakePack").SetPanelEvent("onactivate", () => transfer(-3));
+  $("#CmdBagDrop").SetPanelEvent("onactivate", dropBagItem);
+  $("#CmdStoreDrop").SetPanelEvent("onactivate", () => singleStoreAction("drop"));
+  $("#CmdSell").SetPanelEvent("onactivate", () => singleStoreAction("sell"));
+  $("#CmdSellAll").SetPanelEvent("onactivate", reviewSale);
+  $("#CmdSellCancel").SetPanelEvent("onactivate", () => {
+    if (!store) return;
+    store.review = undefined;
+    draw();
+  });
+  $("#CmdSellConfirm").SetPanelEvent("onactivate", () => {
+    if (!readyStore() || !store.review || store.token !== store.review.token) return;
+    submitStore("sell_all",-1,-1,-1,-1,store.review);
+  });
+  for (const [id,action] of [["#CmdDepositAll","deposit_all"],["#CmdWithdrawAll","withdraw_all"]]) {
+    $(id).SetPanelEvent("onactivate", () => {
+      if (readyStore() && $(id).enabled && !store.review && !draggingItem()) submitStore(action);
+    });
+  }
   $("#CmdRelocate").SetPanelEvent("onactivate", () => {
-    if (!readyStore() || !store.chosen) return;
+    if (!readyStore() || !store.chosen || store.review) return;
     store.moving = !store.moving;
     messageUntil = 0;
     draw();
@@ -772,15 +879,19 @@
       GameEvents.SendCustomGameEventToServer("wtd_voice_select",{id:""});
   });
   GameEvents.Subscribe("wtd_storage_info", e => {
-    if (!currentPanel() || tab !== "Storage" || !store ||
-        hero !== Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID())) return;
+    if (!currentPanel() || Number(e.hero) !== hero || hero !== Players.GetPlayerHeroEntityIndex(Game.GetLocalPlayerID())) return;
+    if (e.action === "drop" && bagDrop) {
+      bagDrop = undefined;
+      if (tab === "Bag") { notify(e.message); draw(); }
+    }
+    if (tab !== "Storage" || !store) return;
     store.slots = e.slots || {};
+    store.carried = e.carried || {};
+    store.token = Number(e.token);
     store.ready = true;
     // 定时刷新可更新格子，但只有服务端的操作回执才能解除提交锁。
-    if (e.message) {
-      store.pending = undefined;
-      notify(e.message);
-    }
+    if (store.pending && e.action === store.pending.action) store.pending = undefined;
+    if (e.message) notify(e.message);
     draw();
   });
   GameEvents.Subscribe("wtd_panel_info", e => {

@@ -42,14 +42,14 @@ module.exports=function verify({root,work,out,sources,read,write}){
       assert(maps?.length,mat);
       for(const map of maps) compiled(map);
     }
-    const cfg=groups[file]||{},attached=new Set();
+    const cfg=groups[file]||{},attached=new Set(),windows=new Map();
     for(const group of Object.values(cfg)){
       count("groups");
       const slots=new Set();
       particle(group.path,slots);
       const expected=[];
       for(let cp=group.first;cp<group.first+group.count;cp++){
-        assert(!attached.has(cp)&&src.includes('name = "wfx'+cp+'" parent_bone = "wfp'+cp+'"'),file+" CP"+cp);
+        assert(src.includes('name = "wfx'+cp+'" parent_bone = "wfp'+cp+'"'),file+" CP"+cp);
         attached.add(cp);expected.push(cp);
       }
       assert.deepEqual([...slots].sort((a,b)=>a-b),expected,group.path);
@@ -60,6 +60,14 @@ module.exports=function verify({root,work,out,sources,read,write}){
         for(const range of group[name].split(",")){
           const [a,b]=range.split("-").map(Number);
           assert(a>=last&&b>a&&b<=durations[i],file+" "+name+" "+range);
+          // 一根挂点可分时复用不同发射参数，但同一动作的任一时刻只能命中一组。
+          for(const cp of expected){
+            const key=name+":"+cp;
+            if(!windows.has(key)) windows.set(key,[]);
+            const seen=windows.get(key);
+            assert(seen.every(([start,end])=>b<=start||a>=end),file+" CP"+cp+" 时间窗重叠 "+name+" "+range);
+            seen.push([a,b]);
+          }
           last=b;count("windows");
         }
       }

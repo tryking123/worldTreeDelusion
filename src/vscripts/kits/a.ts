@@ -156,6 +156,9 @@ function beast(c: Ctx, kind: "wolf" | "dragon", at: P): void {
   c.buff(pet, duration, boost);
   if ((c.h.FindAbilityByName("wtd_n014_r")?.GetLevel() ?? 0) > 0 && !c.h.PassivesDisabled() && c.chance(c.job ? 65 : 50)) {
     const shadow = c.summon(c.toward(at, c.o, -96), 24, attack, c.h.GetMaxHealth(), kind);
+    // J13504、13514 两种影兽均有 40% 透明度，只有魔龙去掉红色分量。
+    shadow.SetRenderAlpha(153);
+    if (!wolf) shadow.SetRenderColor(0, 255, 255);
     c.buff(shadow, 24, boost);
     c.fx(c.pos(shadow), 145, "dark");
     if (c.job) c.mark("job");
@@ -809,7 +812,10 @@ export const kits: Kits = {
       },
       kill: c => {
         if (count(c, "souls", 10) !== 10) return;
-        c.h.SetBaseDamageMin(c.h.GetBaseDamageMin() + 1); c.h.SetBaseDamageMax(c.h.GetBaseDamageMax() + 1);
+        // 英雄读出的基础攻击包含主属性，写入的是武器伤害。十杀只能给武器上下限各加一点。
+        const primary = Math.floor(c.h.GetPrimaryStatValue());
+        const min = c.h.GetBaseDamageMin() - primary, max = c.h.GetBaseDamageMax() - primary;
+        c.h.SetBaseDamageMin(min + 1); c.h.SetBaseDamageMax(max + 1);
       } },
     { mode: "passive", radius: 450, icon: "luna_lunar_blessing",
       desc: "周围 450 内敌人护甲降低 6 点，受击时有 25% 几率反击，造成攻击与法力上限之和的魔伤。",
@@ -1351,6 +1357,7 @@ export const kits: Kits = {
       hurt: c => {
         const value = (c.s.fortitude ?? 0) + c.amount, threshold = c.h.GetMaxHealth() * 0.15;
         c.s.heavy = (c.s.heavy ?? 0) + Math.floor(value / threshold); c.s.fortitude = value % threshold;
+        if (value >= threshold) c.fx(c.o, 0, "fire");
       },
       hit: c => {
         if ((c.s.heavy ?? 0) < 1) return;

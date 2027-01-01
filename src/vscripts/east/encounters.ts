@@ -1,5 +1,6 @@
 import {chapterXpLimit,killExperience,towerXpLimit} from "../experience";
 import {live,soulLinkXpMultiplier} from "../combat";
+import {playModelGesture} from "../modelFx";
 import {inventory} from "../items/state";
 import {award,balance,playerOf} from "../playerHero";
 import {awardColdStarGold} from "../items/coldStar";
@@ -223,7 +224,7 @@ function refresh() {
     const dong=groups.wtd_c02_mirror_n002?.slots[0]?.member?.unit;
     const lu=groups.wtd_c02_arena_O005?.slots[0]?.member?.unit;
     if(live(dong)) {
-      if(live(lu)) {lu.FaceTowards(dong.GetAbsOrigin());lu.StartGesture(GameActivity.DOTA_ATTACK);}
+      if(live(lu)) {lu.FaceTowards(dong.GetAbsOrigin());playModelGesture(lu,"attack");}
       dong.Kill(undefined,live(lu)?lu:undefined);
     } else {
       dongDefeated();

@@ -1,5 +1,6 @@
 import {sameBattle} from "./east/arenaRules";
 import {castVisual} from "./skillVisuals";
+import {syncCastLayer} from "./skillLayers";
 import {skillArt} from "./spellFx";
 import {deathSound,launchSound,strikeSound} from "./audio";
 import { afterCast, byAbility, byUnit, fire } from "./book";
@@ -26,6 +27,7 @@ function onCast(this:CDOTABaseAbility) {
   if(targeted && t.GetTeamNumber()!==actor.GetTeamNumber() && t.TriggerSpellAbsorb(this)) return;
   const cast=skill.cast;
   cast(c);
+  syncCastLayer(c);
   afterCast(c);
   if(actor.wtdTrace) actor.wtdTrace[this.GetAbilityName()]="cast";
   if(IsInToolsMode()) print("[WTD] cast",this.GetAbilityName(),t.GetUnitName());

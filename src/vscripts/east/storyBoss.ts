@@ -1,5 +1,6 @@
 import {live} from "../combat";
 import {eastFlight} from "../spellFx";
+import {groundLayer,handLayers,waveImpact} from "./spellLayers";
 import {enemyImpact,enemySpell} from "../audio";
 import type {Effect} from "../combat";
 import {city} from "./city";
@@ -74,6 +75,7 @@ function leap(s:Boss,t:Unit) {
     const p=s.u.GetAbsOrigin();
     burst(s,p,lu?250:125,"quake");
     if(!lu) return;
+    groundLayer(s.u,p,250,"stomp");
     const power=stats(s).str*(s.u.GetLevel()===150?.5:2);
     for(const victim of targets(s,p,250)) {
       stun(s,victim,2.5);
@@ -191,8 +193,8 @@ function rage(s:Boss) {
   const lu=s.raw==="O005";
   if(!pay(s,lu?"A02F":"A03P",lu?15:10,lu?50:20)) return;
   const speed=100/(storyHaste()+stats(s).agi/warStats.agilityPerDoubleSpeed);
-  effect(s,s.u,lu?6:8,{speed,move:lu?0:20/storyMoveFactor(),incoming:lu?-100:30},"storyRage");
-  burst(s,s.u.GetAbsOrigin(),170,"fire");
+  const buff=effect(s,s.u,lu?6:8,{speed,move:lu?0:20/storyMoveFactor(),incoming:lu?-100:30},"storyRage");
+  if(lu || !handLayers(s.u,buff,"flame")) burst(s,s.u.GetAbsOrigin(),170,"fire");
   if(lu) {
     s.u.SetRenderColor(25,25,25);
     s.u.SetContextThink(DoUniqueString("wtd_berserk"),()=>{
@@ -261,6 +263,7 @@ function wave(s:Boss,t:Unit,impale:boolean) {
     for(const victim of targets(s,p,radius)) {
       if(struck.has(victim)) continue;
       struck.add(victim);
+      if(hostile(s,victim)) waveImpact(s.u,victim,impale);
       if(impale) {
         lift(s,victim,180,.65);
         stun(s,victim,2);

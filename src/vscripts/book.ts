@@ -7,6 +7,7 @@ import { abilityName, Actor, augment, Combat, live } from "./combat";
 import { applyAppearance,appearanceModel } from "./skin";
 import { prepareAppearance } from "./heroAppearance";
 import { bindVisual,contactVisual } from "./skillVisuals";
+import {bindSkillLayers,syncHealingAura} from "./skillLayers";
 import { kits as inherited } from "./kits/asura";
 import { extraSkills } from "./extraSkills";
 import { roster,asura } from "./roster";
@@ -27,7 +28,8 @@ function applySkill(hero:Actor,id:string,i:number,ab:CDOTABaseAbility) {
   if(ab.GetLevel()<1) ab.SetLevel(1);
   const stats=book[id][i].stats;
   if(stats) {
-    augment(hero,hero,ab,-1,stats,"passive");
+    const mod=augment(hero,hero,ab,-1,stats,"passive");
+    if(mod) bindSkillLayers(ab.GetAbilityName(),hero,hero,mod);
     if(hero.wtdTrace && hero.FindAllModifiersByName("modifier_wtd_effect").some(m=>m.GetAbility()===ab))
       hero.wtdTrace[ab.GetAbilityName()]="stats";
   }
@@ -104,6 +106,8 @@ export function afterCast(c:Combat) {
 export type Hook="growth"|"damage"|"summonHit"|"attackStart"|"nearbyAttack"|"absorb"|"tick"|"hit"|"hurt"|"kill"|"death"|"block";
 export function fire(h:Actor,key:Hook,target?:CDOTA_BaseNPC,amount=0,type?:DamageTypes,attacker?:CDOTA_BaseNPC) {
   const id=h.wtdId;
+  if(h.wtdFxReview && (key==="death" && id==="O00L" || key==="kill" && id==="H00P"))
+    print("[WTD-TEST] EVENT",id,key,h.IsAlive(),h.PassivesDisabled(),target?IsValidEntity(target):false);
   if(!id || !book[id] || h.IsIllusion() || (key!=="death" && !live(h))) return 0;
   if(target && !IsValidEntity(target)) return 0;
   let blocked=0;
@@ -118,6 +122,7 @@ export function fire(h:Actor,key:Hook,target?:CDOTA_BaseNPC,amount=0,type?:Damag
     state.isPhysical=type===DamageTypes.PHYSICAL;
     state.isMagical=type===DamageTypes.MAGICAL;
     const result=fn(state,attacker ?? h);
+    if(id==="O001" && i===1 && (key==="tick" || key==="death")) syncHealingAura(state);
     if(key==="absorb" && result===true) return 1;
     if(key!=="growth" && h.wtdTrace && book[id][i].mode==="passive") h.wtdTrace[a.GetAbilityName()]=key;
     if(key==="block" && typeof result==="number" && result>0) {

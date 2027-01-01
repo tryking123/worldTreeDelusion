@@ -1,4 +1,5 @@
 import {live,particle,visuals} from "../combat";
+import {groundParticle} from "../spellFx";
 import {enemySpell} from "../audio";
 import {findActor} from "./locations";
 
@@ -76,10 +77,9 @@ function hurt(u:Unit,v:Unit,amount:number,physical=false) {
   ApplyDamage({attacker:u,victim:v,damage:amount,damage_type:physical?DamageTypes.PHYSICAL:DamageTypes.MAGICAL});
 }
 function show(u:Unit,v:Unit,name:string,r:number) {
-  const id=ParticleManager.CreateParticle(particle(name,u,r),ParticleAttachment.WORLDORIGIN,u);
-  if(id===undefined) return;
   const p=v.GetAbsOrigin();
-  ParticleManager.SetParticleControl(id,0,p);
+  const id=groundParticle(name,u,r,p);
+  if(id===undefined) return;
   ParticleManager.SetParticleControl(id,1,Vector(r,1,1));
   if(name===visuals.ice) ParticleManager.SetParticleControl(id,2,p);
   ParticleManager.ReleaseParticleIndex(id);

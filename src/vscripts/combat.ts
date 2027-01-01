@@ -1,8 +1,8 @@
 import {sameBattle} from "./east/arenaRules";
 import {playerOf} from "./playerHero";
 import {pierceArmor} from "./armor";
-import {contactVisual,pulseVisual,statusVisual,summonVisual} from "./skillVisuals";
-import {particle} from "./spellFx";
+import {contactVisual,moveVisual,pulseVisual,statusVisual,summonVisual} from "./skillVisuals";
+import {groundParticle,particle} from "./spellFx";
 export {particle};
 import type { Boost, Ctx, P, U } from "./kits/types";
 
@@ -32,6 +32,8 @@ export type Actor = Hero & {
   wtdSoulLinkXpUntil?: number;
   wtdState?: Record<string,number>;
   wtdTrace?: Record<string,string>;
+  wtdFxReview?: boolean;
+  wtdFxSummons?: CDOTA_BaseNPC[];
 };
 export function retainedState(h:Actor) {
   const old=h.wtdState ?? {},result:Record<string,number>={};
@@ -78,6 +80,7 @@ export function augment(u: U, caster: U, a: CDOTABaseAbility, seconds: number, s
   effect.values = stats;
   effect.SendBuffRefreshToClients();
   if ((stats.health!==undefined || stats.str!==undefined || stats.agi!==undefined || stats.int!==undefined || stats.mana!==undefined) && u.IsRealHero()) (u as Hero).CalculateStatBonus(true);
+  return effect;
 }
 
 export class Combat implements Ctx {
@@ -137,6 +140,7 @@ export class Combat implements Ctx {
       const end=GetGroundPosition(this.toward(origin,p,d),u);
       if (GridNav.IsTraversable(end) && !GridNav.IsBlocked(end)) {
         FindClearSpaceForUnit(u,end,true);
+        if(u===this.h) moveVisual(this,origin,u.GetAbsOrigin());
         return;
       }
     }
@@ -176,8 +180,8 @@ export class Combat implements Ctx {
     }
   }
   buff(u:U,duration:number,stats:Boost,key="buff") {
-    augment(u,this.h,this.a,duration,stats,key);
-    if(live(u)) statusVisual(this,u,stats);
+    const effect=augment(u,this.h,this.a,duration,stats,key);
+    if(effect && live(u)) statusVisual(this,u,stats,effect);
   }
   shield(u:U,duration:number,amount:number,onEnd?:Callback) {
     if (!live(u)) return;
@@ -228,9 +232,8 @@ export class Combat implements Ctx {
   fx(p:P,radius:number,kind:keyof typeof visuals="light") {
     if(this.h.wtdProcs) this.h.wtdProcs.fx=(this.h.wtdProcs.fx ?? 0)+1;
     if(pulseVisual(this,p,radius,kind)) return;
-    const effect=ParticleManager.CreateParticle(particle(visuals[kind]),ParticleAttachment.WORLDORIGIN,this.h);
     const loc=GetGroundPosition(p,this.h);
-    ParticleManager.SetParticleControl(effect,0,loc);
+    const effect=groundParticle(visuals[kind],this.h,radius,loc,false);
     ParticleManager.SetParticleControl(effect,1,kind==="storm"?Vector(p.x,p.y,loc.z+700):Vector(radius,1,radius));
     ParticleManager.SetParticleControl(effect,2,loc);
     ParticleManager.ReleaseParticleIndex(effect);

@@ -1,4 +1,5 @@
 import {Actor, live} from "../combat";
+import {playModelGesture} from "../modelFx";
 import {playerOf} from "../playerHero";
 import {findActor, point} from "./locations";
 import {dropQuestReward, questStage, shareQuestReward} from "./quests";
@@ -162,7 +163,7 @@ export function passageNear(h: Actor, id: string): string {
     if(!lu) return "";
     struck[playerOf(h)]=true;
     lu.FaceTowards(h.GetAbsOrigin());
-    lu.StartGesture(GameActivity.DOTA_ATTACK);
+    playModelGesture(lu,"attack");
     h.Stop();
     h.AddNewModifier(lu,undefined,feint,{duration:10});
     h.SetHealth(1);

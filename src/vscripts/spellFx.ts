@@ -27,7 +27,9 @@ export const assets={
 };
 export type Asset=keyof typeof assets;
 type Paths=Record<string,string>;
-type Bank={defaults?:Paths;skills?:Record<string,Paths>;east?:Record<string,Paths>};
+type Motion={speed?:string;cast?:string;hit?:string};
+type SummonSkin={Model:string;ModelScale:string;attack?:string;missile?:string;hit?:string};
+type Bank={defaults?:Paths;skills?:Record<string,Paths>;east?:Record<string,Paths>;motion?:Record<string,Motion>;summons?:Record<string,SummonSkin>};
 const names:Record<string,Asset>={};
 for(const name in assets) names[assets[name as Asset]]=name as Asset;
 
@@ -53,10 +55,76 @@ export function precacheSpellFx(context:CScriptPrecacheContext) {
     for(const key in data.skills) cache(data.skills[key]);
     for(const key in data.east) cache(data.east[key]);
   } else for(const key in assets) PrecacheResource("particle",particle(assets[key as Asset]),context);
+  if(data.summons) for(const key in data.summons) {
+    const skin=data.summons[key];
+    PrecacheResource("model",skin.Model,context);
+    for(const path of [skin.attack ?? "",skin.missile ?? "",skin.hit ?? ""]) {
+      if(path!=="" && !seen[path]) {
+        seen[path]=true;
+        PrecacheResource("particle",path,context);
+      }
+    }
+  }
+}
+
+export function summonSkin(name?:string) {
+  return name?load().summons?.[name]:undefined;
 }
 
 export function skillArt(name?:string) {
   return name?load().skills?.[name]:undefined;
+}
+
+export function skillMotion(name?:string) {
+  return name?load().motion?.[name]:undefined;
+}
+
+// 只给本地范围粒子写半径。预警、连线、飞行和原生粒子的控制点语义不同。
+export function areaSize(id:ParticleID,path:string,radius:number) {
+  if(path.startsWith("particles/wtd_war3/spells/area_"))
+    ParticleManager.SetParticleControl(id,3,Vector(Math.max(0,Math.min(3200,radius)),0,0));
+}
+
+// 只列原图烘焙后仍正对镜头的地面精灵。取各帧可见下缘超出中心的最大距离，
+// 按默认镜头的俯角折算为半径比例。横铺的地刺、践踏等由 VPCF 自行处理。
+const lowerEdge:Record<string,number>={
+  area_avatarcaster:.09,area_volcanodeath:.29,area_polymorphtarget:.22,area_feralspiritdone:.22,
+  area_boltimpact:.22,area_ucanceldeath:.22,area_nagadeath:.22,area_raiseskeleton:.34,
+  area_faeriedragon_invis:.22,area_infernalbirth:.38,area_flamestrike1:.35,area_flamestrike2:.35,
+  area_flamestrike:.29,area_ailbspecialart:.31,area_monsoonbolttarget:.15,area_divineshieldtarget:.21,
+  area_antimagicshell:.48,area_mirrorimagecaster:.17,area_doomtarget:.23,area_healtarget:.13,
+  area_reincarnationtarget:.12,area_aifbspecialart:.24
+};
+// 命中动画的尺寸固定，不随法术作用半径放大。
+const fixedLift:Record<string,number>={
+  hit_lightningslong:18,hit_neutralbuildingexplosi:56,death_frostwyrmmissile:66,
+  death_stormboltmissile:66,death_annihilationmissile:65
+};
+export function burstPoint(at:Vector,path:string|undefined,size:number) {
+  const prefix="particles/wtd_war3/spells/";
+  if(!path?.startsWith(prefix)) return at;
+  // 烘焙文件名以八位资源编号和 .vpcf 结尾。
+  const key=path.slice(prefix.length,-"_00000000.vpcf".length);
+  const factor=lowerEdge[key];
+  const lift=factor!==undefined?12+Math.min(3200,size)*factor:fixedLift[key] ?? 0;
+  return lift>0?Vector(at.x,at.y-lift*.57735,at.z+lift):at;
+}
+
+export function groundParticle(name:string,unit:CDOTA_BaseNPC,radius:number,at:Vector,east=true) {
+  const path=particle(name,east?unit:undefined,radius);
+  const id=ParticleManager.CreateParticle(path,ParticleAttachment.WORLDORIGIN,unit);
+  if(id!==undefined) {
+    areaSize(id,path,radius);
+    ParticleManager.SetParticleControl(id,0,burstPoint(at,path,radius));
+  }
+  return id;
+}
+
+export function shotPoint(u:CDOTA_BaseNPC,point:string) {
+  const slot=u.ScriptLookupAttachment?.(point);
+  if(slot && slot>0) return u.GetAttachmentOrigin(slot);
+  const p=u.GetAbsOrigin();
+  return Vector(p.x,p.y,p.z+75);
 }
 
 export function eastArt(unit:CDOTA_BaseNPC) {
@@ -72,21 +140,28 @@ export function faceShot(id:ParticleID,x:number,y:number,z:number) {
 export function eastFlight(unit:CDOTA_BaseNPC,end:Vector,duration:number,target?:CDOTA_BaseNPC) {
   const path=eastArt(unit)?.missile;
   if(!path) return false;
-  const start=unit.GetAbsOrigin(),time=GameRules.GetGameTime();
+  const start=shotPoint(unit,"attach_attack1"),time=GameRules.GetGameTime();
   const id=ParticleManager.CreateParticle(path,ParticleAttachment.WORLDORIGIN,unit);
-  ParticleManager.SetParticleControl(id,0,Vector(start.x,start.y,start.z+75));
+  ParticleManager.SetParticleControl(id,0,start);
+  faceShot(id,end.x-start.x,end.y-start.y,end.z+75-start.z+80);
+  let previous=start,progress=0;
   GameRules.GetGameModeEntity().SetContextThink(DoUniqueString("wtd_east_flight"),()=>{
     const t=Math.min(1,(GameRules.GetGameTime()-time)/Math.max(.03,duration));
-    if(t===1 || !IsValidEntity(unit) || !unit.IsAlive() ||
-       (target && (!IsValidEntity(target) || !target.IsAlive()))) {
-      ParticleManager.DestroyParticle(id,true);
+    const cancel=!IsValidEntity(unit) || !unit.IsAlive() || (target && (!IsValidEntity(target) || !target.IsAlive()));
+    if(!cancel) {
+      const p=target?shotPoint(target,"attach_hitloc"):Vector(end.x,end.y,end.z+75);
+      const f=(t-progress)/(1-progress);
+      const next=Vector(previous.x+(p.x-previous.x)*f,previous.y+(p.y-previous.y)*f,
+        previous.z+(p.z-previous.z)*f+80*(t-progress)*(1-t));
+      if(t>progress) faceShot(id,next.x-previous.x,next.y-previous.y,next.z-previous.z);
+      ParticleManager.SetParticleControl(id,0,next);
+      previous=next;progress=t;
+    }
+    if(t===1 || cancel) {
+      ParticleManager.DestroyParticle(id,!!cancel);
       ParticleManager.ReleaseParticleIndex(id);
       return undefined;
     }
-    const p=target?target.GetAbsOrigin():end;
-    faceShot(id,p.x-start.x,p.y-start.y,p.z-start.z+80*(1-2*t));
-    ParticleManager.SetParticleControl(id,0,Vector(start.x+(p.x-start.x)*t,start.y+(p.y-start.y)*t,
-      start.z+(p.z-start.z)*t+75+80*t*(1-t)));
     return .033;
   },0);
   return true;

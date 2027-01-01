@@ -1,5 +1,6 @@
 import {Actor,live,particle,visuals} from "../combat";
-import {eastArt,eastFlight} from "../spellFx";
+import {eastArt,eastFlight,groundParticle} from "../spellFx";
+import {groundLayer,handLayers} from "./spellLayers";
 import {enemySpell} from "../audio";
 import {inventory,notify} from "../items/state";
 import {playerOf} from "../playerHero";
@@ -90,14 +91,13 @@ function burn(u:Unit,v:Unit) {
     ApplyDamage({attacker:u,victim:v,damage_type:DamageTypes.MAGICAL,damage:u.GetMaxMana()});
 }
 function ground(u:Unit,p:Vector,asset:string,size:number,duration?:number) {
-  const id=ParticleManager.CreateParticle(particle(asset,u,size),ParticleAttachment.WORLDORIGIN,u);
   const at=GetGroundPosition(p,u);
+  const id=groundParticle(asset,u,size,at);
   if(asset===visuals.storm && !eastArt(u)?.bolt) {
     ParticleManager.SetParticleControl(id,0,Vector(at.x,at.y,at.z+780));
     ParticleManager.SetParticleControl(id,1,at);
     ParticleManager.SetParticleControl(id,2,at);
   } else {
-    ParticleManager.SetParticleControl(id,0,at);
     ParticleManager.SetParticleControl(id,1,Vector(size,1,1));
     if(asset===visuals.ice) ParticleManager.SetParticleControl(id,2,at);
   }
@@ -179,8 +179,14 @@ function flame(u:Unit,p:Vector,phoenix:boolean) {
     u.AddNewModifier(u,undefined,casting,{duration:2});
     ground(u,p,"leshrac/leshrac_split_earth_aoe",size,windup);
   }
-  const pulse=(show:boolean)=>{
-    if(show) ground(u,p,visuals.fire,size);
+  const pulse=(show:boolean,embers=false)=>{
+    if(show && !(phoenix && embers && groundLayer(u,p,size,"embers"))) {
+      ground(u,p,visuals.fire,size);
+      if(phoenix && !embers) {
+        groundLayer(u,p,size,"flame2");
+        groundLayer(u,p,size,"flame3");
+      }
+    }
     for(const v of around(u,p,size)) burn(u,v);
   };
   later(u,windup,()=>{
@@ -190,7 +196,7 @@ function flame(u:Unit,p:Vector,phoenix:boolean) {
     pulse(true);
     const step=phoenix ? .33 : .5;
     for(let i=1;i<=(phoenix?5:2);i++) later(u,step*i,()=>pulse(false));
-    for(let i=1;i<=(phoenix?6:2);i++) later(u,(phoenix?1.67:1.01)+i,()=>pulse(true));
+    for(let i=1;i<=(phoenix?6:2);i++) later(u,(phoenix?1.67:1.01)+i,()=>pulse(true,true));
   });
 }
 
@@ -220,8 +226,8 @@ export function wildBossTick(raw:string,u:Unit,now:number) {
   else if(raw==="otbr" && ready(u,s,now,10,10)) flame(u,v.GetAbsOrigin(),false);
   else if(raw==="nwwd" && ready(u,s,now,0,30)) {
     enemySpell(u,"A0FT");
-    u.AddNewModifier(u,undefined,frenzy,{duration:10});
-    ground(u,p,visuals.blood,150);
+    const buff=u.AddNewModifier(u,undefined,frenzy,{duration:10});
+    if(!handLayers(u,buff,"blood")) ground(u,p,visuals.blood,150);
   }
 }
 

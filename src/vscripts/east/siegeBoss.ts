@@ -1,6 +1,7 @@
-import {live,particle,visuals} from "../combat";
-import {eastFlight} from "../spellFx";
+import {live,visuals} from "../combat";
+import {eastFlight,groundParticle} from "../spellFx";
 import {enemySpell} from "../audio";
+import {playModelGesture} from "../modelFx";
 import {eastUnit} from "./cast";
 import {arenaBoundary} from "./arenaRules";
 import {city} from "./city";
@@ -23,8 +24,7 @@ function area(pos:Vector,r:number) {
     UnitTargetFlags.MAGIC_IMMUNE_ENEMIES,FindOrder.CLOSEST,false).filter(enemy);
 }
 function fx(u:General,p:Vector,asset:string,size:number) {
-  const id=ParticleManager.CreateParticle(particle(asset,u,size),ParticleAttachment.WORLDORIGIN,u);
-  ParticleManager.SetParticleControl(id,0,p);
+  const id=groundParticle(asset,u,size,p);
   ParticleManager.SetParticleControl(id,1,Vector(size,0,0));
   ParticleManager.ReleaseParticleIndex(id);
 }
@@ -41,7 +41,7 @@ function pay(u:General,mana:number) {
 // J32529–32576 毁灭。以施法点为圆心连续刺出十道，每道独立判定，死亡打断后续地刺。
 function ravage(u:General,f:Fight) {
   const center=u.GetAbsOrigin();
-  u.StartGesture(GameActivity.DOTA_CAST_ABILITY_4);
+  playModelGesture(u,"cast");
   fx(u,center,visuals.earth,260);
   let i=0;
   u.SetContextThink("wtd_ravage",()=>{
@@ -140,6 +140,7 @@ function attack(u:General,f:Fight,v:CDOTA_BaseNPC) {
   } else if(f.raw==="N00F" && v!==city.fort && !v.IsMagicImmune() && RandomInt(1,7)===1 && pay(u,500)) {
     // A0G0 最高物编等级 5，每秒 1000，持续 5 秒。
     f.ready=now+60;f.targets=[v];
+    playModelGesture(u,"cast");
     enemySpell(u,"A0G0",v);
     fx(u,v.GetAbsOrigin(),visuals.fire,150);
     v.AddNewModifier(u,undefined,curse,{duration:5});

@@ -13,11 +13,12 @@ const unitMeshes=manifest("unit-meshes");
 export function modelEffects() {
   const fx=manifest("model-fx");
   if(!fx) return {};
-  for(const name of fx.assets) {
+  const summons=manifest("summon-fx");
+  for(const name of [...fx.assets,...(summons?.assets??[])]) {
     assert(/^(models|materials|particles)\/wtd_war3\/[a-z0-9_/]+\.(vmdl|vmat|vpcf|vtex)$/.test(name) &&
       existsSync(resolve(root,"game",name+"_c")),"缺少编译后的原图特效资源 "+name);
   }
-  return fx.groups;
+  return {...fx.groups,...summons?.groups};
 }
 if(process.env.WTD_PUBLIC!=="1" && existsSync(resolve(root,"content/models/wtd_war3/units"))) {
   assert(unitMeshes,"已安装 War3 单位模型，缺少 .local/war-art/unit-meshes.json");
@@ -35,8 +36,36 @@ const unitSources={
 };
 
 const spells=manifest("spell-fx");
+// 召唤单位仍使用原有战斗模板。只按施法技能替换可见模型，避免同为 ward 的图腾与蘑菇互相串图。
+function summonSkins() {
+  const rows=manifest("summon-meshes");
+  if(!rows) return;
+  const mapping={wtd_u000_r:"o003",wtd_n01d_r:"n01E",wtd_o00e_w:"u00M",wtd_e01k_w:"n01U"};
+  const skins={};
+  for(const [key,id] of Object.entries(mapping)) {
+    if(rows[id]) skins[key]=checkedUnit(id,rows[id]);
+  }
+  if(spells && skins.wtd_u000_r) {
+    // o003 与 o00B 使用同一枚毒蛇守卫弹。图腾不能普攻，复用不带原生追踪器的脚本弹道及落点。
+    const file=spells.bank.attacks.o00B;
+    if(file?.includes("/attack_missile_serpentwardmissile_")) {
+      const missile=file.replace("/attack_","/"),hit=missile.replace("/missile_","/death_");
+      if(spells.assets.includes(missile) && spells.assets.includes(hit))
+        Object.assign(skins.wtd_u000_r,{missile,hit});
+    }
+  }
+  // n01U 与 nbzd 的原图武器均为直线 ChimaeraLightningMissile。
+  const angel=spells?.bank.attacks.nbzd;
+  if(skins.wtd_e01k_w && angel?.includes("/attack_missile_chimaeralightning"))
+    skins.wtd_e01k_w.attack=angel;
+  const sword=spells?.bank.skills.wtd_o00e_w?.attack ?? spells?.bank.attacks.u00M;
+  if(skins.wtd_o00e_w && sword) skins.wtd_o00e_w.attack=sword;
+  return skins;
+}
+
 export function spellEffects() {
-  if(!spells) return {};
+  const summons=summonSkins();
+  if(!spells) return summons?{summons}:{};
   const assets=new Set(spells.assets);
   for(const path of assets) {
     assert(/^particles\/wtd_war3\/spells\/[a-z0-9_]+\.(vpcf|vtex)$/.test(path) &&
@@ -46,7 +75,7 @@ export function spellEffects() {
   for(const group of [defaults,attacks,...Object.values(skills),...Object.values(east)]) {
     for(const path of Object.values(group)) assert(assets.has(path) && path.endsWith(".vpcf"),"无效技能资源 "+path);
   }
-  return {defaults,skills,east};
+  return {defaults,skills,east,motion:spells.bank.motion ?? {},...(summons?{summons}:{})};
 }
 
 export function projectile(key,fallback) {
@@ -62,6 +91,10 @@ export function unitModel(key,model,scale,portrait=false) {
   const id=unitSources[key]??key;
   const row=unitMeshes[id];
   assert(/^[a-zA-Z0-9]{4}$/.test(id) && row,"缺少 War3 单位模型 "+key+" / "+id);
+  return checkedUnit(id,row,portrait);
+}
+
+function checkedUnit(id,row,portrait=false) {
   const Model="models/wtd_war3/units/"+id.toLowerCase()+"/unit.vmdl";
   assert(existsSync(resolve(root,"content",Model)) && existsSync(resolve(root,"game",Model+"_c")),"单位模型未编译 "+Model);
   if(portrait) {

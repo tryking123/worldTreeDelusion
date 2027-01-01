@@ -19,16 +19,34 @@ function premultiply(channel, a) {
   return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
 }
 
-function textures(texture, out, mode) {
+function decode(texture) {
   const bytes = readFileSync(texture);
   const {width, height, data} = getBLPImageData(decodeBLP(new Uint8Array(bytes).buffer), 0);
   if (!width || !height || data.length !== width * height * 4) throw Error("无效的特效贴图 " + texture);
-  const rgba = Buffer.from(data);
+  return {width, height, rgba: Buffer.from(data)};
+}
+
+// 帧内保留整块平铺副本，避免跨越 UV 整数边界的三角形采到相邻帧。
+function atlas({files, repeat}) {
+  const frames = files.map(decode), {width: w, height} = frames[0];
+  const width = w * repeat * frames.length;
+  const rgba = Buffer.alloc(width * height * 4);
+  for (const [i, frame] of frames.entries()) {
+    if (frame.width !== w || frame.height !== height) throw Error("动画贴图尺寸不一致 " + files[i]);
+    for (let y = 0; y < height; y++) for (let j = 0; j < repeat; j++) {
+      frame.rgba.copy(rgba, (y * width + (i * repeat + j) * w) * 4, y * w * 4, (y + 1) * w * 4);
+    }
+  }
+  return {width, height, rgba};
+}
+
+function textures(texture, out, mode, sequence) {
+  const {width, height, rgba} = sequence ? atlas(sequence) : decode(texture);
   const mask = Buffer.alloc(rgba.length, 255);
   let transparent = false;
   for (let i = 0; i < rgba.length; i += 4) {
     let a = rgba[i + 3];
-    if (mode !== 2) {
+    if (mode === 3 || mode === 4) {
       // 加色图在 War3 中黑色即透明。给 Source 2 同时提供真实遮罩，
       // 避免雾和光照在透明黑边上画出整块矩形。在线性空间补偿遮罩的衰减。
       if (mode === 4) for (let c = i; c < i + 3; ++c) rgba[c] = premultiply(rgba[c], a);
@@ -57,25 +75,25 @@ function textures(texture, out, mode) {
 }
 
 // pulse 的上下界是图层的绝对不透明度，alpha 仅作静态值，避免重复衰减。
-function emitMaterial({texture, out, color = [1, 1, 1], alpha = 1, mode, uv, pulse, key}) {
-  if (!/^[a-z0-9_]+$/.test(key) || ![2, 3, 4].includes(mode)) throw Error("无效的特效材质 " + key + " / " + mode);
+function emitMaterial({texture, out, color = [1, 1, 1], alpha = 1, mode, uv, pulse, key, sequence}) {
+  if (!/^[a-z0-9_]+$/.test(key) || ![0, 2, 3, 4].includes(mode)) throw Error("无效的特效材质 " + key + " / " + mode);
   const rgb = Array.from(color, unit);
   if (rgb.length !== 3 || (uv && uv.length !== 2) ||
       ![...rgb, alpha, ...(uv || []), ...(pulse ? [pulse.min, pulse.max, pulse.period] : [])].every(Number.isFinite)) {
     throw Error("无效的特效参数 " + key);
   }
   mkdirSync(join(out, directory), {recursive: true});
-  const {colorMap, alphaMap} = textures(texture, out, mode);
-  const additive = mode !== 2;
+  const {colorMap, alphaMap} = textures(texture, out, mode, sequence);
+  const additive = mode === 3 || mode === 4;
   const opacity = unit(alpha);
   const tint = rgb.map(c => number(c * (additive ? opacity : 1)));
   const lines = [
     "Layer0", "{",
     '  shader "global_lit_simple.vfx"',
     "  F_RENDER_BACKFACES 1",
-    "  F_FULLBRIGHT 1",
-    "  F_DISABLE_FOG_IN_TRANSLUCENT 1",
-    "  F_TRANSLUCENT 1",
+    "  F_FULLBRIGHT " + Number(mode !== 0),
+    "  F_DISABLE_FOG_IN_TRANSLUCENT " + Number(mode !== 0),
+    "  F_TRANSLUCENT " + Number(mode !== 0),
     "  F_ADDITIVE_BLEND " + Number(additive),
     '  TextureColor "' + colorMap + '"',
     '  TextureTranslucency "' + alphaMap + '"',
@@ -85,7 +103,14 @@ function emitMaterial({texture, out, color = [1, 1, 1], alpha = 1, mode, uv, pul
     '  g_vTexCoordOffset "[0.0 0.0]"'
   ];
   const dynamic = [];
-  if (uv && (uv[0] || uv[1])) {
+  if (sequence) {
+    const {files, repeat, period, scroll} = sequence;
+    const index = "floor(frac(time() / " + number(period) + ") * " + number(files.length) + ")";
+    const phase = "(1.0 - frac(time() / " + number(scroll.period) + "))";
+    // MDX 的纹理序列和 UV 平移各自使用全局时钟。SMD 横坐标已除以图集宽度。
+    const x = index + " / " + number(files.length) + " + " + number(scroll.x / (repeat * files.length)) + " * " + phase;
+    dynamic.push('    g_vTexCoordOffset "float2(' + x + ', ' + number(scroll.y) + ' * ' + phase + ')"');
+  } else if (uv && (uv[0] || uv[1])) {
     dynamic.push('    g_vTexCoordOffset "frac(float2(' + number(uv[0]) + ', ' + number(uv[1]) + ') * time())"');
   }
   if (pulse && pulse.period > 0 && pulse.max > pulse.min) {
